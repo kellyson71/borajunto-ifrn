@@ -21,7 +21,7 @@
 
 <div class="tela">
   {% with motorista=carona.motorista %}
-    <section class="card motorista" aria-label="Motorista">
+    <a class="card motorista" href="{% url 'contas:perfil_publico' motorista.pk %}" aria-label="Ver perfil do motorista">
       {% include 'contas/_avatar.html' with usuario=motorista %}
       <div>
         <strong>{{ motorista.get_full_name|default:motorista.username }}</strong>
@@ -32,7 +32,7 @@
         </p>
       </div>
       {% if motorista.perfil.apresentacao %}<p class="apresentacao">{{ motorista.perfil.apresentacao }}</p>{% endif %}
-    </section>
+    </a>
   {% endwith %}
 
   <section class="card" aria-label="Trajeto">

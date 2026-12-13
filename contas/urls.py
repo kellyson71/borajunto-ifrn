@@ -10,6 +10,7 @@ urlpatterns = [
     path('perfil/', views.perfil, name='perfil'),
     path('perfil/editar/', views.editar_perfil, name='editar_perfil'),
     path('perfil/foto/<int:usuario_id>/', views.foto, name='foto'),
+    path('perfil/<int:pk>/', views.perfil_publico, name='perfil_publico'),
     path('entrar/', views.EntrarView.as_view(), name='entrar'),
     path('sair/', auth_views.LogoutView.as_view(), name='sair'),
 ]
