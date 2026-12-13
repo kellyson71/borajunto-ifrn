@@ -70,7 +70,7 @@ def detalhe(request, pk):
     """Detalhes da carona com a opção de solicitar ou cancelar a vaga (RF14, UC05)."""
     carona = get_object_or_404(
         Carona.objects.com_vagas_restantes().com_reputacao_do_motorista()
-        .select_related('motorista__perfil'),
+        .select_related('motorista__perfil').defer('motorista__perfil__foto'),
         pk=pk,
     )
     return render(request, 'caronas/detalhe.html', {
@@ -166,7 +166,8 @@ def viagens(request):
         Prefetch('reservas', to_attr='confirmadas', queryset=Reserva.objects.filter(
             status=Reserva.Status.ACEITA).select_related('passageiro')),
         Prefetch('reservas', to_attr='pendentes', queryset=Reserva.objects.filter(
-            status=Reserva.Status.PENDENTE).select_related('passageiro__perfil')),
+            status=Reserva.Status.PENDENTE).select_related('passageiro__perfil')
+            .defer('passageiro__perfil__foto')),
     )
     for carona in caronas:
         carona.livres = range(max(carona.vagas - len(carona.confirmadas), 0))

@@ -22,11 +22,13 @@
         <img src="{% static 'contas/img/voltar-claro.svg' %}" width="18" height="18" alt="">
     </a>
   <div class="identidade">
-    {% include 'contas/_cabecalho.html' with pessoa=pessoa %}
+    {% include 'contas/_cabecalho.html' with pessoa=pessoa foto=pessoa.perfil.foto_enviada_url %}
   </div>
 </section>
 
 <div class="principal">
+  {% if pessoa.perfil.apresentacao %}<p class="apresentacao">{{ pessoa.perfil.apresentacao }}</p>{% endif %}
+
   <dl class="numeros">
     <div><dt>como motorista</dt><dd>{{ como_motorista }}</dd></div>
     <div><dt>como passageiro</dt><dd>{{ como_passageiro }}</dd></div>

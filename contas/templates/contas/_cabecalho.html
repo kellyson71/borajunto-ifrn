@@ -1,7 +1,8 @@
-{# Foto, nome e dados do SUAP de um estudante. Uso: {% include 'contas/_cabecalho.html' with pessoa=... %} #}
+{# Foto, nome e dados do SUAP de um estudante. Uso: {% include 'contas/_cabecalho.html' with pessoa=... foto=... %} #}
+{# foto: no próprio perfil, perfil.foto_exibida_url; para os outros, só perfil.foto_enviada_url (a do SUAP é privada). #}
 <span class="foto">
-  {% if pessoa.perfil.foto_url %}
-    <img src="{{ pessoa.perfil.foto_url }}" alt="">
+  {% if foto %}
+    <img src="{{ foto }}" alt="">
   {% else %}
     <span aria-hidden="true">{{ pessoa.first_name|slice:':1'|upper }}{{ pessoa.last_name|slice:':1'|upper }}</span>
   {% endif %}

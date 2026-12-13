@@ -12,10 +12,12 @@
 
 {% block conteudo %}
 <section class="cabecalho">
-  {% include 'contas/_cabecalho.html' with pessoa=user %}
+  {% include 'contas/_cabecalho.html' with pessoa=user foto=user.perfil.foto_exibida_url %}
 </section>
 
 <div class="principal">
+  {% if user.perfil.apresentacao %}<p class="apresentacao">{{ user.perfil.apresentacao }}</p>{% endif %}
+
   <dl class="numeros">
     <div><dt>caronas</dt><dd>{{ caronas }}</dd></div>
     <div>
@@ -29,7 +31,11 @@
   </dl>
 
   <ul class="opcoes">
-    <li><a aria-disabled="true"><span>{% icone 'editar-perfil' %}Editar perfil</span><span class="em-breve">Em breve</span></a></li>
+    {% if user.perfil %}
+      <li><a href="{% url 'contas:editar_perfil' %}"><span>{% icone 'editar-perfil' %}Editar perfil</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
+    {% else %}
+      <li><a aria-disabled="true"><span>{% icone 'editar-perfil' %}Editar perfil</span><span class="em-breve">Sem perfil</span></a></li>
+    {% endif %}
     <li><a aria-disabled="true"><span>{% icone 'documento' %}Meus dados do SUAP</span><span class="em-breve">Em breve</span></a></li>
     <li><a href="{% url 'caronas:viagens' %}"><span>{% icone 'historico' %}Histórico completo</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
     <li><a aria-disabled="true"><span>{% icone 'escudo' %}Privacidade e contato</span><span class="em-breve">Em breve</span></a></li>
