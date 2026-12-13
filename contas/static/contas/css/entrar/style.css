@@ -35,7 +35,8 @@
   .botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 56px; padding: 0 28px; border: 0; border-radius: 28px; background: var(--primaria); color: #fff; font: 700 16px var(--fonte-titulo); transition: transform 0.15s, filter 0.2s; }
   body > main:has(.entrada-suap) { justify-content: center; text-align: center; padding-block: 32px; }
   .marca:has(~ .entrada-suap) { align-self: center; }
-  .entrada-suap { margin: 24px 0 4px; }
+  .carona { width: 100%; height: auto; max-height: 32svh; object-fit: contain; }
+  .entrada-suap { margin-bottom: 4px; }
   .entrada-suap .botao { width: 100%; background: #fff; color: var(--primaria); cursor: pointer; }
   .botao:hover { filter: brightness(1.08); }
   .botao:active { transform: scale(0.98); }

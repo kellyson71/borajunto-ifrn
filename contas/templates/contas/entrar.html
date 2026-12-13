@@ -16,6 +16,7 @@
 <h1 class="marca"><img src="{% static 'contas/img/logo.svg' %}" alt="BoraJunto" width="220" height="60"></h1>
 {% if view.usar_oauth %}
 <p class="intro">Caronas entre estudantes do IFRN.</p>
+<img class="carona" src="{% static 'contas/img/carona.svg' %}" alt="" width="400" height="245">
 <form method="post" class="entrada-suap">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
