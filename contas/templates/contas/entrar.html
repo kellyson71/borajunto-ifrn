@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static icones %}
 
 {% block titulo %}Entrar · BoraJunto{% endblock %}
 
@@ -14,16 +14,23 @@
 
 {% block conteudo %}
 <h1 class="marca"><img src="{% static 'contas/img/logo.svg' %}" alt="BoraJunto" width="220" height="60"></h1>
-{% if not alternativa %}
-<img class="carona" src="{% static 'contas/img/carona.svg' %}" alt="" width="400" height="245">
-{% endif %}
-<form method="post" class="cartao">
+{% if view.usar_oauth %}
+<p class="intro">Caronas entre estudantes do IFRN.</p>
+<form method="post" class="entrada-suap">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
-  {% if alternativa %}
-  <input type="hidden" name="metodo" value="jwt">
-  <h2>Entrada alternativa</h2>
-  <p class="explica">Enviamos sua senha ao SUAP sem salvá-la.</p>
+  <button type="submit" class="botao">Entrar com o SUAP {% icone 'entrar' %}</button>
+</form>
+{% else %}
+{% if request.session.falha_oauth %}
+<p class="intro" role="status">A autorização não foi concluída. Entre com sua matrícula e senha do IFRN.</p>
+{% else %}
+<p class="intro">Entre com a sua conta do <a class="suap" href="https://suap.ifrn.edu.br" target="_blank" rel="noopener">SUAP</a> do IFRN, usando a mesma matrícula e senha.</p>
+{% endif %}
+
+<form method="post" class="cartao{% if form.errors %} com-erro{% endif %}" novalidate>
+  {% csrf_token %}
+  <h2>Entrar com o SUAP</h2>
   {% for erro in form.non_field_errors %}
     <p class="erro" role="alert">{{ erro }}</p>
   {% endfor %}
@@ -44,29 +51,11 @@
   </div>
   {% for erro in form.password.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
 
-  {% else %}
-  <h2>Bora de carona<span>?</span></h2>
-  <p class="explica">Encontre ou ofereça caronas no IFRN.</p>
-  {% endif %}
-  <label class="aceite">
-    <input type="checkbox" name="aceite" value="sim" required>
-    <span>Aceito os <a href="{% url 'contas:termos' %}" target="_blank" rel="noopener">termos de uso e privacidade</a>.</span>
-  </label>
-  {% if falta_aceite %}<p class="erro" role="alert">Aceite os termos para continuar.</p>{% endif %}
-  <button type="submit" class="botao">
-    {% if alternativa %}Entrar com matrícula{% else %}<span class="leitor">Continuar no SUAP</span><span aria-hidden="true">Continuar no</span> <img aria-hidden="true" alt="" src="{% static 'contas/img/suap.svg' %}">{% endif %}
-
-  </button>
-  {% if oauth_disponivel %}
-    {% if alternativa %}
-      <a class="opcao" href="?next={{ next|urlencode }}">Voltar ao login pelo SUAP</a>
-    {% else %}
-      <a class="opcao" href="?alternativa=1&amp;next={{ next|urlencode }}">Entrar com matrícula</a>
-    {% endif %}
-  {% endif %}
+  <p class="aviso">Sua senha não é armazenada pelo aplicativo.</p>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="botao"><span class="giro" aria-hidden="true"></span>{% icone 'entrar' %}<span class="rotulo">Entrar</span></button>
 </form>
 
-{% if alternativa %}
 <script>
   const senha = document.getElementById('id_password');
   const verSenha = document.querySelector('.ver-senha');
@@ -83,6 +72,13 @@
     }
   });
 
+  document.querySelector('.cartao').addEventListener('submit', function () {
+    this.classList.add('enviando');
+    document.querySelector('.rotulo').textContent = 'Entrando…';
+  });
 </script>
 {% endif %}
+
+<a class="privacidade" href="{% url 'contas:termos' %}?next={{ next|urlencode }}">Termos de uso e privacidade</a>
+<p class="rodape">Só estudantes com vínculo ativo entram na plataforma.</p>
 {% endblock %}

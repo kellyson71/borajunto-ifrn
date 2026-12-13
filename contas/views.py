@@ -1,17 +1,23 @@
+from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
+from suapy import SuapError
+from suapy.web import OAuthWeb
 
 from avaliacoes.models import Avaliacao
 from caronas.forms import BuscaForm
 from caronas.models import Carona, Reserva, caronas_concluidas
 
-from . import oauth
+from .backends import ERRO_VINCULO, SuapBackend
 from .forms import EditarPerfilForm, EntrarForm
 from .models import Perfil
 
@@ -21,28 +27,63 @@ class EntrarView(auth_views.LoginView):
     template_name = 'contas/entrar.html'
     redirect_authenticated_user = True
 
-    def get_context_data(self, **kwargs):
-        contexto = super().get_context_data(**kwargs)
-        contexto['alternativa'] = (
-            not oauth.configurado() or self.request.GET.get('alternativa') == '1'
-            or self.request.POST.get('metodo') == 'jwt'
-        )
-        contexto['oauth_disponivel'] = oauth.configurado()
-        return contexto
-
-    def form_valid(self, form):
-        oauth.registrar_aceite(form.get_user())
-        return super().form_valid(form)
+    def usar_oauth(self):
+        configurado = bool(settings.SUAP_CLIENT_ID and settings.SUAP_CLIENT_SECRET)
+        alternativa = self.request.GET.get('matricula') and self.request.session.get('falha_oauth')
+        return configurado and not alternativa
 
     def post(self, request, *args, **kwargs):
-        if request.POST.get('aceite') != 'sim':
-            return self.render_to_response(self.get_context_data(
-                falta_aceite=True, form=EntrarForm(request)))
-        if request.POST.get('metodo') == 'jwt':
+        if not self.usar_oauth():
             return super().post(request, *args, **kwargs)
-        if oauth.configurado():
-            return oauth.iniciar(request, self.get_success_url())
+
+        request.session.pop('falha_oauth', None)
+        tentativa = {'destino': self.get_success_url()}
+        try:
+            url = fluxo_suap(request).iniciar(tentativa)
+        except (SuapError, ValueError):
+            return entrada_alternativa(request, tentativa['destino'])
+        request.session['oauth'] = tentativa
+        return redirect(url)
+
+    def form_valid(self, form):
+        self.request.session.pop('falha_oauth', None)
+        return super().form_valid(form)
+
+
+def entrada_alternativa(request, destino):
+    request.session['falha_oauth'] = True
+    return redirect(reverse('contas:entrar', query={'next': destino, 'matricula': 1}))
+
+
+def fluxo_suap(request):
+    return OAuthWeb(
+        client_id=settings.SUAP_CLIENT_ID,
+        client_secret=settings.SUAP_CLIENT_SECRET,
+        redirect_uri=settings.SUAP_REDIRECT_URI or request.build_absolute_uri(
+            reverse('contas:retorno')),
+        url_base=settings.SUAP_URL,
+    )
+
+
+@never_cache
+@require_GET
+def retorno(request):
+    if request.user.is_authenticated:
+        return redirect('contas:inicio')
+    tentativa = request.session.pop('oauth', None)
+    if not tentativa:
         return redirect('contas:entrar')
+    try:
+        perfil = fluxo_suap(request).concluir(tentativa, request.GET)
+    except (SuapError, ValueError):
+        return entrada_alternativa(request, tentativa['destino'])
+
+    usuario = SuapBackend().validar_perfil(request, perfil)
+    if not usuario:
+        messages.error(request, ERRO_VINCULO)
+        return redirect('contas:entrar')
+    login(request, usuario, backend='contas.backends.SuapBackend')
+    return redirect(tentativa['destino'])
 
 
 def saudacao(agora):

@@ -11,7 +11,6 @@ class Perfil(models.Model):
         on_delete=models.CASCADE,
         related_name='perfil',
     )
-    termos_aceitos_em = models.DateTimeField(null=True, editable=False)
     matricula = models.CharField(max_length=30, unique=True)
     curso = models.CharField(max_length=255, blank=True)
     campus = models.CharField(max_length=50, blank=True)
