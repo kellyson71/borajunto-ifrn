@@ -63,3 +63,20 @@
     .campo, .ver-senha, .botao { transition: none; }
   }
 
+
+  body > main { padding: clamp(32px, 8vh, 80px) 20px 32px; }
+  .marca { align-self: center; }
+  .intro { text-align: center; margin: -14px 0 10px; }
+  .cartao { background: #fff; gap: 15px; box-shadow: 0 18px 44px #17105930; }
+  .cartao h2 { font-size: 25px; line-height: 1.15; margin: 0; letter-spacing: -0.8px; }
+  .instituicao { display: flex; align-items: center; gap: 12px; color: #006251; font-weight: 700; }
+  .simbolo { background: #053e39; padding: 12px 14px; border-radius: 14px; }
+  .simbolo img { display: block; height: 29px; width: 71px; object-fit: cover; object-position: left; }
+  .explica, .termos p { color: #46455a; font-size: 15px; line-height: 1.5; margin: 0; }
+  .aceite { display: flex; align-items: flex-start; gap: 11px; border-top: 1px solid #e6e5ee; padding: 16px 0 4px; font-size: 14px; line-height: 1.45; }
+  .aceite input { flex: none; width: 20px; height: 20px; margin: 1px 0; accent-color: var(--primaria); }
+  .cartao a:not(.botao) { color: #3933bc; text-decoration: underline; }
+  .cartao .botao { padding: 0 10px; text-decoration: none; }
+  .opcao { font-size: 14px; text-align: center; padding: 4px; }
+  .termos h3 { margin: 8px 0 -8px; font: 700 18px var(--fonte-titulo); }
+  .rodape { --opacidade: 0.9; }

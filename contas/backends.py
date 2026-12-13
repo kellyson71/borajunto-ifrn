@@ -34,7 +34,10 @@ class SuapBackend(BaseBackend):
             logger.warning('Falha ao acessar o SUAP durante o login.', exc_info=True)
             self._registrar_erro(request, ERRO_SUAP)
             return None
-        if not perfil_suap.aluno_ativo:  # RN01
+        return self.validar_perfil(request, perfil_suap)
+
+    def validar_perfil(self, request, perfil_suap):
+        if not perfil_suap.aluno_ativo:
             self._registrar_erro(request, ERRO_VINCULO)
             return None
         return self._sincronizar(perfil_suap)
@@ -58,6 +61,8 @@ class SuapBackend(BaseBackend):
         """Cria ou atualiza usuário e perfil com os dados do SUAP (RF02)."""
         User = get_user_model()
         user, criado = User.objects.get_or_create(username=perfil_suap.matricula)
+        if not criado and (not user.is_active or user.is_staff or user.is_superuser):
+            return None
         if criado:
             user.set_unusable_password()
         nome, _, sobrenome = perfil_suap.nome.partition(' ')

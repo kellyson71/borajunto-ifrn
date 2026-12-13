@@ -5,6 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.utils import timezone
 from PIL import Image, ImageOps
 
+from .backends import SuapBackend
 from .models import Perfil
 
 TAMANHO_FOTO = 256
@@ -31,6 +32,17 @@ class EntrarForm(AuthenticationForm):
         **AuthenticationForm.error_messages,
         'invalid_login': 'Matrícula ou senha incorretas.',
     }
+
+    def clean(self):
+        if self.errors:
+            return self.cleaned_data
+        self.user_cache = SuapBackend().authenticate(
+            self.request, self.cleaned_data['username'], self.cleaned_data['password'])
+        if not self.user_cache:
+            raise self.get_invalid_login_error()
+        self.user_cache.backend = 'contas.backends.SuapBackend'
+        self.confirm_login_allowed(self.user_cache)
+        return self.cleaned_data
 
     def get_invalid_login_error(self):
         mensagem = getattr(self.request, 'erro_suap', None)

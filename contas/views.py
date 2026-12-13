@@ -11,6 +11,7 @@ from avaliacoes.models import Avaliacao
 from caronas.forms import BuscaForm
 from caronas.models import Carona, Reserva, caronas_concluidas
 
+from . import oauth
 from .forms import EditarPerfilForm, EntrarForm
 from .models import Perfil
 
@@ -19,6 +20,29 @@ class EntrarView(auth_views.LoginView):
     form_class = EntrarForm
     template_name = 'contas/entrar.html'
     redirect_authenticated_user = True
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto['alternativa'] = (
+            not oauth.configurado() or self.request.GET.get('alternativa') == '1'
+            or self.request.POST.get('metodo') == 'jwt'
+        )
+        contexto['oauth_disponivel'] = oauth.configurado()
+        return contexto
+
+    def form_valid(self, form):
+        oauth.registrar_aceite(form.get_user())
+        return super().form_valid(form)
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get('aceite') != 'sim':
+            return self.render_to_response(self.get_context_data(
+                falta_aceite=True, form=EntrarForm(request)))
+        if request.POST.get('metodo') == 'jwt':
+            return super().post(request, *args, **kwargs)
+        if oauth.configurado():
+            return oauth.iniciar(request, self.get_success_url())
+        return redirect('contas:entrar')
 
 
 def saudacao(agora):

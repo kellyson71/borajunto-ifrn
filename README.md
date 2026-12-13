@@ -48,7 +48,9 @@ Os lembretes de 60 minutos antes da carona são gerados por um comando, que deve
 */5 * * * * cd /caminho/do/borajunto && uv run python manage.py enviar_lembretes
 ```
 
-O login usa a matrícula e a senha do SUAP pela biblioteca [suapy](https://pypi.org/project/suapy/). Para apontar para outra instituição, defina `SUAP_URL`.
+O login usa OAuth 2.0 com PKCE pela [suapy](https://pypi.org/project/suapy/). Cadastre um cliente confidencial do tipo Authorization code no SUAP com o endereço exato `https://borajunto.vercel.app/entrar/suap/retorno/`. Configure `SUAP_CLIENT_ID` e `SUAP_CLIENT_SECRET` no servidor e rode `python manage.py migrate` antes de publicar. Para testes locais, use um cliente separado com o endereço de retorno local.
+
+Sem as duas variáveis ou em falha técnica, a entrada alternativa usa matrícula e senha via JWT. Os dois métodos exigem aceite em cada entrada e vínculo de estudante ativo. Consulte `/termos/`.
 
 ## Documentação
 
