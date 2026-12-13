@@ -18,7 +18,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+from chat import views as chat
+
 urlpatterns = [
+    path("chat/<int:pk>/", chat.conversa, name="chat"),
     path("admin/", admin.site.urls),
     path("", include("contas.urls")),
     path("caronas/", include("caronas.urls")),

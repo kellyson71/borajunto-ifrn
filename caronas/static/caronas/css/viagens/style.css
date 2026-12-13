@@ -417,3 +417,7 @@ textarea {
 .botao.editar { background: #edecff; color: #372db5; }
 .botao.cancelar, .botao.recusar { background: #ffe5e8; color: #ab1f38; }
 .comandos .botao:hover, .acoes .botao:hover { filter: brightness(.96); }
+
+.conversa { position: relative; margin: 10px 0 14px; border-radius: 13px; height: 44px; }
+.indicador { position: absolute; right: 16px; }
+.indicador span { display: block; border: 2px solid white; border-radius: 50%; background: #d52244; width: 12px; height: 12px; }
