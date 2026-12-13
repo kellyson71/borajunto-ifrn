@@ -13,7 +13,7 @@
 {% block conteudo %}
 <form method="post" class="tela" novalidate>
   {% csrf_token %}
-  {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+  {% include 'caronas/_coordenadas.html' %}
   <div class="cabecalho">
     <a class="voltar" href="{% url 'contas:inicio' %}" aria-label="Voltar para o início">
       <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
@@ -39,17 +39,7 @@
       <div>
         <div class="campo{% if campo.errors %} invalido{% endif %}">
           <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {% if maps.chave and campo.name in locais %}
-            <div class="linha-local">
-              {{ campo }}
-              <button type="button" class="abrir-mapa" data-abrir-mapa="{{ campo.name }}" aria-label="Marcar {{ campo.label|lower }} no mapa" title="Marcar no mapa">
-                <span class="sem-marcacao">{% icone 'mapa-pin' 20 %}</span>
-                <span class="com-marcacao">{% icone 'mapa-pin-marcado' 20 %}</span>
-              </button>
-            </div>
-          {% else %}
-            {{ campo }}
-          {% endif %}
+          {% include 'caronas/_campo_local.html' %}
         </div>
         {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
       </div>
@@ -67,22 +57,5 @@
 
 <script src="{% static 'caronas/js/inverter.js' %}"></script>
 
-{% if maps.chave %}
-  <dialog id="modal-mapa" class="modal-mapa">
-    <div class="topo-modal">
-      <h2>Onde fica <span id="nome-do-local">a origem</span>?</h2>
-      <button type="button" class="fechar-modal" id="fechar-modal" aria-label="Fechar">{% icone 'fechar' 20 %}</button>
-    </div>
-    <p class="instrucao" id="instrucao-modal">Toque no mapa para colocar o pino. Dá para arrastar e ajustar.</p>
-    <button type="button" class="minha-localizacao" id="minha-localizacao">{% icone 'mapa-pin' 16 %} Usar minha localização</button>
-    <div id="mapa-modal" class="mapa"></div>
-    <button type="button" class="botao" id="confirmar-local" disabled>Confirmar local</button>
-  </dialog>
-
-  <template id="icone-pin">{% icone 'mapa-pin' 16 %}</template>
-
-  {{ maps|json_script:'maps-config' }}
-  <script src="{% static 'caronas/js/locais.js' %}"></script>
-  <script src="https://maps.googleapis.com/maps/api/js?key={{ maps.chave }}&libraries=places,marker&language=pt-BR&region=BR&loading=async&callback=iniciarLocais" async></script>
-{% endif %}
+{% include 'caronas/_seletor_local.html' %}
 {% endblock %}

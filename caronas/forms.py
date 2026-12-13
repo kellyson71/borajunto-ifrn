@@ -2,7 +2,6 @@ from datetime import datetime
 from decimal import Decimal
 
 from django import forms
-from django.conf import settings
 from django.utils import timezone
 
 from . import rotas
@@ -50,18 +49,18 @@ class TrajetoForm(forms.Form):
 
 
 class OferecerTrajetoForm(TrajetoForm):
-    origem_lat = forms.DecimalField(required=False, widget=forms.HiddenInput)
-    origem_lng = forms.DecimalField(required=False, widget=forms.HiddenInput)
-    destino_lat = forms.DecimalField(required=False, widget=forms.HiddenInput)
-    destino_lng = forms.DecimalField(required=False, widget=forms.HiddenInput)
-    ponto_encontro_lat = forms.DecimalField(required=False, widget=forms.HiddenInput)
-    ponto_encontro_lng = forms.DecimalField(required=False, widget=forms.HiddenInput)
+    LOCAIS = ('origem', 'destino', 'ponto_encontro')
+    origem_lat = forms.DecimalField(min_value=-90, max_value=90, required=False, widget=forms.HiddenInput)
+    origem_lng = forms.DecimalField(min_value=-180, max_value=180, required=False, widget=forms.HiddenInput)
+    destino_lat = forms.DecimalField(min_value=-90, max_value=90, required=False, widget=forms.HiddenInput)
+    destino_lng = forms.DecimalField(min_value=-180, max_value=180, required=False, widget=forms.HiddenInput)
+    ponto_encontro_lat = forms.DecimalField(min_value=-90, max_value=90, required=False, widget=forms.HiddenInput)
+    ponto_encontro_lng = forms.DecimalField(min_value=-180, max_value=180, required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.preparar_campo_de_local('origem')
-        self.preparar_campo_de_local('destino')
-        self.preparar_campo_de_local('ponto_encontro')
+        for nome in self.LOCAIS:
+            self.preparar_campo_de_local(nome)
 
     def preparar_campo_de_local(self, nome):
         campo = self.fields[nome]
@@ -71,16 +70,14 @@ class OferecerTrajetoForm(TrajetoForm):
 
     def clean(self):
         dados = super().clean()
-
-        self.verificar_se_origem_e_destino_sao_diferentes()
-
-        if not settings.GOOGLE_MAPS_API_KEY:
-            return dados
-
-        self.verificar_coordenadas('origem')
-        self.verificar_coordenadas('destino')
-        self.verificar_coordenadas('ponto_encontro')
+        self.limpar_locais()
         return dados
+
+    def limpar_locais(self):
+        self.verificar_se_origem_e_destino_sao_diferentes()
+        if rotas.maps_configurado():
+            for nome in self.LOCAIS:
+                self.verificar_coordenadas(nome)
 
     def verificar_se_origem_e_destino_sao_diferentes(self):
         mensagem = 'O destino não pode ser o mesmo lugar da origem.'
@@ -133,7 +130,7 @@ class VagasForm(forms.Form):
     )
 
 
-class EditarCaronaForm(TrajetoForm):
+class EditarCaronaForm(OferecerTrajetoForm):
     """Alteração de uma carona publicada e ainda não iniciada (RF06)."""
 
     vagas = forms.IntegerField(label='Vagas', min_value=1, max_value=6)
@@ -143,6 +140,25 @@ class EditarCaronaForm(TrajetoForm):
     def __init__(self, *args, confirmadas=0, **kwargs):
         super().__init__(*args, **kwargs)
         self.confirmadas = confirmadas
+
+    def mudou_local(self):
+        return any(
+            self.cleaned_data.get(nome) != self.initial[nome]
+            or (
+                rotas.maps_configurado()
+                and self.coordenadas(nome) is not None
+                and self.coordenadas(nome) != (
+                    self.initial[nome + '_lat'], self.initial[nome + '_lng']
+                )
+            )
+            for nome in self.LOCAIS
+        )
+
+    def clean(self):
+        dados = TrajetoForm.clean(self)
+        if self.mudou_local():
+            self.limpar_locais()
+        return dados
 
     def clean_vagas(self):
         vagas = self.cleaned_data['vagas']

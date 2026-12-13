@@ -45,8 +45,17 @@ class PublicarCaronaTestCase(TestCase):
         return self.client.post(reverse('caronas:oferecer_vagas'), {'vagas': 3, 'observacoes': ''})
 
 
-@override_settings(GOOGLE_MAPS_API_KEY='chave-de-teste')
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
 class PublicarComRotaTests(PublicarCaronaTestCase):
+    @mock.patch('caronas.rotas.calcular')
+    def test_rejeita_coordenadas_fora_do_intervalo(self, calcular):
+        resposta = self.enviar_passo_1(TRAJETO | COORDENADAS | {
+            'origem_lat': '91', 'destino_lng': '-181',
+        })
+        self.assertTrue(resposta.context['form'].errors['origem_lat'])
+        self.assertTrue(resposta.context['form'].errors['destino_lng'])
+        calcular.assert_not_called()
+
     @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
     def test_publica_com_coordenadas_distancia_e_duracao(self, calcular):
         self.enviar_passo_1(TRAJETO | COORDENADAS)
@@ -162,7 +171,56 @@ class PublicarComRotaTests(PublicarCaronaTestCase):
         self.assertEqual(carona.ponto_encontro_lat, Decimal('-6.112345'))
 
 
-@override_settings(GOOGLE_MAPS_API_KEY='chave-de-teste')
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+class EditarRotaTests(PublicarCaronaTestCase):
+    def setUp(self):
+        super().setUp()
+        with mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO):
+            self.enviar_passo_1(TRAJETO | COORDENADAS)
+        self.enviar_passo_2()
+        self.carona = Carona.objects.get()
+        self.url = reverse('caronas:editar', args=[self.carona.pk])
+        self.dados = TRAJETO | COORDENADAS | {'vagas': 3}
+
+    @mock.patch('caronas.rotas.calcular', return_value=rotas.Rota(15000, 1500, 'novo'))
+    def test_recalcula_ao_alterar_ponto_de_encontro(self, calcular):
+        pagina = self.client.get(self.url)
+        self.assertContains(pagina, 'chave-de-teste')
+        self.assertNotContains(pagina, 'chave-do-servidor')
+
+        dados = self.dados | {'ponto_encontro': 'Rodoviária', 'ponto_encontro_lat': '-6.123456'}
+        resposta = self.client.post(self.url, dados)
+
+        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.ponto_encontro, 'Rodoviária')
+        self.assertEqual(self.carona.ponto_encontro_lat, Decimal('-6.123456'))
+        self.assertEqual(self.carona.rota_polyline, 'novo')
+        self.assertEqual(self.carona.distancia_metros, 15000)
+        self.assertEqual(self.carona.duracao_segundos, 1500)
+        self.assertEqual(calcular.call_args.args[2][0], Decimal('-6.123456'))
+
+    @mock.patch('caronas.rotas.calcular', side_effect=rotas.MapsIndisponivel('Maps indisponível.'))
+    def test_falha_na_rota_preserva_carona(self, calcular):
+        resposta = self.client.post(self.url, self.dados | {'destino': 'Outro destino'})
+        self.assertContains(resposta, 'Maps indisponível.')
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.destino, TRAJETO['destino'])
+        self.assertEqual(self.carona.rota_polyline, ROTA_DE_EXEMPLO.polyline)
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
+    def test_edicao_sem_maps_limpa_rota_antiga(self):
+        resposta = self.client.post(self.url, TRAJETO | {'origem': 'Nova origem', 'vagas': 3})
+        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.origem, 'Nova origem')
+        self.assertIsNone(self.carona.origem_lat)
+        self.assertIsNone(self.carona.distancia_metros)
+        self.assertIsNone(self.carona.duracao_segundos)
+        self.assertEqual(self.carona.rota_polyline, '')
+
+
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
 class MudarCaminhoTests(PublicarCaronaTestCase):
     def setUp(self):
         super().setUp()
@@ -171,6 +229,12 @@ class MudarCaminhoTests(PublicarCaronaTestCase):
 
     def mudar_caminho(self, dados):
         return self.client.post(reverse('caronas:mudar_caminho'), dados)
+
+    @mock.patch('caronas.rotas.calcular')
+    def test_rejeita_indice_invalido_sem_recalcular(self, calcular):
+        resposta = self.mudar_caminho({'remover': 'inválido'})
+        self.assertRedirects(resposta, reverse('caronas:oferecer_vagas'))
+        calcular.assert_not_called()
 
     @mock.patch('caronas.rotas.calcular', return_value=rotas.Rota(15000, 1500, 'novo'))
     def test_vou_passar_por_aqui_recalcula_a_rota(self, calcular):
@@ -272,7 +336,7 @@ class RepetirUltimaCaronaTests(PublicarCaronaTestCase):
 
 
 class OrigemEDestinoDiferentesTests(PublicarCaronaTestCase):
-    @override_settings(GOOGLE_MAPS_API_KEY='chave-de-teste')
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
     def test_recusa_destino_marcado_no_mesmo_lugar_da_origem(self):
         dados = TRAJETO | COORDENADAS
         dados['destino_lat'] = '-6.110500'
@@ -283,7 +347,7 @@ class OrigemEDestinoDiferentesTests(PublicarCaronaTestCase):
         self.assertContains(resposta, 'O destino não pode ser o mesmo lugar da origem.')
         self.assertNotIn('nova_carona', self.client.session)
 
-    @override_settings(GOOGLE_MAPS_API_KEY='')
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
     def test_recusa_destino_com_o_mesmo_texto_da_origem(self):
         dados = dict(TRAJETO)
         dados['destino'] = '  centro, pau dos ferros - rn '
@@ -293,7 +357,7 @@ class OrigemEDestinoDiferentesTests(PublicarCaronaTestCase):
         self.assertContains(resposta, 'O destino não pode ser o mesmo lugar da origem.')
 
 
-@override_settings(GOOGLE_MAPS_API_KEY='')
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
 class PublicarSemChaveTests(PublicarCaronaTestCase):
     @mock.patch('caronas.rotas.calcular')
     def test_sem_chave_publica_sem_rota(self, calcular):
@@ -324,8 +388,30 @@ def resposta_do_google(dados):
     return resposta
 
 
-@override_settings(GOOGLE_MAPS_API_KEY='chave-de-teste')
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
 class CalcularRotaTests(TestCase):
+    @mock.patch('caronas.rotas.requests.post')
+    def test_erro_de_chave_ou_cota_e_indisponibilidade(self, post):
+        for status in (403, 429):
+            with self.subTest(status=status):
+                resposta = requests.Response()
+                resposta.status_code = status
+                post.return_value = resposta
+                with self.assertRaises(rotas.MapsIndisponivel):
+                    rotas.calcular((-6.11, -38.2), (-6.09, -38.29), (-6.1123, -38.2045))
+
+    @mock.patch('caronas.rotas.requests.post')
+    def test_rota_incompleta_e_indisponibilidade(self, post):
+        rota = {'distanceMeters': 123, 'duration': '40s',
+                'polyline': {'encodedPolyline': 'abc'}}
+        for campo in ('distanceMeters', 'duration'):
+            with self.subTest(campo=campo):
+                post.return_value = resposta_do_google({
+                    'routes': [{chave: valor for chave, valor in rota.items() if chave != campo}],
+                })
+                with self.assertRaises(rotas.MapsIndisponivel):
+                    rotas.calcular((-6.11, -38.2), (-6.09, -38.29), (-6.1123, -38.2045))
+
     @mock.patch('caronas.rotas.requests.post')
     def test_le_distancia_duracao_e_tracado(self, post):
         post.return_value = resposta_do_google({
@@ -344,7 +430,7 @@ class CalcularRotaTests(TestCase):
 
         corpo = post.call_args.kwargs['json']
         cabecalhos = post.call_args.kwargs['headers']
-        self.assertEqual(cabecalhos['X-Goog-Api-Key'], 'chave-de-teste')
+        self.assertEqual(cabecalhos['X-Goog-Api-Key'], 'chave-do-servidor')
         self.assertEqual(corpo['intermediates'][0]['location']['latLng'],
                          {'latitude': -6.1123, 'longitude': -38.2045})
 

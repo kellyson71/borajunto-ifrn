@@ -42,13 +42,13 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-Para ter rota, distância e duração na publicação, copie o `.env.example` para `.env`, coloque a chave do Google Maps (Maps JavaScript, Places e Routes) e rode com ela:
+Para ter rota, distância e duração na publicação, copie o `.env.example` para `.env`, preencha as duas chaves do Google Maps e execute:
 
 ```bash
 uv run --env-file .env python manage.py runserver
 ```
 
-Sem a chave, a carona é publicada sem rota. No deploy, defina `GOOGLE_MAPS_API_KEY` nas variáveis de ambiente.
+No deploy, defina duas chaves nas variáveis de ambiente. Use `GOOGLE_MAPS_BROWSER_KEY` para Maps JavaScript e Places, com restrição aos domínios autorizados. Use `GOOGLE_MAPS_SERVER_KEY` para a Routes API, com restrição ao IP de saída do servidor quando disponível. O cálculo de rotas fica habilitado quando ambas as chaves estão configuradas.
 
 Os lembretes de 60 minutos antes da carona são gerados por um comando, que deve rodar a cada poucos minutos (por exemplo, no cron):
 
