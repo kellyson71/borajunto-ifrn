@@ -201,3 +201,4 @@ SUAP_URL = os.environ.get("SUAP_URL", "https://suap.ifrn.edu.br")
 
 SUAP_CLIENT_ID = os.getenv("SUAP_CLIENT_ID")
 SUAP_CLIENT_SECRET = os.getenv("SUAP_CLIENT_SECRET")
+SUAP_REDIRECT_URI = os.getenv("SUAP_REDIRECT_URI")

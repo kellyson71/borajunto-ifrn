@@ -28,7 +28,7 @@ rich==15.0.0
     # via suapy
 sqlparse==0.6.0
     # via django
-suapy==1.5.0
+suapy==1.7.0
     # via borajunto
 tzdata==2026.5 ; sys_platform == 'win32'
     # via django

@@ -27,7 +27,7 @@ requires-dist = [
     { name = "django", specifier = ">=6.1.2" },
     { name = "django-pwa", specifier = ">=2.0.1" },
     { name = "pillow", specifier = ">=13.0.0" },
-    { name = "suapy", specifier = ">=1.5.0" },
+    { name = "suapy", specifier = ">=1.7.0" },
 ]
 
 [[package]]
@@ -287,15 +287,15 @@ wheels = [
 
 [[package]]
 name = "suapy"
-version = "1.5.0"
+version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ad/ab/eb8579813e70686444c63cd6fb18bf36e4cebb5f0e04648abfa5becfd10a/suapy-1.5.0.tar.gz", hash = "sha256:cb8f0a0727ca7c4ba07fd1464445f1e86350fb4ddc929f997b1b5ca58af3e833", size = 989985, upload-time = "2026-12-13T05:24:00.086Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/22/68/b38820757b498d4f242faf3342240855f3878d4a1ecb52090a08eeb110ca/suapy-1.7.0.tar.gz", hash = "sha256:2832edf5c5ef6f0a8fc405b938e80a25e3517e661a1f6dac1fc8edc5f40a62fe", size = 1268605, upload-time = "2026-12-13T08:35:19.373Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d2/d2/7fe88156c0a63f68eb2d1b6dc950258c42931d98d3483ddbb1d97016d167/suapy-1.5.0-py3-none-any.whl", hash = "sha256:bf71e358b8c3cf9e54269aa3d30d6caca4e046333c0c0ad9d5fa683bf2d4c172", size = 20893, upload-time = "2026-12-13T05:23:58.658Z" },
+    { url = "https://files.pythonhosted.org/packages/52/c4/d9bd740a0ee08ece159c0f4ca82ba736af77c3121802341608d4be402953/suapy-1.7.0-py3-none-any.whl", hash = "sha256:8c81c07a33a87d3696f25f5e18fcbd8c4c2564f9eb65428a4ead7fb9ba585f40", size = 31341, upload-time = "2026-12-13T08:35:17.774Z" },
 ]
 
 [[package]]
