@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static icones %}
+{% load static %}
 
 {% block titulo %}Entrar · BoraJunto{% endblock %}
 
@@ -14,14 +14,16 @@
 
 {% block conteudo %}
 <h1 class="marca"><img src="{% static 'contas/img/logo.svg' %}" alt="BoraJunto" width="220" height="60"></h1>
-<p class="intro">Caronas entre estudantes do IFRN.</p>
+{% if not alternativa %}
+<img class="carona" src="{% static 'contas/img/carona.svg' %}" alt="" width="400" height="245">
+{% endif %}
 <form method="post" class="cartao">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
   {% if alternativa %}
   <input type="hidden" name="metodo" value="jwt">
   <h2>Entrada alternativa</h2>
-  <p class="explica">O BoraJunto envia sua matrícula e senha ao SUAP para confirmar o acesso. A senha não é salva.</p>
+  <p class="explica">Enviamos sua senha ao SUAP sem salvá-la.</p>
   {% for erro in form.non_field_errors %}
     <p class="erro" role="alert">{{ erro }}</p>
   {% endfor %}
@@ -43,31 +45,27 @@
   {% for erro in form.password.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
 
   {% else %}
-  <div class="instituicao">
-    <span class="simbolo"><img src="{% static 'contas/img/suap.svg' %}" alt="SUAP"></span>
-    <span>IFRN</span>
-  </div>
-  <h2>Entre pelo SUAP</h2>
-  <p class="explica">Você vai ao site do IFRN para autorizar o acesso ao seu perfil e confirmar o vínculo de estudante. Sua senha fica no SUAP.</p>
+  <h2>Bora de carona<span>?</span></h2>
+  <p class="explica">Encontre ou ofereça caronas no IFRN.</p>
   {% endif %}
   <label class="aceite">
     <input type="checkbox" name="aceite" value="sim" required>
-    <span>Aceito os <a href="{% url 'contas:termos' %}" target="_blank" rel="noopener">Termos de uso e privacidade</a> e autorizo o compartilhamento dos dados do meu perfil com o BoraJunto.</span>
+    <span>Aceito os <a href="{% url 'contas:termos' %}" target="_blank" rel="noopener">termos de uso e privacidade</a>.</span>
   </label>
   {% if falta_aceite %}<p class="erro" role="alert">Aceite os termos para continuar.</p>{% endif %}
   <button type="submit" class="botao">
-    {% if alternativa %}Entrar com matrícula{% else %}Continuar no SUAP{% endif %}
-    {% icone 'entrar' %}
+    {% if alternativa %}Entrar com matrícula{% else %}<span class="leitor">Continuar no SUAP</span><span aria-hidden="true">Continuar no</span> <img aria-hidden="true" alt="" src="{% static 'contas/img/suap.svg' %}">{% endif %}
+
   </button>
   {% if oauth_disponivel %}
     {% if alternativa %}
       <a class="opcao" href="?next={{ next|urlencode }}">Voltar ao login pelo SUAP</a>
     {% else %}
-      <a class="opcao" href="?alternativa=1&amp;next={{ next|urlencode }}">Não conseguiu entrar?</a>
+      <a class="opcao" href="?alternativa=1&amp;next={{ next|urlencode }}">Entrar com matrícula</a>
     {% endif %}
   {% endif %}
 </form>
-<p class="rodape">Acesso exclusivo para estudantes com vínculo ativo.</p>
+
 {% if alternativa %}
 <script>
   const senha = document.getElementById('id_password');
