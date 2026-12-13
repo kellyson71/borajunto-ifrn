@@ -1,216 +1,76 @@
-
 {% extends 'base.html' %}
 {% load static icones %}
-
 {% block titulo %}Minhas viagens · BoraJunto{% endblock %}
-
-{% block cabeca %}
-{% include 'fontes.html' %}
-<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}">
-{% endblock %}
-
+{% block cabeca %}{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}">{% endblock %}
 {% block topo %}{% endblock %}
-
 {% block conteudo %}
 <div class="tela">
-  <h1>Minhas viagens</h1>
-  <nav class="abas" aria-label="Tipo de viagem">
-    <a href="{% url 'caronas:viagens' %}"{% if aba == 'ofereci' %} aria-current="page"{% endif %}>Ofereci</a>
-    <a href="{% url 'caronas:viagens' %}?aba=solicitei"{% if aba == 'solicitei' %} aria-current="page"{% endif %}>Solicitei</a>
+  <div class="linha topo"><h1>Minhas viagens</h1><a class="botao nova" href="{% url 'caronas:oferecer' %}">{% icone 'mais' 16 %} Oferecer</a></div>
+  <nav class="abas" aria-label="Minhas viagens">
+    <a href="?aba=solicitei" {% if not ofereci %}aria-current="page"{% endif %}>Solicitei {% if novidades %}<b>{{ novidades }}</b>{% endif %}</a>
+    <a href="?aba=ofereci" {% if ofereci %}aria-current="page"{% endif %}>Ofereci {% if pedidos %}<b>{{ pedidos }}</b>{% endif %}</a>
   </nav>
-
-  {% if aba == 'ofereci' %}
-    {% for carona in caronas %}
-      <section class="bloco" aria-label="Carona {{ carona.origem }} para {{ carona.destino }}">
-        <div class="oferecida">
-          <div class="rota">
-            <strong>{{ carona.origem }} → {{ carona.destino }}</strong>
-            <time datetime="{{ carona.data_hora|date:'c' }}">{{ carona.data_hora|time:'H:i' }}</time>
-          </div>
-
-          <p class="info">{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }} · {{ carona.livres|length }} de {{ carona.vagas }} vagas livres</p>
-
-          {% if carona.status != 'publicada' %}
-            <span class="situacao">{{ carona.get_status_display }}</span>
-          {% endif %}
-
-          <div class="rodape">
-            <ul class="assentos" aria-label="Vagas">
-              {% for reserva in carona.confirmadas %}
-                <li class="ocupado">{{ reserva.passageiro.first_name|slice:':1'|upper }}{{ reserva.passageiro.last_name|slice:':1'|upper }}</li>
-              {% endfor %}
-
-              {% for vaga in carona.livres %}
-                <li><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt="Vaga livre"></li>
-              {% endfor %}
-            </ul>
-
-            {% if carona.aberta %}
-              <a class="editar" href="{% url 'caronas:editar' carona.pk %}">
-                {% icone 'editar' 14 %}Editar
-              </a>
-            {% endif %}
-          </div>
-
-          <div class="gestao">
-            {% if carona.pode_iniciar %}
-              <form method="post" action="{% url 'caronas:iniciar' carona.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="botao">Iniciar carona</button>
-              </form>
-            {% elif carona.status == 'em_andamento' %}
-              <form method="post" action="{% url 'caronas:concluir' carona.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="botao">Concluir carona</button>
-              </form>
-            {% endif %}
-
-            {% if carona.aberta %}
-              <a class="cancelar-carona" href="{% url 'caronas:cancelar_carona' carona.pk %}">Cancelar carona</a>
-            {% endif %}
-          </div>
+  {% for titulo,lista in grupos %}
+    <h2>{{ titulo }} <span>{% if ofereci and forloop.first and pedidos %}{{ pedidos }}{% else %}{{ lista|length }}{% endif %}</span></h2>
+    <div class="grade">
+    {% for c in lista %}
+      <article id="carona-{{ c.pk }}{% if not ofereci %}-{{ c.pedido.pk }}{% endif %}">
+        <div class="linha data">
+          <time>{{ c.data_hora|date:"d M" }} · {{ c.data_hora|time:"H:i" }}</time>
+          {% if c.status == 'cancelada' or c.status == 'concluida' or ofereci %}
+            <span class="selo {{ c.status }}">{{ c.get_status_display }}</span>
+          {% elif c.pedido.status == 'aceita' %}<span class="selo aceita">Confirmada</span>
+          {% elif c.pedido.status == 'pendente' %}<span class="selo pendente">Aguardando</span>
+          {% else %}<span class="selo {{ c.pedido.status }}">{{ c.pedido.get_status_display }}</span>{% endif %}
         </div>
-
-        {% if carona.aberta %}
-          <h2>Solicitações pendentes</h2>
-
-          {% if carona.pendentes %}
-            <ul class="lista">
-              {% for reserva in carona.pendentes %}
-                {% with passageiro=reserva.passageiro %}
-                  <li class="solicitacao">
-                    <div class="usuario">
-                      {% include 'contas/_avatar.html' with usuario=passageiro %}
-                      <div>
-                        <a href="{% url 'contas:perfil_publico' passageiro.pk %}"><strong>{{ passageiro.get_full_name|default:passageiro.username }}</strong></a>
-                        {% if passageiro.perfil %}
-                          <span>{{ passageiro.perfil.curso|default:'Estudante' }}{% if passageiro.perfil.campus %} · {{ passageiro.perfil.campus }}{% endif %}</span>
-                        {% endif %}
-                      </div>
-                    </div>
-
-                    <div class="opcoes">
-                      <form method="post" action="{% url 'caronas:recusar' reserva.pk %}">
-                        {% csrf_token %}
-                        <button type="submit" class="botao contorno">
-                          {% icone 'fechar' 16 %}<span>Recusar</span>
-                        </button>
-                      </form>
-
-                      <form method="post" action="{% url 'caronas:aceitar' reserva.pk %}">
-                        {% csrf_token %}
-                        {% if carona.livres %}
-                          <button type="submit" class="botao">
-                            {% icone 'confirmar' 16 %}Aceitar
-                          </button>
-                        {% else %}
-                          <button type="button" class="botao" aria-disabled="true" disabled>
-                            Carona lotada
-                          </button>
-                        {% endif %}
-                      </form>
-                    </div>
-                  </li>
-                {% endwith %}
-              {% endfor %}
-            </ul>
-          {% else %}
-            <p class="sem-pendentes">Nenhuma solicitação pendente. Você recebe uma notificação quando alguém pedir uma vaga.</p>
+        <div class="rota"><div>{{ c.origem }}</div><div>{{ c.destino }}</div></div>
+        {% if c.aviso %}<div class="aviso {{ c.pedido.status }}">{{ c.aviso }}</div>{% endif %}
+        {% if ofereci %}
+          <div class="vagas">{{ c.confirmadas|length }} de {{ c.vagas }} vagas ocupadas</div>
+          {% if c.pendentes %}
+          <div class="pedidos">
+            <h3>Pedidos de vaga ({{ c.pendentes|length }})</h3>
+            {% for r in c.pendentes %}
+              {% include 'caronas/_pessoa.html' with pessoa=r.passageiro %}
+              <form class="acoes" method="post">{% csrf_token %}
+                <button class="botao contorno" formaction="{% url 'caronas:recusar' r.pk %}">Recusar</button>
+                {% if c.livres %}<button class="botao" formaction="{% url 'caronas:aceitar' r.pk %}">Aceitar</button>{% else %}<button class="botao" disabled>Sem vagas</button>{% endif %}
+              </form>
+            {% endfor %}
+          </div>
           {% endif %}
+          {% if c.confirmadas %}<h3>Passageiros confirmados</h3>
+            {% for pessoa in c.confirmadas %}{% include 'caronas/_pessoa.html' %}{% endfor %}
+          {% endif %}
+        {% else %}
+          <h3>Motorista</h3>
+          {% include 'caronas/_pessoa.html' with pessoa=c.motorista %}
         {% endif %}
-      </section>
-    {% empty %}
-      <div class="vazio">
-        <h2>Você não tem caronas ativas</h2>
-        <p>Ofereça uma carona e as solicitações dos passageiros aparecem aqui.</p>
-        <a class="botao" href="{% url 'caronas:oferecer' %}">
-          {% icone 'mais' %}Oferecer carona
-        </a>
-      </div>
+        <details>
+          <summary>Detalhes da carona</summary>
+          <small>Ponto de encontro</small>{{ c.ponto_encontro }}
+          {% if c.observacoes %}<small>Observações</small>{{ c.observacoes }}{% endif %}
+          {% if c.motivo_cancelamento %}<small>Motivo do cancelamento</small>{{ c.motivo_cancelamento }}{% endif %}
+          {% if not ofereci %}<a class="link" href="{% url 'caronas:detalhe' c.pk %}">Abrir carona →</a>{% endif %}
+          {% if ofereci and c.aberta %}
+          <div class="linha"><a class="link" href="{% url 'caronas:editar' c.pk %}">Editar carona</a><a class="link perigo" href="{% url 'caronas:cancelar_carona' c.pk %}">Cancelar carona</a></div>
+          {% elif c.pedido.cancelavel %}
+          <form method="post" action="{% url 'caronas:cancelar' c.pedido.pk %}" onsubmit="return confirm('Cancelar sua vaga nesta viagem?')">{% csrf_token %}<button class="link perigo">Cancelar {% if c.pedido.status == 'aceita' %}reserva{% else %}pedido{% endif %}</button></form>
+          {% endif %}
+        </details>
+        {% if ofereci and c.pode_iniciar %}
+          <form method="post" action="{% url 'caronas:iniciar' c.pk %}">{% csrf_token %}<button class="botao">Iniciar carona</button></form>
+        {% elif ofereci and c.status == 'em_andamento' %}
+          <form method="post" action="{% url 'caronas:concluir' c.pk %}">{% csrf_token %}<button class="botao">Concluir carona</button></form>
+        {% elif c.status == 'concluida' %}
+          {% if ofereci or c.pedido.status == 'aceita' %}<a class="link" href="{% url 'avaliacoes:avaliar' c.pk %}">Avaliar viagem →</a>{% endif %}
+        {% endif %}
+      </article>
     {% endfor %}
-
-    {% if historico %}
-      <section class="bloco" aria-labelledby="titulo-historico">
-        <h2 id="titulo-historico">Histórico</h2>
-        <ul class="lista">
-          {% for carona in historico %}
-            <li class="solicitada">
-              <div class="topo">
-                <strong>{{ carona.origem }} → {{ carona.destino }}</strong>
-                <span class="selo {{ carona.status }}">{{ carona.get_status_display }}</span>
-              </div>
-
-              <p>{{ carona.data_hora|date:'D, d M · H:i'|lower|capfirst }}{% if carona.motivo_cancelamento %} · {{ carona.motivo_cancelamento|truncatechars:60 }}{% endif %}</p>
-
-              {% if carona.status == 'concluida' %}
-                <a class="avaliar" href="{% url 'avaliacoes:avaliar' carona.pk %}">Avaliar passageiros</a>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
-
-  {% else %}
-    {% if reservas %}
-      <ul class="lista">
-        {% for reserva in reservas %}
-          {% with carona=reserva.carona %}
-            <li class="solicitada">
-              <div class="topo">
-                <strong>{{ carona.origem }} → {{ carona.destino }}</strong>
-
-                <span class="selo {{ reserva.status }}">
-                  {% if reserva.status == 'aceita' %}
-                    {% icone 'confirmado' 12 %}
-                  {% elif reserva.status == 'pendente' %}
-                    {% icone 'relogio' 12 %}
-                  {% elif reserva.status == 'recusada' %}
-                    {% icone 'fechar' 12 %}
-                  {% endif %}
-
-                  {% if reserva.status == 'aceita' %}
-                    Confirmada
-                  {% else %}
-                    {{ reserva.get_status_display }}
-                  {% endif %}
-                </span>
-              </div>
-
-              <p>{{ carona.data_hora|date:'D, d M · H:i'|lower|capfirst }} · {{ carona.motorista.get_full_name|default:carona.motorista.username }}</p>
-
-              {% if reserva.status == 'aceita' and carona.status == 'concluida' %}
-                <a class="avaliar" href="{% url 'avaliacoes:avaliar' carona.pk %}">Avaliar participantes</a>
-              {% endif %}
-
-              {% if reserva.cancelavel %}
-                <form method="post" action="{% url 'caronas:cancelar' reserva.pk %}">
-                  {% csrf_token %}
-                  <button type="submit" class="botao cancelar">
-                    {% icone 'fechar' 16 %}
-                    {% if reserva.status == 'aceita' %}
-                      Cancelar reserva
-                    {% else %}
-                      Cancelar solicitação
-                    {% endif %}
-                  </button>
-                </form>
-              {% endif %}
-            </li>
-          {% endwith %}
-        {% endfor %}
-      </ul>
-    {% else %}
-      <div class="vazio">
-        <h2>Nenhuma vaga solicitada</h2>
-        <p>Quando você pedir uma vaga em uma carona, ela aparece aqui com a situação do pedido.</p>
-        <a class="botao" href="{% url 'contas:inicio' %}">
-          {% icone 'busca' %}Buscar caronas
-        </a>
-      </div>
-    {% endif %}
-  {% endif %}
+    </div>
+  {% empty %}
+    <p>{% if ofereci %}Você ainda não ofereceu caronas.{% else %}Você ainda não pediu uma vaga. <a href="/">Buscar caronas</a>{% endif %}</p>
+  {% endfor %}
 </div>
-
 {% include 'barra.html' with ativa='viagens' %}
 {% endblock %}

@@ -1,44 +1,48 @@
 {% extends 'base.html' %}
 {% load static icones %}
-
 {% block titulo %}Oferecer carona · BoraJunto{% endblock %}
-
-{% block cabeca %}
-{% include 'fontes.html' %}
-<link rel="stylesheet" href="{% static 'caronas/css/oferecer/style.css' %}">
-{% endblock %}
-
+{% block cabeca %}{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}">{% endblock %}
 {% block topo %}{% endblock %}
-
 {% block conteudo %}
-<form method="post" class="tela" novalidate>
+<form method="post" class="publicar">
   {% csrf_token %}
-  <div class="cabecalho">
-    <a class="voltar" href="{% url 'contas:inicio' %}" aria-label="Voltar para o início">
-      <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
-    </a>
-    <h1>Oferecer carona</h1>
-    <p>Passo 1 de 2 · trajeto e horário</p>
-    <div class="progresso" aria-hidden="true"><span class="feito"></span><span></span></div>
-  </div>
-
-  <div class="formulario">
-    {% for erro in form.non_field_errors %}<p class="erro" role="alert">{{ erro }}</p>{% endfor %}
-    {% for campo in form %}
-      {% if campo.name == 'data' %}<div class="linha-dupla">{% endif %}
-      <div>
-        <div class="campo{% if campo.errors %} invalido{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo }}
-        </div>
-        {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
-      </div>
-      {% if campo.name == 'horario' %}</div>{% endif %}
-    {% endfor %}
-  </div>
-
-  <div class="confirmar">
-    <button type="submit" class="botao">Continuar{% icone 'seta-direita' %}</button>
-  </div>
+  <div class="linha topo"><a class="voltar" href="{% url 'caronas:viagens' %}?aba=ofereci" aria-label="Voltar">←</a><h1>Oferecer carona</h1></div>
+  <article>
+    <h2>Trajeto</h2>
+    <div class="caminho">
+      <label>De onde você sai?{{ form.origem }}</label>{{ form.origem.errors }}
+      <button type="button" id="trocar" aria-label="Inverter origem e destino" title="Inverter origem e destino">⇅</button>
+      <label>Para onde vai?{{ form.destino }}</label>{{ form.destino.errors }}
+    </div>
+    <label>Ponto de encontro{{ form.ponto_encontro }}</label>{{ form.ponto_encontro.errors }}
+  </article>
+  <article>
+    <h2>Saída e vagas</h2>
+    <div class="atalhos"><button type="button" data-dia="{{ hoje|date:'Y-m-d' }}">Hoje</button><button type="button" data-dia="{{ amanha|date:'Y-m-d' }}">Amanhã</button></div>
+    <div class="dupla"><label>Data{{ form.data }}{{ form.data.errors }}</label><label>Horário{{ form.horario }}{{ form.horario.errors }}</label></div>
+    {{ form.non_field_errors }}
+    <div class="linha"><label for="id_vagas">Vagas disponíveis</label><div class="contador"><button type="button" aria-label="Menos vagas" id="menos">−</button>{{ form.vagas }}<button type="button" id="mais" aria-label="Mais vagas">+</button></div></div>
+    {{ form.vagas.errors }}
+    <details {% if form.observacoes.value or form.observacoes.errors %}open{% endif %}><summary>Observações (opcional)</summary>{{ form.observacoes }}{{ form.observacoes.errors }}</details>
+  </article>
+  <div class="fim"><button class="botao">Publicar carona {% icone 'seta-direita' %}</button></div>
 </form>
+<script>
+const campos = document.querySelector('.publicar').elements;
+campos.origem.placeholder = 'Ex. Centro, Pau dos Ferros';
+campos.destino.placeholder = 'Ex. IFRN Campus Pau dos Ferros';
+campos.ponto_encontro.placeholder = 'Ex. Em frente à Praça da Matriz';
+campos.trocar.onclick = () => {
+  [campos.origem.value, campos.destino.value] = [campos.destino.value, campos.origem.value];
+  campos.ponto_encontro.value = '';
+  campos.ponto_encontro.focus();
+};
+campos.data.min = '{{ hoje|date:"Y-m-d" }}';
+const dias = document.querySelectorAll('[data-dia]');
+campos.data.onchange = () => dias.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.dia === campos.data.value));
+dias.forEach(btn => btn.onclick = () => { campos.data.value = btn.dataset.dia; campos.data.onchange(); });
+campos.data.onchange();
+campos.menos.onclick = () => campos.vagas.stepDown();
+campos.mais.onclick = () => campos.vagas.stepUp();
+</script>
 {% endblock %}

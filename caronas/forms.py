@@ -31,7 +31,7 @@ class TrajetoForm(forms.Form):
     origem = forms.CharField(label='Origem', max_length=255)
     destino = forms.CharField(label='Destino', max_length=255)
     ponto_encontro = forms.CharField(label='Ponto de encontro', max_length=255)
-    data = forms.DateField(label='Data', widget=forms.DateInput(attrs={'type': 'date'}))
+    data = forms.DateField(label='Data', widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
     horario = forms.TimeField(label='Horário', widget=forms.TimeInput(attrs={'type': 'time'}))
 
     def clean(self):
@@ -51,12 +51,8 @@ class VagasForm(forms.Form):
                                   widget=forms.Textarea(attrs={'rows': 3}))
 
 
-class EditarCaronaForm(TrajetoForm):
+class EditarCaronaForm(TrajetoForm, VagasForm):
     """Alteração de uma carona publicada e ainda não iniciada (RF06)."""
-
-    vagas = forms.IntegerField(label='Vagas', min_value=1, max_value=6)
-    observacoes = forms.CharField(label='Observações', max_length=500, required=False,
-                                  widget=forms.Textarea(attrs={'rows': 3}))
 
     def __init__(self, *args, confirmadas=0, **kwargs):
         super().__init__(*args, **kwargs)

@@ -6,7 +6,7 @@ app_name = 'caronas'
 
 urlpatterns = [
     path('oferecer/', views.oferecer, name='oferecer'),
-    path('oferecer/vagas/', views.oferecer_vagas, name='oferecer_vagas'),
+    path('oferecer/vagas/', views.oferecer, name='oferecer_vagas'),
     path('<int:pk>/', views.detalhe, name='detalhe'),
     path('<int:pk>/solicitar/', views.solicitar, name='solicitar'),
     path('<int:pk>/editar/', views.editar, name='editar'),
