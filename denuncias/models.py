@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
@@ -113,6 +114,7 @@ class DecisaoModeracao(models.Model):
         verbose_name='dias de suspensão',
         help_text='Só para "Suspender conta". Deixe vazio para suspender até reativação manual.',
     )
+    reativar_ao_reverter = models.BooleanField(default=True, editable=False)
     justificativa = models.TextField()
     decidida_em = models.DateTimeField(auto_now_add=True)
 
@@ -164,10 +166,16 @@ class DecisaoModeracao(models.Model):
     def save(self, *args, **kwargs):
         nova = self._state.adding
         with transaction.atomic():
+            if nova:
+                from .moderacao import aplicar_decisao, pode_reativar_ao_reverter
+
+                responsavel = get_user_model().objects.select_for_update().get(
+                    pk=self.denuncia.responsavel.pk)
+                if self.acao == self.Acao.SUSPENDER_CONTA and self.dias_suspensao is None:
+                    self.reativar_ao_reverter = pode_reativar_ao_reverter(responsavel)
             super().save(*args, **kwargs)
             if nova:
-                from .moderacao import aplicar_decisao
-                aplicar_decisao(self)
+                aplicar_decisao(self, responsavel)
 
     def __str__(self):
         return f'{self.get_resultado_display()} por {self.administrador}'

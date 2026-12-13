@@ -12,7 +12,7 @@ def converter_acoes(apps, schema_editor):
         if decisao.resultado != 'procedente':
             decisao.acao = 'nenhuma'
         elif decisao.acao == 'restringir_conta':
-            decisao.acao = 'suspender_conta'
+            decisao.acao = 'nenhuma'
         elif decisao.acao == 'ocultar_conteudo':
             if decisao.denuncia.carona_id:
                 decisao.acao = 'cancelar_carona'

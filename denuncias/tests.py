@@ -116,7 +116,7 @@ class ModeracaoTests(TestCase):
         self.assertFalse(carona_bruno.reservas.filter(status__in=Reserva.ATIVAS).exists())
         self.assertEqual(self.avisos(self.bruno, Notificacao.Tipo.CANCELAMENTO),
                          ['A reserva de Lucas em Natal → Parnamirim foi cancelada pela moderação.'])
-        self.assertEqual(self.avisos(self.lucas), ['Sua conta foi suspensa após uma denúncia por "Conduta inadequada".'])
+        self.assertEqual(self.avisos(self.lucas), [])
 
     def test_suspensao_com_prazo(self):
         depois = self.criar_carona(self.lucas, timezone.now() + timedelta(days=10))
@@ -133,7 +133,7 @@ class ModeracaoTests(TestCase):
         depois.refresh_from_db()
         self.assertEqual(self.carona.status, Carona.Status.CANCELADA)
         self.assertEqual(depois.status, Carona.Status.PUBLICADA)
-        self.assertIn('Sua conta foi suspensa até', self.avisos(self.lucas)[0])
+        self.assertEqual(self.avisos(self.lucas), [])
 
         Perfil.objects.filter(usuario=self.lucas).update(suspensa_ate=timezone.now() - timedelta(minutes=1))
         self.assertEqual(SuapBackend().get_user(self.lucas.pk), self.lucas)
@@ -142,6 +142,55 @@ class ModeracaoTests(TestCase):
         self.decidir(self.denunciar(carona=self.carona), Acao.SUSPENDER_CONTA)
         self.lucas.refresh_from_db()
         self.assertFalse(self.lucas.is_active)
+
+    def test_reverte_suspensao_sem_prazo_e_preserva_cancelamento(self):
+        denuncia = self.denunciar(usuario=self.lucas)
+        self.decidir(denuncia, Acao.SUSPENDER_CONTA)
+        self.decidir(denuncia, resultado=Denuncia.Status.IMPROCEDENTE)
+
+        self.lucas.refresh_from_db()
+        self.carona.refresh_from_db()
+        self.assertTrue(self.lucas.is_active)
+        self.assertEqual(self.carona.status, Carona.Status.CANCELADA)
+
+    def test_reversao_preserva_desativacao_anterior(self):
+        self.lucas.is_active = False
+        self.lucas.save(update_fields=['is_active'])
+        denuncia = self.denunciar(usuario=self.lucas)
+        self.decidir(denuncia, Acao.SUSPENDER_CONTA)
+        self.decidir(denuncia, resultado=Denuncia.Status.IMPROCEDENTE)
+
+        self.lucas.refresh_from_db()
+        self.assertFalse(self.lucas.is_active)
+
+    def test_suspensao_menor_preserva_prazo_e_sobrevive_a_reversao_da_maior(self):
+        maior = self.denunciar(usuario=self.lucas)
+        menor = self.denunciar(usuario=self.lucas)
+        primeira = self.decidir(maior, Acao.SUSPENDER_CONTA, dias=30)
+        segunda = self.decidir(menor, Acao.SUSPENDER_CONTA, dias=1)
+        self.assertEqual(Perfil.objects.get(usuario=self.lucas).suspensa_ate,
+                         primeira.decidida_em + timedelta(days=30))
+
+        self.decidir(maior, resultado=Denuncia.Status.IMPROCEDENTE)
+        self.assertEqual(Perfil.objects.get(usuario=self.lucas).suspensa_ate,
+                         segunda.decidida_em + timedelta(days=1))
+        self.decidir(menor, resultado=Denuncia.Status.IMPROCEDENTE)
+        self.assertIsNone(Perfil.objects.get(usuario=self.lucas).suspensa_ate)
+
+    def test_restaura_avaliacao_apos_a_ultima_reversao(self):
+        avaliacao = Avaliacao.objects.create(carona=self.carona, avaliador=self.ana,
+                                             avaliado=self.lucas, nota=1)
+        primeira = self.denunciar(avaliacao=avaliacao)
+        segunda = self.denunciar(avaliacao=avaliacao)
+        self.decidir(primeira, Acao.REMOVER_AVALIACAO)
+        self.decidir(segunda, Acao.REMOVER_AVALIACAO)
+
+        self.decidir(primeira, resultado=Denuncia.Status.IMPROCEDENTE)
+        avaliacao.refresh_from_db()
+        self.assertTrue(avaliacao.removida)
+        self.decidir(segunda, resultado=Denuncia.Status.IMPROCEDENTE)
+        avaliacao.refresh_from_db()
+        self.assertFalse(avaliacao.removida)
 
     def test_login_barrado_com_mensagem(self):
         form = EntrarForm()

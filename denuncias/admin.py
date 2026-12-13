@@ -1,6 +1,7 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from .models import DecisaoModeracao, Denuncia
+from .moderacao import acoes_anteriores
 
 
 class DecisaoModeracaoInline(admin.TabularInline):
@@ -29,6 +30,14 @@ class DenunciaAdmin(admin.ModelAdmin):
         for decisao in formset.save(commit=False):
             decisao.administrador = request.user
             decisao.save()
+            if decisao.resultado == Denuncia.Status.IMPROCEDENTE:
+                acoes = acoes_anteriores(decisao)
+                if acoes.filter(acao__in=(DecisaoModeracao.Acao.CANCELAR_CARONA,
+                                          DecisaoModeracao.Acao.SUSPENDER_CONTA)).exists():
+                    self.message_user(
+                        request, 'Caronas e reservas canceladas pela moderação continuam canceladas.',
+                        level=messages.WARNING,
+                    )
         formset.save_m2m()
 
 

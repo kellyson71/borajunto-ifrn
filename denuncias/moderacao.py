@@ -1,23 +1,26 @@
 from datetime import timedelta
 
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from caronas.models import Carona, Reserva
 from notificacoes.models import Notificacao
 
-from .models import DecisaoModeracao
+from .models import DecisaoModeracao, Denuncia
 
 MOTIVO_MODERACAO = 'Cancelada pela moderação.'
 
 
-def aplicar_decisao(decisao):
+def aplicar_decisao(decisao, responsavel):
     denuncia = decisao.denuncia
     denuncia.status = decisao.resultado
     denuncia.save(update_fields=['status'])
 
     Acao = DecisaoModeracao.Acao
-    if decisao.acao == Acao.SUSPENDER_CONTA:
-        _suspender_conta(denuncia.responsavel, decisao.dias_suspensao)
+    if decisao.resultado == Denuncia.Status.IMPROCEDENTE:
+        _reverter_acoes(decisao, responsavel)
+    elif decisao.acao == Acao.SUSPENDER_CONTA:
+        _suspender_conta(responsavel, decisao)
     elif decisao.acao == Acao.CANCELAR_CARONA:
         carona = denuncia.carona
         carona.cancelar(
@@ -30,12 +33,74 @@ def aplicar_decisao(decisao):
     _notificar_envolvidos(decisao)
 
 
-def _suspender_conta(usuario, dias):
-    agora = timezone.now()
-    if dias:
-        fim = agora + timedelta(days=dias)
-        usuario.perfil.suspensa_ate = fim
-        usuario.perfil.save(update_fields=['suspensa_ate'])
+def acoes_anteriores(decisao):
+    anteriores = decisao.denuncia.decisoes.filter(pk__lt=decisao.pk)
+    ultima_reversao = anteriores.filter(resultado=Denuncia.Status.IMPROCEDENTE).order_by(
+        '-pk').values_list('pk', flat=True).first()
+    return anteriores.filter(pk__gt=ultima_reversao or 0)
+
+
+def _acoes_vigentes(alvos, acao):
+    reversoes = DecisaoModeracao.objects.filter(
+        denuncia_id=OuterRef('denuncia_id'), pk__gt=OuterRef('pk'),
+        resultado=Denuncia.Status.IMPROCEDENTE,
+    )
+    return DecisaoModeracao.objects.filter(alvos, acao=acao).filter(~Exists(reversoes))
+
+
+def _suspensoes_vigentes(usuario):
+    alvos = (Q(denuncia__usuario=usuario) | Q(denuncia__carona__motorista=usuario)
+             | Q(denuncia__avaliacao__avaliador=usuario))
+    return _acoes_vigentes(alvos, DecisaoModeracao.Acao.SUSPENDER_CONTA)
+
+
+def pode_reativar_ao_reverter(usuario):
+    return usuario.is_active or _suspensoes_vigentes(usuario).filter(
+        dias_suspensao__isnull=True, reativar_ao_reverter=True,
+    ).exists()
+
+
+def _fim_da_suspensao(decisao):
+    return decisao.decidida_em + timedelta(days=decisao.dias_suspensao)
+
+
+def _reverter_acoes(decisao, usuario):
+    Acao = DecisaoModeracao.Acao
+    anteriores = acoes_anteriores(decisao)
+    if anteriores.filter(acao=Acao.SUSPENDER_CONTA).exists():
+        restantes = list(_suspensoes_vigentes(usuario))
+        revogadas = list(anteriores.filter(acao=Acao.SUSPENDER_CONTA))
+        if (any(d.dias_suspensao is None and d.reativar_ao_reverter for d in revogadas)
+                and all(d.dias_suspensao is not None for d in restantes)):
+            usuario.is_active = True
+            usuario.save(update_fields=['is_active'])
+
+        perfil = getattr(usuario, 'perfil', None)
+        if perfil and perfil.suspensa_ate:
+            prazos_revogados = [
+                _fim_da_suspensao(d) for d in revogadas if d.dias_suspensao
+            ]
+            if prazos_revogados and perfil.suspensa_ate <= max(prazos_revogados):
+                agora = timezone.now()
+                prazos = [_fim_da_suspensao(d) for d in restantes if d.dias_suspensao]
+                perfil.suspensa_ate = max((fim for fim in prazos if fim > agora), default=None)
+                perfil.save(update_fields=['suspensa_ate'])
+
+    if anteriores.filter(acao=Acao.REMOVER_AVALIACAO).exists():
+        avaliacao = decisao.denuncia.avaliacao
+        if not _acoes_vigentes(Q(denuncia__avaliacao=avaliacao), Acao.REMOVER_AVALIACAO).exists():
+            avaliacao.removida = False
+            avaliacao.save(update_fields=['removida'])
+
+
+def _suspender_conta(usuario, decisao):
+    if decisao.dias_suspensao:
+        perfil = usuario.perfil
+        fim = _fim_da_suspensao(decisao)
+        if not perfil.suspensa_ate or perfil.suspensa_ate < fim:
+            perfil.suspensa_ate = fim
+            perfil.save(update_fields=['suspensa_ate'])
+        fim = perfil.suspensa_ate if usuario.is_active else None
     else:
         fim = None
         usuario.is_active = False
@@ -81,13 +146,7 @@ def _notificar_envolvidos(decisao):
 
     Acao = DecisaoModeracao.Acao
     carona = None
-    if decisao.acao == Acao.SUSPENDER_CONTA:
-        if decisao.dias_suspensao:
-            fim = timezone.localtime(denuncia.responsavel.perfil.suspensa_ate)
-            efeito = f'Sua conta foi suspensa até {fim:%d/%m/%Y às %H:%M}'
-        else:
-            efeito = 'Sua conta foi suspensa'
-    elif decisao.acao == Acao.CANCELAR_CARONA:
+    if decisao.acao == Acao.CANCELAR_CARONA:
         carona = denuncia.carona
         efeito = f'Sua carona {carona.origem} → {carona.destino} foi cancelada pela moderação'
     elif decisao.acao == Acao.REMOVER_AVALIACAO:
