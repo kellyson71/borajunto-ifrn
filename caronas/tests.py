@@ -187,7 +187,7 @@ class EditarRotaTests(PublicarCaronaTestCase):
         pagina = self.client.get(self.url)
         self.assertContains(pagina, 'chave-de-teste')
         self.assertEqual(pagina.context['form']['data'].value(), AMANHA.date())
-        self.assertContains(pagina, f'value="{TRAJETO['data']}"')
+        self.assertContains(pagina, f'value="{AMANHA.date().isoformat()}"')
         self.assertNotContains(pagina, 'chave-do-servidor')
 
         dados = self.dados | {'ponto_encontro': 'Rodoviária', 'ponto_encontro_lat': '-6.123456'}
@@ -208,6 +208,24 @@ class EditarRotaTests(PublicarCaronaTestCase):
         self.assertContains(resposta, 'Maps indisponível.')
         self.carona.refresh_from_db()
         self.assertEqual(self.carona.destino, TRAJETO['destino'])
+        self.assertEqual(self.carona.rota_polyline, ROTA_DE_EXEMPLO.polyline)
+
+    @mock.patch('caronas.rotas.calcular')
+    def test_exige_novo_pino_ao_digitar_outro_destino(self, calcular):
+        dados = self.dados | {'destino': 'Nova escola', 'destino_lat': '', 'destino_lng': ''}
+        resposta = self.client.post(self.url, dados)
+        self.assertContains(resposta, 'Marque no mapa')
+        calcular.assert_not_called()
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.destino, TRAJETO['destino'])
+
+    @mock.patch('caronas.rotas.calcular')
+    def test_alterar_apenas_vagas_preserva_rota(self, calcular):
+        resposta = self.client.post(self.url, self.dados | {'vagas': 4})
+        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        calcular.assert_not_called()
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.vagas, 4)
         self.assertEqual(self.carona.rota_polyline, ROTA_DE_EXEMPLO.polyline)
 
     @override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')

@@ -70,10 +70,10 @@ class OferecerTrajetoForm(TrajetoForm):
 
     def clean(self):
         dados = super().clean()
-        self.limpar_locais()
+        self.validar_locais()
         return dados
 
-    def limpar_locais(self):
+    def validar_locais(self):
         self.verificar_se_origem_e_destino_sao_diferentes()
         if rotas.maps_configurado():
             for nome in self.LOCAIS:
@@ -141,24 +141,20 @@ class EditarCaronaForm(OferecerTrajetoForm):
         super().__init__(*args, **kwargs)
         self.confirmadas = confirmadas
 
-    def mudou_local(self):
-        return any(
-            self.cleaned_data.get(nome) != self.initial[nome]
-            or (
-                rotas.maps_configurado()
-                and self.coordenadas(nome) is not None
-                and self.coordenadas(nome) != (
-                    self.initial[nome + '_lat'], self.initial[nome + '_lng']
-                )
-            )
-            for nome in self.LOCAIS
-        )
-
-    def clean(self):
-        dados = TrajetoForm.clean(self)
+    def validar_locais(self):
         if self.mudou_local():
-            self.limpar_locais()
-        return dados
+            super().validar_locais()
+
+    def mudou_local(self):
+        for nome in self.LOCAIS:
+            if self.cleaned_data.get(nome) != self.initial.get(nome):
+                return True
+            if rotas.maps_configurado():
+                anterior = (self.initial.get(nome + '_lat'), self.initial.get(nome + '_lng'))
+                atual = self.coordenadas(nome)
+                if atual is not None and atual != anterior:
+                    return True
+        return False
 
     def clean_vagas(self):
         vagas = self.cleaned_data['vagas']

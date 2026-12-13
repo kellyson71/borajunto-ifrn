@@ -16,6 +16,15 @@ let pinoDoModal = null;
 let localDoModal = null;
 let posicaoEscolhida = null;
 
+for (const nome of LOCAIS) {
+  const campo = document.getElementById('id_' + nome);
+  campo.addEventListener('input', function () {
+    document.getElementById('id_' + nome + '_lat').value = '';
+    document.getElementById('id_' + nome + '_lng').value = '';
+    atualizarBotaoDoMapa(nome);
+  });
+}
+
 function iniciarLocais() {
   for (const nome of LOCAIS) {
     prepararCampo(nome);
@@ -62,7 +71,7 @@ async function preencherTextoSeVazio(nome, posicao) {
       campo.value = 'Perto de ' + resposta.places[0].displayName;
     }
   } catch (erro) {
-    campo.value = 'Local marcado no mapa';
+    return;
   }
 }
 

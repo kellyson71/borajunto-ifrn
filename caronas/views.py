@@ -73,8 +73,7 @@ def adicionar_rota(nova_carona, form, pontos_no_caminho=()):
     destino = form.coordenadas('destino')
     ponto_encontro = form.coordenadas('ponto_encontro')
 
-    args = (origem, destino, ponto_encontro)
-    rota = rotas.calcular(*args, pontos_no_caminho) if pontos_no_caminho else rotas.calcular(*args)
+    rota = rotas.calcular(origem, destino, ponto_encontro, pontos_no_caminho=pontos_no_caminho)
 
     nova_carona['origem_lat'] = str(origem[0])
     nova_carona['origem_lng'] = str(origem[1])
@@ -178,7 +177,7 @@ NOMES_DOS_PONTOS = {
 @login_required
 def mudar_caminho(request):
     trajeto = request.session.get('nova_carona')
-    if request.method != 'POST' or trajeto is None or not trajeto.get('rota_polyline'):
+    if request.method != 'POST' or not rotas.maps_configurado() or not trajeto or not trajeto.get('rota_polyline'):
         return redirect('caronas:oferecer')
 
     request.session['rascunho_das_vagas'] = {
@@ -190,11 +189,14 @@ def mudar_caminho(request):
     pontos = list(trajeto.get('pontos_no_caminho', []))
 
     if 'remover' in request.POST:
-        indice = request.POST['remover']
-        if indice not in {str(i) for i in range(len(pontos))}:
+        try:
+            indice = int(request.POST['remover'])
+        except ValueError:
+            indice = -1
+        if not 0 <= indice < len(pontos):
             messages.error(request, 'Escolha um ponto válido para remover.')
             return redirect('caronas:oferecer_vagas')
-        pontos.pop(int(indice))
+        pontos.pop(indice)
     else:
         novo_ponto = ler_novo_ponto(request.POST)
         if novo_ponto is None:
@@ -260,7 +262,7 @@ def calcular_chegada(trajeto):
 
 
 def montar_mapa(trajeto):
-    if not settings.GOOGLE_MAPS_BROWSER_KEY:
+    if not rotas.maps_configurado():
         return None
 
     if not trajeto.get('rota_polyline'):
@@ -473,10 +475,9 @@ def carona_do_motorista(request, pk):
 @login_required
 @transaction.atomic
 def editar(request, pk):
-    """Altera uma carona ainda não iniciada e avisa os confirmados (RF06, RN13, RN14)."""
     caronas = Carona.objects.select_for_update() if request.method == 'POST' else Carona.objects
     carona = get_object_or_404(caronas, pk=pk, motorista=request.user)
-    if not carona.aberta:  # UC06 E3
+    if not carona.aberta:
         messages.error(request, 'Essa carona não pode mais ser editada.')
         return redirect('caronas:viagens')
 
@@ -495,13 +496,8 @@ def editar(request, pk):
             'ponto_encontro': dados['ponto_encontro'],
             'data_hora': timezone.make_aware(datetime.combine(dados['data'], dados['horario'])),
         }
-        atual = {
-            'origem': carona.origem, 'destino': carona.destino,
-            'ponto_encontro': carona.ponto_encontro,
-            'data_hora': carona.data_hora.replace(second=0, microsecond=0),
-        }
         mudou_local = form.mudou_local()
-        relevante = atual != novo or mudou_local
+        mudou_horario = novo['data_hora'] != carona.data_hora.replace(second=0, microsecond=0)
         if mudou_local:
             if rotas.maps_configurado():
                 pontos = carona.pontos_no_caminho
@@ -521,12 +517,14 @@ def editar(request, pk):
         carona.observacoes = dados['observacoes']
         carona.save()
         carona.atualizar_lotacao()
-        # Só mudanças de horário ou de local geram aviso (UC06 A1).
-        if relevante:
+        mensagem = 'Carona atualizada.'
+        if mudou_local or mudou_horario:
             notificar_passageiros(
                 carona, Notificacao.Tipo.ALTERACAO,
                 f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.')
-        messages.success(request, 'Carona atualizada.' + (' Os passageiros confirmados foram avisados.' if relevante else ''))
+            if confirmadas:
+                mensagem += ' Os passageiros confirmados foram avisados.'
+        messages.success(request, mensagem)
         return redirect('caronas:viagens')
     return renderizar_edicao(request, form, carona)
 
