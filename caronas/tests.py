@@ -186,6 +186,8 @@ class EditarRotaTests(PublicarCaronaTestCase):
     def test_recalcula_ao_alterar_ponto_de_encontro(self, calcular):
         pagina = self.client.get(self.url)
         self.assertContains(pagina, 'chave-de-teste')
+        self.assertEqual(pagina.context['form']['data'].value(), AMANHA.date())
+        self.assertContains(pagina, f'value="{TRAJETO['data']}"')
         self.assertNotContains(pagina, 'chave-do-servidor')
 
         dados = self.dados | {'ponto_encontro': 'Rodoviária', 'ponto_encontro_lat': '-6.123456'}

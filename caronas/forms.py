@@ -34,7 +34,7 @@ class TrajetoForm(forms.Form):
     origem = forms.CharField(label='Origem', max_length=255)
     destino = forms.CharField(label='Destino', max_length=255)
     ponto_encontro = forms.CharField(label='Ponto de encontro', max_length=255)
-    data = forms.DateField(label='Data', widget=forms.DateInput(attrs={'type': 'date'}))
+    data = forms.DateField(label='Data', widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
     horario = forms.TimeField(label='Horário', widget=forms.TimeInput(attrs={'type': 'time'}))
 
     def clean(self):
