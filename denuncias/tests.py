@@ -163,6 +163,14 @@ class ModeracaoTests(TestCase):
         self.lucas.refresh_from_db()
         self.assertFalse(self.lucas.is_active)
 
+    def test_reversao_preserva_prazo_ajustado_no_admin(self):
+        denuncia = self.denunciar(usuario=self.lucas)
+        self.decidir(denuncia, Acao.SUSPENDER_CONTA, dias=30)
+        prazo_manual = timezone.now() + timedelta(days=5)
+        Perfil.objects.filter(usuario=self.lucas).update(suspensa_ate=prazo_manual)
+        self.decidir(denuncia, resultado=Denuncia.Status.IMPROCEDENTE)
+        self.assertEqual(Perfil.objects.get(usuario=self.lucas).suspensa_ate, prazo_manual)
+
     def test_suspensao_menor_preserva_prazo_e_sobrevive_a_reversao_da_maior(self):
         maior = self.denunciar(usuario=self.lucas)
         menor = self.denunciar(usuario=self.lucas)

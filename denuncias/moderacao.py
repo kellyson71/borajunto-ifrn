@@ -67,30 +67,41 @@ def _fim_da_suspensao(decisao):
 def _reverter_acoes(decisao, usuario):
     Acao = DecisaoModeracao.Acao
     anteriores = acoes_anteriores(decisao)
-    if anteriores.filter(acao=Acao.SUSPENDER_CONTA).exists():
-        restantes = list(_suspensoes_vigentes(usuario))
-        revogadas = list(anteriores.filter(acao=Acao.SUSPENDER_CONTA))
-        if (any(d.dias_suspensao is None and d.reativar_ao_reverter for d in revogadas)
-                and all(d.dias_suspensao is not None for d in restantes)):
-            usuario.is_active = True
-            usuario.save(update_fields=['is_active'])
-
-        perfil = getattr(usuario, 'perfil', None)
-        if perfil and perfil.suspensa_ate:
-            prazos_revogados = [
-                _fim_da_suspensao(d) for d in revogadas if d.dias_suspensao
-            ]
-            if prazos_revogados and perfil.suspensa_ate <= max(prazos_revogados):
-                agora = timezone.now()
-                prazos = [_fim_da_suspensao(d) for d in restantes if d.dias_suspensao]
-                perfil.suspensa_ate = max((fim for fim in prazos if fim > agora), default=None)
-                perfil.save(update_fields=['suspensa_ate'])
+    suspensoes = list(anteriores.filter(acao=Acao.SUSPENDER_CONTA))
+    if suspensoes:
+        _reverter_suspensoes(usuario, suspensoes)
 
     if anteriores.filter(acao=Acao.REMOVER_AVALIACAO).exists():
         avaliacao = decisao.denuncia.avaliacao
         if not _acoes_vigentes(Q(denuncia__avaliacao=avaliacao), Acao.REMOVER_AVALIACAO).exists():
             avaliacao.removida = False
             avaliacao.save(update_fields=['removida'])
+
+
+def _reverter_suspensoes(usuario, revogadas):
+    restantes = list(_suspensoes_vigentes(usuario))
+    pode_reativar = any(
+        decisao.dias_suspensao is None and decisao.reativar_ao_reverter
+        for decisao in revogadas
+    )
+    if pode_reativar and all(decisao.dias_suspensao for decisao in restantes):
+        usuario.is_active = True
+        usuario.save(update_fields=['is_active'])
+
+    perfil = getattr(usuario, 'perfil', None)
+    if not perfil or not perfil.suspensa_ate:
+        return
+
+    prazos_revogados = {
+        _fim_da_suspensao(decisao) for decisao in revogadas if decisao.dias_suspensao
+    }
+    if perfil.suspensa_ate not in prazos_revogados:
+        return
+
+    agora = timezone.now()
+    prazos = [_fim_da_suspensao(decisao) for decisao in restantes if decisao.dias_suspensao]
+    perfil.suspensa_ate = max((fim for fim in prazos if fim > agora), default=None)
+    perfil.save(update_fields=['suspensa_ate'])
 
 
 def _suspender_conta(usuario, decisao):
