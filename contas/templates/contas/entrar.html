@@ -20,7 +20,9 @@
 <form method="post" class="entrada-suap">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
-  <button type="submit" class="botao">Entrar com o SUAP {% icone 'entrar' %}</button>
+  <button type="submit" class="botao" aria-label="Entrar com o SUAP">
+    Entrar com o <span class="logo-suap" aria-hidden="true"></span> {% icone 'entrar' %}
+  </button>
 </form>
 {% else %}
 {% if request.session.falha_oauth %}
