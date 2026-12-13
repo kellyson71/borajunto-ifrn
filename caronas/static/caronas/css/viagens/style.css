@@ -124,35 +124,31 @@ article:target {
   font-size: 15px;
   font-weight: 700;
 }
-.selo,
-.aviso {
+.data { flex-wrap: wrap; }
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: white;
   font-size: 12px;
   font-weight: 700;
-  padding: 5px 11px;
-  background: #f0eff7;
-  color: #55556a;
-  border-radius: 20px;
+  border-radius: 9px;
+  padding: 6px 10px;
 }
-.aceita,
-.em_andamento {
-  background: #dcf7ec;
-  color: #076747;
-}
-.pendente,
-.lotada {
-  background: #fff1d0;
-  color: #895005;
-}
-.recusada,
-.cancelada {
-  background: #ffedef;
-  color: #ad2942;
-}
-.publicada {
-  background: #eeedff;
-  color: var(--primaria-escura);
-}
+.selo.aceita { background: #08754f; }
+.selo.pendente { background: #995700; }
+.selo.recusada { background: #bc2444; }
+.selo.publicada { background: #4c47ed; }
+.selo.lotada { background: #8235b4; }
+.selo.em_andamento { background: #09689e; }
+.selo.concluida { background: #06716e; }
+.selo.cancelada { background: #55556a; }
+.aviso.aceita { background: #dcf7ec; color: #076747; }
+.aviso.pendente { background: #fff1d0; color: #895005; }
+.aviso.recusada,
+.aviso.cancelada { background: #ffedef; color: #ad2942; }
 .aviso {
+  font-weight: 700;
   border-radius: 10px;
   font-size: 14px;
   margin: 10px 0;
@@ -403,3 +399,21 @@ textarea {
     gap: 3px;
   }
 }
+.comandos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 10px 0 14px;
+}
+.comandos > * { flex: 1 0 auto; }
+.comandos .botao, .acoes .botao {
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 14px;
+  gap: 6px;
+}
+.comandos form button { width: 100%; }
+.botao.editar { background: #edecff; color: #372db5; }
+.botao.cancelar, .botao.recusar { background: #ffe5e8; color: #ab1f38; }
+.comandos .botao:hover, .acoes .botao:hover { filter: brightness(.96); }

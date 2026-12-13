@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static icones %}
 {% block titulo %}Minhas viagens · BoraJunto{% endblock %}
-{% block cabeca %}{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}">{% endblock %}
+{% block cabeca %}{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}?v=2">{% endblock %}
 {% block topo %}{% endblock %}
 {% block conteudo %}
 <div class="tela">
@@ -18,10 +18,13 @@
         <div class="linha data">
           <time>{{ c.data_hora|date:"d M" }} · {{ c.data_hora|time:"H:i" }}</time>
           {% if c.status == 'cancelada' or c.status == 'concluida' or ofereci %}
-            <span class="selo {{ c.status }}">{{ c.get_status_display }}</span>
-          {% elif c.pedido.status == 'aceita' %}<span class="selo aceita">Confirmada</span>
-          {% elif c.pedido.status == 'pendente' %}<span class="selo pendente">Aguardando</span>
-          {% else %}<span class="selo {{ c.pedido.status }}">{{ c.pedido.get_status_display }}</span>{% endif %}
+            <span class="selo {{ c.status }}">{% icone_status c.status %} {{ c.get_status_display }}</span>
+          {% else %}
+            <span class="selo {{ c.pedido.status }}">
+              {% icone_status c.pedido.status %}
+              {% if c.pedido.status == 'aceita' %}Confirmada{% elif c.pedido.status == 'pendente' %}Aguardando{% else %}{{ c.pedido.get_status_display }}{% endif %}
+            </span>
+          {% endif %}
         </div>
         <div class="rota"><div>{{ c.origem }}</div><div>{{ c.destino }}</div></div>
         {% if c.aviso %}<div class="aviso {{ c.pedido.status }}">{{ c.aviso }}</div>{% endif %}
@@ -33,7 +36,7 @@
             {% for r in c.pendentes %}
               {% include 'caronas/_pessoa.html' with pessoa=r.passageiro %}
               <form class="acoes" method="post">{% csrf_token %}
-                <button class="botao contorno" formaction="{% url 'caronas:recusar' r.pk %}">Recusar</button>
+                <button class="botao recusar" formaction="{% url 'caronas:recusar' r.pk %}">Recusar</button>
                 {% if c.livres %}<button class="botao" formaction="{% url 'caronas:aceitar' r.pk %}">Aceitar</button>{% else %}<button class="botao" disabled>Sem vagas</button>{% endif %}
               </form>
             {% endfor %}
@@ -46,17 +49,25 @@
           <h3>Motorista</h3>
           {% include 'caronas/_pessoa.html' with pessoa=c.motorista %}
         {% endif %}
+        {% if ofereci and c.aberta or c.pedido.cancelavel %}
+          <div class="comandos">
+            {% if ofereci %}
+              <a class="botao editar" href="{% url 'caronas:editar' c.pk %}">{% icone 'editar' 16 %} Editar</a>
+              <a class="botao cancelar" href="{% url 'caronas:cancelar_carona' c.pk %}">{% icone 'fechar' %} Cancelar carona</a>
+            {% else %}
+              <form method="post" action="{% url 'caronas:cancelar' c.pedido.pk %}" onsubmit="return confirm('Cancelar {% if c.pedido.status == 'aceita' %}sua reserva{% else %}seu pedido{% endif %} nesta viagem?')">
+                {% csrf_token %}
+                <button class="botao cancelar">{% icone 'fechar' %} Cancelar {% if c.pedido.status == 'aceita' %}reserva{% else %}pedido{% endif %}</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
         <details>
           <summary>Detalhes da carona</summary>
           <small>Ponto de encontro</small>{{ c.ponto_encontro }}
           {% if c.observacoes %}<small>Observações</small>{{ c.observacoes }}{% endif %}
           {% if c.motivo_cancelamento %}<small>Motivo do cancelamento</small>{{ c.motivo_cancelamento }}{% endif %}
           {% if not ofereci %}<a class="link" href="{% url 'caronas:detalhe' c.pk %}">Abrir carona →</a>{% endif %}
-          {% if ofereci and c.aberta %}
-          <div class="linha"><a class="link" href="{% url 'caronas:editar' c.pk %}">Editar carona</a><a class="link perigo" href="{% url 'caronas:cancelar_carona' c.pk %}">Cancelar carona</a></div>
-          {% elif c.pedido.cancelavel %}
-          <form method="post" action="{% url 'caronas:cancelar' c.pedido.pk %}" onsubmit="return confirm('Cancelar sua vaga nesta viagem?')">{% csrf_token %}<button class="link perigo">Cancelar {% if c.pedido.status == 'aceita' %}reserva{% else %}pedido{% endif %}</button></form>
-          {% endif %}
         </details>
         {% if ofereci and c.pode_iniciar %}
           <form method="post" action="{% url 'caronas:iniciar' c.pk %}">{% csrf_token %}<button class="botao">Iniciar carona</button></form>
