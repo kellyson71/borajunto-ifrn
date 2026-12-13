@@ -14,7 +14,7 @@ from notificacoes.models import Notificacao
 
 from . import rotas
 from .forms import CancelarCaronaForm, EditarCaronaForm, OferecerTrajetoForm, VagasForm
-from .models import Carona, Reserva
+from .models import Carona, Reserva, caronas_concluidas
 
 
 @login_required
@@ -31,7 +31,7 @@ def oferecer(request):
                 'horario': dados['horario'].strftime('%H:%M'),
             }
 
-            if settings.GOOGLE_MAPS_API_KEY:
+            if rotas.maps_configurado():
                 try:
                     adicionar_rota(nova_carona, form)
                 except rotas.ErroRota as erro:
@@ -68,12 +68,13 @@ def copiar_locais(carona):
     }
 
 
-def adicionar_rota(nova_carona, form):
+def adicionar_rota(nova_carona, form, pontos_no_caminho=()):
     origem = form.coordenadas('origem')
     destino = form.coordenadas('destino')
     ponto_encontro = form.coordenadas('ponto_encontro')
 
-    rota = rotas.calcular(origem, destino, ponto_encontro)
+    args = (origem, destino, ponto_encontro)
+    rota = rotas.calcular(*args, pontos_no_caminho) if pontos_no_caminho else rotas.calcular(*args)
 
     nova_carona['origem_lat'] = str(origem[0])
     nova_carona['origem_lng'] = str(origem[1])
@@ -86,9 +87,9 @@ def adicionar_rota(nova_carona, form):
     nova_carona['rota_polyline'] = rota.polyline
 
 
-def renderizar_trajeto(request, form):
-    maps = {
-        'chave': settings.GOOGLE_MAPS_API_KEY,
+def configuracao_do_mapa():
+    return {
+        'chave': settings.GOOGLE_MAPS_BROWSER_KEY if rotas.maps_configurado() else '',
         'centro_lat': settings.GOOGLE_MAPS_CENTRO_LAT,
         'centro_lng': settings.GOOGLE_MAPS_CENTRO_LNG,
         'raio': settings.GOOGLE_MAPS_RAIO_METROS,
@@ -99,7 +100,9 @@ def renderizar_trajeto(request, form):
             'lng': settings.LOCAL_SUGERIDO_LNG,
         },
     }
-    locais = ['origem', 'destino', 'ponto_encontro']
+
+
+def renderizar_trajeto(request, form):
 
     ultima_carona = None
     formulario_vazio = not form.is_bound and not form.initial
@@ -108,8 +111,8 @@ def renderizar_trajeto(request, form):
 
     return render(request, 'caronas/oferecer_trajeto.html', {
         'form': form,
-        'maps': maps,
-        'locais': locais,
+        'maps': configuracao_do_mapa(),
+        'locais': OferecerTrajetoForm.LOCAIS,
         'ultima_carona': ultima_carona,
     })
 
@@ -187,9 +190,11 @@ def mudar_caminho(request):
     pontos = list(trajeto.get('pontos_no_caminho', []))
 
     if 'remover' in request.POST:
-        indice = int(request.POST['remover'])
-        if 0 <= indice < len(pontos):
-            pontos.pop(indice)
+        indice = request.POST['remover']
+        if indice not in {str(i) for i in range(len(pontos))}:
+            messages.error(request, 'Escolha um ponto válido para remover.')
+            return redirect('caronas:oferecer_vagas')
+        pontos.pop(int(indice))
     else:
         novo_ponto = ler_novo_ponto(request.POST)
         if novo_ponto is None:
@@ -229,6 +234,9 @@ def ler_novo_ponto(dados):
     except (TypeError, ValueError):
         return None
 
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None
+
     nome = dados.get('ponto_nome', '').strip()[:80]
     if not nome:
         nome = NOMES_DOS_PONTOS[tipo]
@@ -252,14 +260,14 @@ def calcular_chegada(trajeto):
 
 
 def montar_mapa(trajeto):
-    if not settings.GOOGLE_MAPS_API_KEY:
+    if not settings.GOOGLE_MAPS_BROWSER_KEY:
         return None
 
     if not trajeto.get('rota_polyline'):
         return None
 
     return {
-        'chave': settings.GOOGLE_MAPS_API_KEY,
+        'chave': settings.GOOGLE_MAPS_BROWSER_KEY,
         'polyline': trajeto['rota_polyline'],
         'origem': {
             'lat': float(trajeto['origem_lat']),
@@ -282,17 +290,12 @@ def detalhe(request, pk):
     """Detalhes da carona com a opção de solicitar ou cancelar a vaga (RF14, UC05)."""
     carona = get_object_or_404(
         Carona.objects.com_vagas_restantes().com_reputacao_do_motorista()
-        .select_related('motorista__perfil'),
+        .select_related('motorista__perfil').defer('motorista__perfil__foto'),
         pk=pk,
-    )
-    motorista = carona.motorista
-    caronas_do_motorista = (
-        Carona.objects.filter(motorista=motorista, status='concluida').count()
-        + Reserva.objects.filter(passageiro=motorista, status='aceita', carona__status='concluida').count()
     )
     return render(request, 'caronas/detalhe.html', {
         'carona': carona,
-        'caronas_do_motorista': caronas_do_motorista,
+        'caronas_do_motorista': caronas_concluidas(carona.motorista),
         'livres': range(max(carona.vagas_restantes, 0)),
         'ocupadas': range(carona.vagas - max(carona.vagas_restantes, 0)),
         'reserva': carona.reservas.filter(passageiro=request.user, status__in=Reserva.ATIVAS).first(),
@@ -383,7 +386,8 @@ def viagens(request):
         Prefetch('reservas', to_attr='confirmadas', queryset=Reserva.objects.filter(
             status=Reserva.Status.ACEITA).select_related('passageiro')),
         Prefetch('reservas', to_attr='pendentes', queryset=Reserva.objects.filter(
-            status=Reserva.Status.PENDENTE).select_related('passageiro__perfil')),
+            status=Reserva.Status.PENDENTE).select_related('passageiro__perfil')
+            .defer('passageiro__perfil__foto')),
     )
     for carona in caronas:
         carona.livres = range(max(carona.vagas - len(carona.confirmadas), 0))
@@ -467,9 +471,11 @@ def carona_do_motorista(request, pk):
 
 
 @login_required
+@transaction.atomic
 def editar(request, pk):
     """Altera uma carona ainda não iniciada e avisa os confirmados (RF06, RN13, RN14)."""
-    carona = get_object_or_404(Carona, pk=pk, motorista=request.user)
+    caronas = Carona.objects.select_for_update() if request.method == 'POST' else Carona.objects
+    carona = get_object_or_404(caronas, pk=pk, motorista=request.user)
     if not carona.aberta:  # UC06 E3
         messages.error(request, 'Essa carona não pode mais ser editada.')
         return redirect('caronas:viagens')
@@ -477,43 +483,61 @@ def editar(request, pk):
     confirmadas = carona.reservas.filter(status=Reserva.Status.ACEITA).count()
     local = timezone.localtime(carona.data_hora)
     inicial = {
-        'origem': carona.origem, 'destino': carona.destino, 'ponto_encontro': carona.ponto_encontro,
+        **copiar_locais(carona),
         'data': local.date(), 'horario': local.time().replace(second=0, microsecond=0),
         'vagas': carona.vagas, 'observacoes': carona.observacoes,
     }
-    form = EditarCaronaForm(request.POST or None, initial=inicial, confirmadas=confirmadas)
+    form = EditarCaronaForm(request.POST if request.method == 'POST' else None, initial=inicial, confirmadas=confirmadas)
     if request.method == 'POST' and form.is_valid():
         dados = form.cleaned_data
-        with transaction.atomic():
-            carona = carona_do_motorista(request, pk)
-            if not carona.aberta:
-                messages.error(request, 'Essa carona não pode mais ser editada.')
-                return redirect('caronas:viagens')
-            novo = {
-                'origem': dados['origem'], 'destino': dados['destino'],
-                'ponto_encontro': dados['ponto_encontro'],
-                'data_hora': timezone.make_aware(datetime.combine(dados['data'], dados['horario'])),
-            }
-            atual = {
-                'origem': carona.origem, 'destino': carona.destino,
-                'ponto_encontro': carona.ponto_encontro,
-                'data_hora': carona.data_hora.replace(second=0, microsecond=0),
-            }
-            relevante = atual != novo
-            for campo, valor in novo.items():
-                setattr(carona, campo, valor)
-            carona.vagas = dados['vagas']
-            carona.observacoes = dados['observacoes']
-            carona.save()
-            carona.atualizar_lotacao()
-            # Só mudanças de horário ou de local geram aviso (UC06 A1).
-            if relevante:
-                notificar_passageiros(
-                    carona, Notificacao.Tipo.ALTERACAO,
-                    f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.')
+        novo = {
+            'origem': dados['origem'], 'destino': dados['destino'],
+            'ponto_encontro': dados['ponto_encontro'],
+            'data_hora': timezone.make_aware(datetime.combine(dados['data'], dados['horario'])),
+        }
+        atual = {
+            'origem': carona.origem, 'destino': carona.destino,
+            'ponto_encontro': carona.ponto_encontro,
+            'data_hora': carona.data_hora.replace(second=0, microsecond=0),
+        }
+        mudou_local = form.mudou_local()
+        relevante = atual != novo or mudou_local
+        if mudou_local:
+            if rotas.maps_configurado():
+                pontos = carona.pontos_no_caminho
+                try:
+                    adicionar_rota(novo, form, pontos)
+                except rotas.ErroRota as erro:
+                    form.add_error(None, str(erro))
+                    return renderizar_edicao(request, form, carona)
+            else:
+                for nome in form.LOCAIS:
+                    novo[nome + '_lat'] = novo[nome + '_lng'] = None
+                novo.update(distancia_metros=None, duracao_segundos=None, rota_polyline='',
+                            pontos_no_caminho=[])
+        for campo, valor in novo.items():
+            setattr(carona, campo, valor)
+        carona.vagas = dados['vagas']
+        carona.observacoes = dados['observacoes']
+        carona.save()
+        carona.atualizar_lotacao()
+        # Só mudanças de horário ou de local geram aviso (UC06 A1).
+        if relevante:
+            notificar_passageiros(
+                carona, Notificacao.Tipo.ALTERACAO,
+                f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.')
         messages.success(request, 'Carona atualizada.' + (' Os passageiros confirmados foram avisados.' if relevante else ''))
         return redirect('caronas:viagens')
-    return render(request, 'caronas/editar.html', {'form': form, 'carona': carona})
+    return renderizar_edicao(request, form, carona)
+
+
+def renderizar_edicao(request, form, carona):
+    return render(request, 'caronas/editar.html', {
+        'form': form,
+        'carona': carona,
+        'maps': configuracao_do_mapa(),
+        'locais': form.LOCAIS,
+    })
 
 
 @login_required

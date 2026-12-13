@@ -7,5 +7,6 @@ dependencies = [
     "django-pwa>=2.0.1",
     "haversine>=2.9.0",
     "requests>=2.34.2",
+    "pillow>=13.0.0",
     "suapy>=1.4.1",
 ]
