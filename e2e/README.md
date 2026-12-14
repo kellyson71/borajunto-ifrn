@@ -17,7 +17,7 @@ uv run playwright install chromium     # baixa o navegador usado nos testes
 uv run pytest
 ```
 
-No fim aparece algo como `19 passed`. Pronto.
+No fim aparece algo como `20 passed`. Pronto.
 
 ## Outras formas úteis
 
