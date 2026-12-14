@@ -34,8 +34,14 @@
   .card .mapa { height: 220px; border-radius: 16px; overflow: hidden; background: var(--superficie); }
 
   .assentos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .assentos li { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 17px; background: var(--primaria); }
-  .assentos li.ocupado { background: var(--primaria-clara); opacity: 0.6; }
+  .titulo-vagas { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .restantes { font: 600 13.5px var(--fonte-titulo); color: var(--primaria); }
+  .restantes.lotada { color: var(--tinta); opacity: 0.6; }
+  .assentos li { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 19px; }
+  .assentos li.livre { border: 1.5px dashed var(--primaria-clara); background: transparent; }
+  .assentos li.livre img { filter: brightness(0) saturate(100%) invert(72%) sepia(19%) saturate(1500%) hue-rotate(200deg); opacity: 0.8; }
+  .assentos li.ocupado .avatar { width: 38px; height: 38px; border-radius: 19px; box-shadow: 0 0 0 2px var(--primaria); font-size: 12px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .observacoes { margin: 0; padding-top: 1px; font-size: 13.5px; line-height: 21.6px; opacity: 0.62; }
 
   .aviso { display: flex; align-items: flex-start; gap: 11px; margin: 0; padding: 14px 16px; border-radius: 20px; background: var(--superficie); font-size: 12.5px; line-height: 18.75px; }

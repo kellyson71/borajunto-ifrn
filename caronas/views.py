@@ -299,8 +299,12 @@ def detalhe(request, pk):
     return render(request, 'caronas/detalhe.html', {
         'carona': carona,
         'caronas_do_motorista': caronas_concluidas(carona.motorista),
+        'passageiros': [r.passageiro for r in carona.reservas
+                        .filter(status=Reserva.Status.ACEITA)
+                        .select_related('passageiro__perfil')
+                        .defer('passageiro__perfil__foto')
+                        .order_by('pk')],
         'livres': range(max(carona.vagas_restantes, 0)),
-        'ocupadas': range(carona.vagas - max(carona.vagas_restantes, 0)),
         'reserva': carona.reservas.filter(passageiro=request.user, status__in=Reserva.ATIVAS).first(),
         'disponivel': Carona.objects.disponiveis().filter(pk=carona.pk).exists(),
         'mapa': montar_mapa(vars(carona)),

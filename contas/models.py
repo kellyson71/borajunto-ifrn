@@ -18,6 +18,7 @@ class Perfil(models.Model):
     foto_atualizada_em = models.DateTimeField(null=True, editable=False)
     apresentacao = models.CharField('apresentação', max_length=280, blank=True)
     receber_lembretes = models.BooleanField('receber lembretes', default=True)
+    mostrar_foto_suap = models.BooleanField('mostrar a foto do SUAP', default=True)
     atualizado_em = models.DateTimeField(auto_now=True)
     suspensa_ate = models.DateTimeField(null=True, blank=True, verbose_name='suspensa até')
 
@@ -30,7 +31,9 @@ class Perfil(models.Model):
 
     @property
     def foto_exibida_url(self):
-        return self.foto_enviada_url or self.foto_url
+        if self.foto_enviada_url:
+            return self.foto_enviada_url
+        return self.foto_url if self.mostrar_foto_suap else ''
 
     def __str__(self):
         return f'{self.usuario.get_full_name() or self.matricula} ({self.matricula})'

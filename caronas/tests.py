@@ -9,7 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import rotas
-from .models import Carona
+from contas.models import Perfil
+
+from .models import Carona, Reserva
 
 AMANHA = timezone.localtime() + timedelta(days=1)
 
@@ -740,3 +742,42 @@ class BuscaPeloMapsTests(TestCase):
         resposta = self.client.get(reverse('contas:inicio'))
 
         self.assertNotContains(resposta, 'maps.googleapis.com')
+
+
+class VagasNoDetalheTests(TestCase):
+    def setUp(self):
+        usuarios = get_user_model().objects
+        self.motorista = usuarios.create_user('20231014040001', first_name='Ana', last_name='Souza')
+        self.lara = usuarios.create_user('20231014040002', first_name='Lara', last_name='Dias')
+        self.rui = usuarios.create_user('20231014040003', first_name='Rui', last_name='Lima')
+        Perfil.objects.create(usuario=self.motorista, matricula='1', foto_url='https://suap/ana.jpg')
+        Perfil.objects.create(usuario=self.lara, matricula='2', foto_url='https://suap/lara.jpg')
+        Perfil.objects.create(usuario=self.rui, matricula='3', foto_url='https://suap/rui.jpg',
+                              mostrar_foto_suap=False)
+        self.carona = criar_carona(self.motorista, timezone.now() + timedelta(days=1))
+        self.client.force_login(self.rui)
+
+    def detalhe(self):
+        return self.client.get(reverse('caronas:detalhe', args=[self.carona.pk]))
+
+    def test_mostra_vagas_livres_e_foto_de_quem_foi_aceito(self):
+        Reserva.objects.create(carona=self.carona, passageiro=self.lara, status=Reserva.Status.ACEITA)
+        Reserva.objects.create(carona=self.carona, passageiro=self.rui, status=Reserva.Status.PENDENTE)
+        resposta = self.detalhe()
+        self.assertContains(resposta, '2 de 3 livres')
+        self.assertContains(resposta, 'class="livre"', count=2)
+        self.assertContains(resposta, 'class="ocupado"', count=1)
+        self.assertContains(resposta, 'Vaga ocupada por Lara')
+        self.assertContains(resposta, 'https://suap/lara.jpg')
+        self.assertContains(resposta, 'https://suap/ana.jpg')
+        self.assertNotContains(resposta, 'Vaga ocupada por Rui')
+
+    def test_carona_lotada_e_quem_desligou_a_foto_do_suap(self):
+        self.carona.vagas = 1
+        self.carona.save()
+        Reserva.objects.create(carona=self.carona, passageiro=self.rui, status=Reserva.Status.ACEITA)
+        resposta = self.detalhe()
+        self.assertContains(resposta, 'Lotada')
+        self.assertNotContains(resposta, 'class="livre"')
+        self.assertContains(resposta, 'Vaga ocupada por Rui')
+        self.assertNotContains(resposta, 'https://suap/rui.jpg')
