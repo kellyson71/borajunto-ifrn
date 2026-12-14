@@ -65,9 +65,9 @@
               <a class="botao editar" href="{% url 'caronas:editar' c.pk %}">{% icone 'editar' 16 %} Editar</a>
               <a class="botao cancelar" href="{% url 'caronas:cancelar_carona' c.pk %}">{% icone 'fechar' %} Cancelar carona</a>
             {% else %}
-              <form method="post" action="{% url 'caronas:cancelar' c.pedido.pk %}" onsubmit="return confirm('Cancelar {% if c.pedido.status == 'aceita' %}sua reserva{% else %}seu pedido{% endif %} nesta viagem?')">
+              <form method="post" action="{% url 'caronas:cancelar' c.pedido.pk %}" onsubmit="return confirm('Cancelar sua reserva nesta viagem?')">
                 {% csrf_token %}
-                <button class="botao cancelar">{% icone 'fechar' %} Cancelar {% if c.pedido.status == 'aceita' %}reserva{% else %}pedido{% endif %}</button>
+                <button class="botao cancelar">{% icone 'fechar' %} Cancelar reserva</button>
               </form>
             {% endif %}
           </div>

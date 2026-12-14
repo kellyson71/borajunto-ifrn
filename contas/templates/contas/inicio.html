@@ -116,6 +116,7 @@
 </script>
 {% if maps.chave %}
   {{ maps|json_script:'maps-config' }}
+  <script src="{% static 'js/regiao.js' %}"></script>
   <script src="{% static 'contas/js/busca.js' %}"></script>
   <script src="https://maps.googleapis.com/maps/api/js?key={{ maps.chave }}&libraries=places&language=pt-BR&region=BR&loading=async&callback=iniciarBusca" async></script>
 {% endif %}

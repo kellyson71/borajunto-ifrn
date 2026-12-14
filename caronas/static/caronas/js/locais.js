@@ -304,11 +304,7 @@ function prepararCampo(nome) {
     let lugares = [];
     try {
       const resultado = await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions(pedido);
-      for (const sugestao of resultado.suggestions) {
-        if (sugestao.placePrediction) {
-          lugares.push(sugestao.placePrediction);
-        }
-      }
+      lugares = lugaresDaRegiao(resultado.suggestions, configuracao.estados);
     } catch (erro) {
       lugares = [];
     }

@@ -25,7 +25,7 @@ def test_passageiro_solicita_vaga_e_motorista_e_notificado(entrar_como):
     expect(mensagem(passageiro)).to_contain_text('Vaga solicitada.')
     pedido = passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')
     expect(pedido).to_contain_text('Aguardando')
-    expect(pedido.get_by_role('button', name='Cancelar pedido')).to_be_visible()
+    expect(pedido.get_by_role('button', name='Cancelar reserva')).to_be_visible()
 
     motorista = entrar_como(MOTORISTA)
     motorista.get_by_role('link', name='Notificações').click()

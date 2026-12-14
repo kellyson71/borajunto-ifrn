@@ -111,6 +111,7 @@ def configuracao_do_mapa():
         'centro_lat': settings.GOOGLE_MAPS_CENTRO_LAT,
         'centro_lng': settings.GOOGLE_MAPS_CENTRO_LNG,
         'raio': settings.GOOGLE_MAPS_RAIO_METROS,
+        'estados': settings.GOOGLE_MAPS_ESTADOS,
         'sugerido': {
             'nome': settings.LOCAL_SUGERIDO_NOME,
             'detalhe': settings.LOCAL_SUGERIDO_DETALHE,

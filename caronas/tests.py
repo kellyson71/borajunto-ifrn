@@ -171,6 +171,12 @@ class PublicarComRotaTests(PublicarCaronaTestCase):
         self.assertContains(resposta, 'IFRN Campus Pau dos Ferros')
         self.assertContains(resposta, 'data-abrir-mapa="destino"')
 
+    def test_sugestoes_so_dos_estados_da_regiao(self):
+        resposta = self.client.get(reverse('caronas:oferecer'))
+
+        self.assertContains(resposta, 'js/regiao.js')
+        self.assertEqual(resposta.context['maps']['estados'], ['RN', 'CE', 'PB'])
+
     @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
     def test_aceita_texto_livre_quando_o_local_foi_marcado_no_mapa(self, calcular):
         dados = TRAJETO | COORDENADAS
@@ -735,7 +741,9 @@ class BuscaPeloMapsTests(TestCase):
     def test_carrega_as_sugestoes_do_maps_na_busca(self):
         resposta = self.client.get(reverse('contas:inicio'))
 
+        self.assertContains(resposta, 'js/regiao.js')
         self.assertContains(resposta, 'contas/js/busca.js')
+        self.assertContains(resposta, '"estados": ["RN", "CE", "PB"]')
         self.assertContains(resposta, 'name="destino_lat"')
 
     def test_sem_chave_nao_carrega_o_maps_na_busca(self):
