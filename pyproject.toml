@@ -3,10 +3,12 @@ name = "borajunto"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
+    "certifi>=2025.1.31",
     "django>=6.1.2",
     "django-pwa>=2.0.1",
     "haversine>=2.9.0",
     "requests>=2.34.2",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.2,<4",
     "suapy>=1.4.1",
 ]

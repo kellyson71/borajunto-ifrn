@@ -3,7 +3,9 @@
 asgiref==3.12.1
     # via django
 certifi==2026.7.22
-    # via requests
+    # via
+    #   borajunto
+    #   requests
 charset-normalizer==3.5.2
     # via requests
 django==6.1.2
@@ -22,6 +24,10 @@ mdurl==0.1.2
     # via markdown-it-py
 pillow==13.0.0
     # via borajunto
+psycopg==3.3.10
+    # via borajunto
+psycopg-binary==3.3.10 ; implementation_name != 'pypy'
+    # via psycopg
 pygments==2.21.0
     # via rich
 requests==2.34.2
@@ -35,7 +41,9 @@ sqlparse==0.6.0
 suapy==1.4.1
     # via borajunto
 tzdata==2026.5 ; sys_platform == 'win32'
-    # via django
+    # via
+    #   django
+    #   psycopg
 urllib3==2.8.0
     # via requests
 gunicorn==26.2.0
