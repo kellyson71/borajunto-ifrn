@@ -23,16 +23,17 @@ def resolver(request, tipo, pk):
     """Devolve o campo do alvo, o objeto e o texto do card "Sobre".
 
     Ninguém denuncia a si mesmo nem a própria carona, e avaliações só podem ser
-    denunciadas por quem as recebeu (RNF06).
+    denunciadas por quem as recebeu (RNF06). Contas desativadas continuam
+    denunciáveis: a coordenação pode precisar do histórico.
     """
     if tipo == 'usuario':
-        usuario = get_object_or_404(get_user_model().objects.select_related('perfil'),
-                                    pk=pk, is_active=True)
+        usuario = get_object_or_404(get_user_model().objects.select_related('perfil'), pk=pk)
         if usuario == request.user:
             raise Http404
         perfil = getattr(usuario, 'perfil', None)
         curso = f' · {perfil.curso}' if perfil and perfil.curso else ''
-        return 'usuario', usuario, f'{nome(usuario)}{curso}'
+        desativada = '' if usuario.is_active else ' · conta desativada'
+        return 'usuario', usuario, f'{nome(usuario)}{curso}{desativada}'
 
     if tipo == 'carona':
         carona = get_object_or_404(Carona.objects.select_related('motorista'), pk=pk)

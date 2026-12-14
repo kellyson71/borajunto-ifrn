@@ -121,6 +121,15 @@ class RegistrarDenunciaTests(TestCase):
                                next='https://exemplo.com/')
         self.assertRedirects(resposta, reverse('contas:perfil'), fetch_redirect_response=False)
 
+    def test_denuncia_usuario_desativado(self):
+        desativado = User.objects.create_user('carlos', first_name='Carlos', is_active=False)
+        url = reverse('denuncias:usuario', args=[desativado.pk])
+        resposta = self.client.get(url)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Carlos · conta desativada')
+        self.enviar(url)
+        self.assertEqual(Denuncia.objects.get().usuario, desativado)
+
     def test_nao_avisa_a_pessoa_denunciada(self):
         self.enviar(reverse('denuncias:usuario', args=[self.bruno.pk]))
         self.assertFalse(Notificacao.objects.filter(destinatario=self.bruno).exists())
@@ -149,6 +158,15 @@ class EscolherAlvoTests(TestCase):
         self.assertContains(resposta, reverse('denuncias:usuario', args=[self.bruno.pk]))
         self.assertNotContains(resposta, reverse('denuncias:usuario', args=[self.eu.pk]))
         self.assertNotContains(resposta, 'Apodi')
+
+    def test_participante_desativado_continua_denunciavel_pela_lista(self):
+        self.bruno.is_active = False
+        self.bruno.save()
+        self.client.force_login(self.eu)
+        resposta = self.client.get(reverse('denuncias:escolher'))
+        link = reverse('denuncias:usuario', args=[self.bruno.pk])
+        self.assertContains(resposta, link)
+        self.assertEqual(self.client.get(link).status_code, 200)
 
     def test_perfil_leva_a_denuncia(self):
         self.client.force_login(self.eu)
