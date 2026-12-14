@@ -11,13 +11,6 @@ from .models import Avaliacao
 NOTAS = range(1, 6)
 
 
-def participantes(carona):
-    """Motorista e passageiros confirmados de uma carona (RN19)."""
-    passageiros = [r.passageiro for r in carona.reservas.filter(
-        status=Reserva.Status.ACEITA).select_related('passageiro__perfil')]
-    return [carona.motorista, *passageiros]
-
-
 @login_required
 def avaliar(request, pk):
     """Nota de 1 a 5 estrelas ao motorista de uma carona concluída (RF24)."""
@@ -25,7 +18,8 @@ def avaliar(request, pk):
                                status=Carona.Status.CONCLUIDA)
     motorista = carona.motorista
     # Só os passageiros confirmados avaliam, e apenas o motorista.
-    if request.user == motorista or request.user not in participantes(carona):
+    if request.user == motorista or not carona.reservas.filter(
+            passageiro=request.user, status=Reserva.Status.ACEITA).exists():
         raise Http404
     anterior = Avaliacao.objects.filter(
         carona=carona, avaliador=request.user, avaliado=motorista
@@ -33,7 +27,7 @@ def avaliar(request, pk):
 
     if request.method == 'POST':
         nota = request.POST.get('nota', '')
-        if nota.isdigit() and int(nota) in NOTAS:
+        if nota in ('1', '2', '3', '4', '5'):
             # Na mesma carona, a nova nota substitui a anterior (RN20).
             Avaliacao.objects.update_or_create(
                 carona=carona, avaliador=request.user, avaliado=motorista,
