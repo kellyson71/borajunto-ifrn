@@ -8,7 +8,7 @@
   {% endif %}
 </span>
 <div class="dados">
-  <h1>{{ pessoa.get_full_name|default:pessoa.username }}</h1>
+  <h1>{{ pessoa.get_full_name|default:'Estudante' }}</h1>
   {% if pessoa.perfil %}
     <p>{{ pessoa.perfil.curso|default:'Estudante' }}{% if pessoa.perfil.campus %} · Campus {{ pessoa.perfil.campus }}{% endif %}</p>
     <span class="vinculo">VÍNCULO ATIVO · SUAP</span>

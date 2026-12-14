@@ -10,7 +10,7 @@ from django.utils import timezone
 from PIL import Image
 
 from avaliacoes.models import Avaliacao
-from caronas.models import Carona
+from caronas.models import Carona, Reserva
 
 from .models import Perfil
 
@@ -246,3 +246,56 @@ class EditarPerfilTests(TestCase):
         self.client.logout()
         resposta = self.client.get(f'/perfil/foto/{self.ana.pk}/')
         self.assertEqual(resposta.status_code, 302)
+
+
+class DadosDaContaTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.ana = User.objects.create_user('20260001', first_name='Ana', email='ana@example.org')
+        Perfil.objects.create(usuario=cls.ana, matricula='20260001', curso='Informática', campus='PF')
+        cls.lia = User.objects.create_user('20260002', email='lia@example.org')
+
+    def test_paginas_exigem_login(self):
+        for nome in ('dados_suap', 'privacidade'):
+            url = reverse('contas:' + nome)
+            self.assertRedirects(self.client.get(url), reverse('contas:entrar') + '?next=' + url)
+
+    def test_perfil_abre_apenas_os_proprios_dados(self):
+        self.client.force_login(self.ana)
+        perfil = self.client.get(reverse('contas:perfil'))
+        self.assertNotContains(perfil, 'Em breve')
+        for nome in ('dados_suap', 'privacidade'):
+            self.assertContains(perfil, reverse('contas:' + nome))
+        resposta = self.client.get(reverse('contas:dados_suap'), {'pk': self.lia.pk})
+        for valor in ('Ana', '20260001', 'Informática', 'PF', 'ana@example.org'):
+            self.assertContains(resposta, valor)
+        self.assertNotContains(resposta, 'lia@example.org')
+        self.assertIn('no-store', resposta['Cache-Control'])
+
+    def test_conta_sem_perfil_e_sem_nome(self):
+        self.client.force_login(self.lia)
+        self.assertContains(self.client.get(reverse('contas:dados_suap')), 'ainda não tem dados')
+        self.client.force_login(self.ana)
+        publico = self.client.get(reverse('contas:perfil_publico', args=[self.lia.pk]))
+        self.assertNotContains(publico, self.lia.username)
+
+    def test_contato_so_para_participantes_confirmados_de_carona_aberta(self):
+        motorista = get_user_model().objects.create_user('motorista')
+        carona = Carona.objects.create(motorista=motorista, origem='Rodoviária', destino='IFRN',
+                                       ponto_encontro='Portão', vagas=3,
+                                       data_hora=timezone.now() + timedelta(days=1))
+        Reserva.objects.create(carona=carona, passageiro=self.lia, status=Reserva.Status.ACEITA)
+        reserva = Reserva.objects.create(carona=carona, passageiro=self.ana)
+        url = reverse('contas:privacidade')
+        self.client.force_login(self.ana)
+        self.assertNotContains(self.client.get(url), 'Rodoviária')
+        reserva.status = Reserva.Status.ACEITA
+        reserva.save()
+        self.assertContains(self.client.get(url), 'Rodoviária')
+        self.client.force_login(motorista)
+        self.assertContains(self.client.get(url), 'Rodoviária', count=1)
+        for status in (Carona.Status.CONCLUIDA, Carona.Status.CANCELADA):
+            carona.status = status
+            carona.save()
+            self.assertNotContains(self.client.get(url), 'Rodoviária')

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block titulo %}{% block pagina %}{% endblock %} · BoraJunto{% endblock %}
+{% block cabeca %}
+{% include 'fontes.html' %}
+<link rel="stylesheet" href="{% static 'contas/css/perfil/style.css' %}">
+<link rel="stylesheet" href="{% static 'contas/css/perfil/conta.css' %}">
+{% endblock %}
+{% block topo %}{% endblock %}
+{% block conteudo %}
+<div class="principal conta">
+  <a class="retorno" href="{% url 'contas:perfil' %}">
+    <img src="{% static 'contas/img/voltar.svg' %}" width="16" height="16" alt=""> Perfil
+  </a>
+  {% block painel %}{% endblock %}
+</div>
+{% include 'barra.html' with ativa='perfil' %}
+{% endblock %}

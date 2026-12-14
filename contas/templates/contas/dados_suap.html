@@ -1,0 +1,28 @@
+{% extends 'contas/conta_base.html' %}
+{% load icones %}
+{% block pagina %}Meus dados do SUAP{% endblock %}
+{% block painel %}
+<h1>Meus dados do SUAP</h1>
+{% if user.perfil %}
+  <section class="identificacao">
+    {% if user.perfil.foto_url %}
+      <img src="{{ user.perfil.foto_url }}" alt="Foto do SUAP" referrerpolicy="no-referrer">
+    {% else %}
+      {% icone 'documento' 30 %}
+    {% endif %}
+    <div><h2>{{ user.get_full_name|default:'Estudante' }}</h2>Matrícula {{ user.perfil.matricula }}</div>
+  </section>
+  <dl class="ficha">
+    <div><dt>Curso</dt><dd>{{ user.perfil.curso|default:'Não informado' }}</dd></div>
+    <div><dt>Campus</dt><dd>{{ user.perfil.campus|default:'Não informado' }}</dd></div>
+    <div><dt>E-mail</dt><dd>{{ user.email|default:'Não informado' }}</dd></div>
+  </dl>
+  <section>
+    <h2>Algum dado incorreto?</h2>
+    <p>Esses dados vêm do último acesso pelo SUAP. Depois de corrigir as informações no SUAP, saia do BoraJunto e entre novamente.</p>
+  </section>
+{% else %}
+  <p>Esta conta ainda não tem dados do SUAP. Entre pelo SUAP para sincronizar seu perfil.</p>
+{% endif %}
+<a class="acao" href="{% url 'contas:privacidade' %}">{% icone 'escudo' %} Quem pode ver meus dados?</a>
+{% endblock %}
