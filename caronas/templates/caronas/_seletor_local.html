@@ -1,0 +1,19 @@
+{% load static icones %}
+{% if maps.chave %}
+  <dialog id="modal-mapa" class="modal-mapa">
+    <div class="topo-modal">
+      <h2>Onde fica <span id="nome-do-local">a origem</span>?</h2>
+      <button type="button" class="fechar-modal" id="fechar-modal" aria-label="Fechar">{% icone 'fechar' 20 %}</button>
+    </div>
+    <p class="instrucao" id="instrucao-modal">Toque no mapa para colocar o pino. Dá para arrastar e ajustar.</p>
+    <button type="button" class="minha-localizacao" id="minha-localizacao">{% icone 'mapa-pin' 16 %} Usar minha localização</button>
+    <div id="mapa-modal" class="mapa"></div>
+    <button type="button" class="botao" id="confirmar-local" disabled>Confirmar local</button>
+  </dialog>
+
+  <template id="icone-pin">{% icone 'mapa-pin' 16 %}</template>
+
+  {{ maps|json_script:'maps-config' }}
+  <script src="{% static 'caronas/js/locais.js' %}"></script>
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ maps.chave }}&libraries=places,marker&language=pt-BR&region=BR&loading=async&callback=iniciarLocais" async></script>
+{% endif %}

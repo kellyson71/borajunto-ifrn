@@ -13,6 +13,7 @@
 {% block conteudo %}
 <form method="post" class="tela" novalidate>
   {% csrf_token %}
+  <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
   <div class="cabecalho">
     <a class="voltar" href="{% url 'caronas:oferecer' %}" aria-label="Voltar ao passo 1">
       <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
@@ -23,6 +24,55 @@
   </div>
 
   <div class="formulario">
+    {% if distancia %}
+      <div class="campo resumo">
+        <div class="topo-resumo">
+          <span class="fonte">{% icone 'mapa-pin' 14 %}Google Maps</span>
+          <a class="alterar" href="{% url 'caronas:oferecer' %}" aria-label="Alterar os locais" title="Alterar os locais">{% icone 'editar' 16 %}</a>
+        </div>
+
+        <ol class="linha-do-tempo">
+          <li><span class="marca">A</span><span class="nome">{{ trajeto.origem }}</span></li>
+          <li><span class="marca">P</span><span class="nome">{{ trajeto.ponto_encontro }}</span></li>
+          {% for ponto in trajeto.pontos_no_caminho %}
+            <li class="ponto-extra">
+              <span class="marca">{{ forloop.counter }}</span>
+              <span class="nome">{{ ponto.nome }}<small>{% if ponto.tipo == 'parada' %}parada{% else %}passa por{% endif %}</small></span>
+              <button type="submit" class="remover" formaction="{% url 'caronas:mudar_caminho' %}" formnovalidate name="remover" value="{{ forloop.counter0 }}" aria-label="Remover {{ ponto.nome }}">{% icone 'fechar' 14 %}</button>
+            </li>
+          {% endfor %}
+          <li><span class="marca">B</span><span class="nome">{{ trajeto.destino }}</span></li>
+        </ol>
+
+        <div class="numeros-da-rota">
+          <span><strong>{{ distancia }}</strong></span>
+          <span><strong>{{ duracao }}</strong></span>
+          <span>{% icone 'relogio' 14 %}{{ trajeto.horario }} → <strong>{{ chegada }}</strong></span>
+        </div>
+
+        {% if mapa %}
+          <div id="mapa-rota" class="mapa" aria-label="Mapa da rota"></div>
+          <p class="dica">Toque no mapa para mudar o caminho</p>
+
+          <div class="ponto-escolhido" id="ponto-escolhido" hidden>
+            <input type="hidden" name="ponto_lat" id="ponto-lat">
+            <input type="hidden" name="ponto_lng" id="ponto-lng">
+            <input type="text" name="ponto_nome" id="ponto-nome" maxlength="80" placeholder="Nome do lugar (opcional)">
+            <div class="botoes-ponto">
+              <button type="submit" formaction="{% url 'caronas:mudar_caminho' %}" formnovalidate name="acao" value="passagem">Passar por aqui</button>
+              <button type="submit" formaction="{% url 'caronas:mudar_caminho' %}" formnovalidate name="acao" value="parada">Parar aqui</button>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="campo{% if form.observacao_caminho.errors %} invalido{% endif %}">
+      <label for="{{ form.observacao_caminho.id_for_label }}">{{ form.observacao_caminho.label }}</label>
+      {{ form.observacao_caminho }}
+    </div>
+    {% for erro in form.observacao_caminho.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+
     <div class="campo vagas{% if form.vagas.errors %} invalido{% endif %}">
       <h2><label for="{{ form.vagas.id_for_label }}">{{ form.vagas.label }}</label></h2>
       <div class="contador">
@@ -62,4 +112,10 @@
     }
   });
 </script>
+
+{% if mapa %}
+  {{ mapa|json_script:'mapa-config' }}
+  <script src="{% static 'caronas/js/mapa_rota.js' %}"></script>
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ mapa.chave }}&libraries=geometry,marker,places&language=pt-BR&region=BR&loading=async&callback=mostrarMapaDaRota" async></script>
+{% endif %}
 {% endblock %}

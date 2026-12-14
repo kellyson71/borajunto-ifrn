@@ -1,3 +1,478 @@
-from django.test import TestCase
+from datetime import timedelta
+from decimal import Decimal
+from unittest import mock
 
-# Create your tests here.
+import requests
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from . import rotas
+from .models import Carona
+
+AMANHA = timezone.localtime() + timedelta(days=1)
+
+TRAJETO = {
+    'origem': 'Centro, Pau dos Ferros - RN',
+    'destino': 'IFRN Campus Pau dos Ferros',
+    'ponto_encontro': 'Praça da Matriz',
+    'data': AMANHA.strftime('%Y-%m-%d'),
+    'horario': '07:30',
+}
+
+COORDENADAS = {
+    'origem_lat': '-6.110000',
+    'origem_lng': '-38.200000',
+    'destino_lat': '-6.090000',
+    'destino_lng': '-38.290000',
+    'ponto_encontro_lat': '-6.112345',
+    'ponto_encontro_lng': '-38.204567',
+}
+
+ROTA_DE_EXEMPLO = rotas.Rota(13039, 1282, 'abc123')
+
+
+class PublicarCaronaTestCase(TestCase):
+    def setUp(self):
+        self.motorista = get_user_model().objects.create_user('20231014040001')
+        self.client.force_login(self.motorista)
+
+    def enviar_passo_1(self, dados):
+        return self.client.post(reverse('caronas:oferecer'), dados)
+
+    def enviar_passo_2(self):
+        return self.client.post(reverse('caronas:oferecer_vagas'), {'vagas': 3, 'observacoes': ''})
+
+
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+class PublicarComRotaTests(PublicarCaronaTestCase):
+    @mock.patch('caronas.rotas.calcular')
+    def test_rejeita_coordenadas_fora_do_intervalo(self, calcular):
+        resposta = self.enviar_passo_1(TRAJETO | COORDENADAS | {
+            'origem_lat': '91', 'destino_lng': '-181',
+        })
+        self.assertTrue(resposta.context['form'].errors['origem_lat'])
+        self.assertTrue(resposta.context['form'].errors['destino_lng'])
+        calcular.assert_not_called()
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_publica_com_coordenadas_distancia_e_duracao(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+        self.enviar_passo_2()
+
+        carona = Carona.objects.get()
+        self.assertEqual(carona.origem_lat, Decimal('-6.110000'))
+        self.assertEqual(carona.destino_lng, Decimal('-38.290000'))
+        self.assertEqual(carona.ponto_encontro_lat, Decimal('-6.112345'))
+        self.assertEqual(carona.distancia_metros, 13039)
+        self.assertEqual(carona.duracao_segundos, 1282)
+        self.assertEqual(carona.rota_polyline, 'abc123')
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_ponto_de_encontro_entra_como_parada(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+        origem, destino, parada = calcular.call_args.args
+        self.assertEqual(origem, (Decimal('-6.110000'), Decimal('-38.200000')))
+        self.assertEqual(destino, (Decimal('-6.090000'), Decimal('-38.290000')))
+        self.assertEqual(parada, (Decimal('-6.112345'), Decimal('-38.204567')))
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_passo_2_mostra_distancia_e_duracao_antes_de_publicar(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+
+        self.assertContains(resposta, '13,0 km')
+        self.assertContains(resposta, '21 min')
+        self.assertContains(resposta, '07:30 → <strong>07:51</strong>')
+        self.assertFalse(Carona.objects.exists())
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_passo_2_mostra_o_mapa_da_rota(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+
+        self.assertContains(resposta, 'id="mapa-rota"')
+        self.assertContains(resposta, 'caronas/js/mapa_rota.js')
+        self.assertEqual(resposta.context['mapa']['polyline'], 'abc123')
+        self.assertEqual(resposta.context['mapa']['ponto_encontro'], {'lat': -6.112345, 'lng': -38.204567})
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_alterar_os_locais_volta_com_tudo_preenchido(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+        resposta = self.client.get(reverse('caronas:oferecer'))
+
+        self.assertContains(resposta, 'value="Praça da Matriz"')
+        self.assertContains(resposta, 'value="-6.112345"')
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_arredonda_coordenadas_para_seis_casas(self, calcular):
+        dados = TRAJETO | COORDENADAS
+        dados['origem_lat'] = '-6.1100004999'
+
+        self.enviar_passo_1(dados)
+        self.enviar_passo_2()
+
+        self.assertEqual(Carona.objects.get().origem_lat, Decimal('-6.110000'))
+
+    @mock.patch('caronas.rotas.calcular')
+    def test_exige_marcar_o_local_no_mapa(self, calcular):
+        dados = TRAJETO | COORDENADAS
+        dados['destino_lat'] = ''
+        dados['destino_lng'] = ''
+
+        resposta = self.enviar_passo_1(dados)
+
+        self.assertFormError(resposta.context['form'], 'destino',
+                             'Marque no mapa onde fica esse local (ícone ao lado).')
+        calcular.assert_not_called()
+
+    @mock.patch('caronas.rotas.calcular', side_effect=rotas.MapsIndisponivel('Maps fora do ar.'))
+    def test_falha_do_maps_nao_avanca_e_mantem_os_dados(self, calcular):
+        resposta = self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Maps fora do ar.')
+        self.assertContains(resposta, 'value="Praça da Matriz"')
+        self.assertContains(resposta, 'value="-6.112345"')
+        self.assertNotIn('nova_carona', self.client.session)
+
+    @mock.patch('caronas.rotas.calcular', side_effect=rotas.RotaNaoEncontrada('Sem caminho.'))
+    def test_rota_nao_encontrada_pede_correcao(self, calcular):
+        resposta = self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+        self.assertContains(resposta, 'Sem caminho.')
+        self.assertNotIn('nova_carona', self.client.session)
+
+    def test_carrega_o_google_maps_com_a_chave(self):
+        resposta = self.client.get(reverse('caronas:oferecer'))
+
+        self.assertContains(resposta, 'key=chave-de-teste')
+        self.assertContains(resposta, 'caronas/js/locais.js')
+        self.assertContains(resposta, 'data-local="ponto_encontro"')
+        self.assertContains(resposta, 'id="modal-mapa"')
+        self.assertContains(resposta, 'IFRN Campus Pau dos Ferros')
+        self.assertContains(resposta, 'data-abrir-mapa="destino"')
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_aceita_texto_livre_quando_o_local_foi_marcado_no_mapa(self, calcular):
+        dados = TRAJETO | COORDENADAS
+        dados['ponto_encontro'] = 'rodoviaria'
+
+        self.enviar_passo_1(dados)
+        self.enviar_passo_2()
+
+        carona = Carona.objects.get()
+        self.assertEqual(carona.ponto_encontro, 'rodoviaria')
+        self.assertEqual(carona.ponto_encontro_lat, Decimal('-6.112345'))
+
+
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+class EditarRotaTests(PublicarCaronaTestCase):
+    def setUp(self):
+        super().setUp()
+        with mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO):
+            self.enviar_passo_1(TRAJETO | COORDENADAS)
+        self.enviar_passo_2()
+        self.carona = Carona.objects.get()
+        self.url = reverse('caronas:editar', args=[self.carona.pk])
+        self.dados = TRAJETO | COORDENADAS | {'vagas': 3}
+
+    @mock.patch('caronas.rotas.calcular', return_value=rotas.Rota(15000, 1500, 'novo'))
+    def test_recalcula_ao_alterar_ponto_de_encontro(self, calcular):
+        pagina = self.client.get(self.url)
+        self.assertContains(pagina, 'chave-de-teste')
+        self.assertEqual(pagina.context['form']['data'].value(), AMANHA.date())
+        self.assertContains(pagina, f'value="{AMANHA.date().isoformat()}"')
+        self.assertNotContains(pagina, 'chave-do-servidor')
+
+        dados = self.dados | {'ponto_encontro': 'Rodoviária', 'ponto_encontro_lat': '-6.123456'}
+        resposta = self.client.post(self.url, dados)
+
+        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.ponto_encontro, 'Rodoviária')
+        self.assertEqual(self.carona.ponto_encontro_lat, Decimal('-6.123456'))
+        self.assertEqual(self.carona.rota_polyline, 'novo')
+        self.assertEqual(self.carona.distancia_metros, 15000)
+        self.assertEqual(self.carona.duracao_segundos, 1500)
+        self.assertEqual(calcular.call_args.args[2][0], Decimal('-6.123456'))
+
+    @mock.patch('caronas.rotas.calcular', side_effect=rotas.MapsIndisponivel('Maps indisponível.'))
+    def test_falha_na_rota_preserva_carona(self, calcular):
+        resposta = self.client.post(self.url, self.dados | {'destino': 'Outro destino'})
+        self.assertContains(resposta, 'Maps indisponível.')
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.destino, TRAJETO['destino'])
+        self.assertEqual(self.carona.rota_polyline, ROTA_DE_EXEMPLO.polyline)
+
+    @mock.patch('caronas.rotas.calcular')
+    def test_exige_novo_pino_ao_digitar_outro_destino(self, calcular):
+        dados = self.dados | {'destino': 'Nova escola', 'destino_lat': '', 'destino_lng': ''}
+        resposta = self.client.post(self.url, dados)
+        self.assertContains(resposta, 'Marque no mapa')
+        calcular.assert_not_called()
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.destino, TRAJETO['destino'])
+
+    @mock.patch('caronas.rotas.calcular')
+    def test_alterar_apenas_vagas_preserva_rota(self, calcular):
+        resposta = self.client.post(self.url, self.dados | {'vagas': 4})
+        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        calcular.assert_not_called()
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.vagas, 4)
+        self.assertEqual(self.carona.rota_polyline, ROTA_DE_EXEMPLO.polyline)
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
+    def test_edicao_sem_maps_limpa_rota_antiga(self):
+        resposta = self.client.post(self.url, TRAJETO | {'origem': 'Nova origem', 'vagas': 3})
+        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.carona.refresh_from_db()
+        self.assertEqual(self.carona.origem, 'Nova origem')
+        self.assertIsNone(self.carona.origem_lat)
+        self.assertIsNone(self.carona.distancia_metros)
+        self.assertIsNone(self.carona.duracao_segundos)
+        self.assertEqual(self.carona.rota_polyline, '')
+
+
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+class MudarCaminhoTests(PublicarCaronaTestCase):
+    def setUp(self):
+        super().setUp()
+        with mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO):
+            self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+    def mudar_caminho(self, dados):
+        return self.client.post(reverse('caronas:mudar_caminho'), dados)
+
+    @mock.patch('caronas.rotas.calcular')
+    def test_rejeita_indice_invalido_sem_recalcular(self, calcular):
+        resposta = self.mudar_caminho({'remover': 'inválido'})
+        self.assertRedirects(resposta, reverse('caronas:oferecer_vagas'))
+        calcular.assert_not_called()
+
+    @mock.patch('caronas.rotas.calcular', return_value=rotas.Rota(15000, 1500, 'novo'))
+    def test_vou_passar_por_aqui_recalcula_a_rota(self, calcular):
+        self.mudar_caminho({'acao': 'passagem', 'ponto_lat': '-6.2', 'ponto_lng': '-38.3', 'ponto_nome': 'BR-226'})
+
+        pontos = calcular.call_args.args[3]
+        self.assertEqual(pontos, [{'tipo': 'passagem', 'nome': 'BR-226', 'lat': -6.2, 'lng': -38.3}])
+
+        trajeto = self.client.session['nova_carona']
+        self.assertEqual(trajeto['distancia_metros'], 15000)
+        self.assertEqual(trajeto['rota_polyline'], 'novo')
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_parada_sem_nome_recebe_um_nome_padrao(self, calcular):
+        self.mudar_caminho({'acao': 'parada', 'ponto_lat': '-6.2', 'ponto_lng': '-38.3', 'ponto_nome': ''})
+
+        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+
+        self.assertContains(resposta, 'Ponto no mapa<small>parada</small>')
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_remover_tira_o_ponto_do_caminho(self, calcular):
+        self.mudar_caminho({'acao': 'parada', 'ponto_lat': '-6.2', 'ponto_lng': '-38.3'})
+        self.mudar_caminho({'remover': '0'})
+
+        self.assertEqual(self.client.session['nova_carona']['pontos_no_caminho'], [])
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_aceita_no_maximo_cinco_pontos(self, calcular):
+        for _ in range(6):
+            self.mudar_caminho({'acao': 'parada', 'ponto_lat': '-6.2', 'ponto_lng': '-38.3'})
+
+        self.assertEqual(len(self.client.session['nova_carona']['pontos_no_caminho']), 5)
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_guarda_as_vagas_digitadas_antes_de_mudar_o_caminho(self, calcular):
+        self.mudar_caminho({'acao': 'parada', 'ponto_lat': '-6.2', 'ponto_lng': '-38.3', 'vagas': '5', 'observacoes': 'Sem bagagem grande'})
+
+        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+
+        self.assertContains(resposta, 'Sem bagagem grande')
+        self.assertContains(resposta, 'value="5"')
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_publica_com_os_pontos_e_a_observacao_do_caminho(self, calcular):
+        self.mudar_caminho({'acao': 'parada', 'ponto_lat': '-6.2', 'ponto_lng': '-38.3', 'ponto_nome': 'Posto'})
+        self.client.post(reverse('caronas:oferecer_vagas'), {'vagas': 3, 'observacoes': '', 'observacao_caminho': 'Vou pela BR-226'})
+
+        carona = Carona.objects.get()
+        self.assertEqual(carona.pontos_no_caminho[0]['nome'], 'Posto')
+        self.assertEqual(carona.observacao_caminho, 'Vou pela BR-226')
+
+    def test_ponto_de_passagem_vira_intermediario_via(self):
+        intermediarios = rotas.montar_intermediarios(
+            (-6.11, -38.2),
+            [{'tipo': 'passagem', 'nome': 'BR-226', 'lat': -6.2, 'lng': -38.3},
+             {'tipo': 'parada', 'nome': 'Posto', 'lat': -6.3, 'lng': -38.4}],
+        )
+
+        self.assertNotIn('via', intermediarios[0])
+        self.assertTrue(intermediarios[1]['via'])
+        self.assertNotIn('via', intermediarios[2])
+
+
+class RepetirUltimaCaronaTests(PublicarCaronaTestCase):
+    def criar_carona_antiga(self):
+        return Carona.objects.create(
+            motorista=self.motorista,
+            origem='Praça da Matriz',
+            destino='IFRN Campus Pau dos Ferros',
+            ponto_encontro='Rodoviária',
+            data_hora=timezone.now() - timedelta(days=2),
+            vagas=3,
+            destino_lat=Decimal('-6.146258'),
+            destino_lng=Decimal('-38.204578'),
+        )
+
+    def test_mostra_o_atalho_quando_ja_ofereceu_carona(self):
+        self.criar_carona_antiga()
+
+        resposta = self.client.get(reverse('caronas:oferecer'))
+
+        self.assertContains(resposta, 'Repetir última carona')
+        self.assertContains(resposta, 'Praça da Matriz → IFRN Campus Pau dos Ferros')
+
+    def test_sem_carona_anterior_nao_mostra_o_atalho(self):
+        resposta = self.client.get(reverse('caronas:oferecer'))
+
+        self.assertNotContains(resposta, 'Repetir última carona')
+
+    def test_repetir_preenche_os_locais_e_as_coordenadas(self):
+        self.criar_carona_antiga()
+
+        resposta = self.client.get(reverse('caronas:oferecer') + '?repetir=1')
+
+        self.assertContains(resposta, 'value="Rodoviária"')
+        self.assertContains(resposta, 'value="-6.146258"')
+        self.assertNotContains(resposta, 'Repetir última carona')
+
+
+class OrigemEDestinoDiferentesTests(PublicarCaronaTestCase):
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+    def test_recusa_destino_marcado_no_mesmo_lugar_da_origem(self):
+        dados = TRAJETO | COORDENADAS
+        dados['destino_lat'] = '-6.110500'
+        dados['destino_lng'] = '-38.200500'
+
+        resposta = self.enviar_passo_1(dados)
+
+        self.assertContains(resposta, 'O destino não pode ser o mesmo lugar da origem.')
+        self.assertNotIn('nova_carona', self.client.session)
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
+    def test_recusa_destino_com_o_mesmo_texto_da_origem(self):
+        dados = dict(TRAJETO)
+        dados['destino'] = '  centro, pau dos ferros - rn '
+
+        resposta = self.enviar_passo_1(dados)
+
+        self.assertContains(resposta, 'O destino não pode ser o mesmo lugar da origem.')
+
+
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
+class PublicarSemChaveTests(PublicarCaronaTestCase):
+    @mock.patch('caronas.rotas.calcular')
+    def test_sem_chave_publica_sem_rota(self, calcular):
+        self.enviar_passo_1(TRAJETO)
+        self.enviar_passo_2()
+
+        carona = Carona.objects.get()
+        self.assertIsNone(carona.origem_lat)
+        self.assertIsNone(carona.distancia_metros)
+        calcular.assert_not_called()
+
+    def test_sem_chave_passo_2_nao_mostra_mapa(self):
+        self.enviar_passo_1(TRAJETO)
+
+        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+
+        self.assertNotContains(resposta, 'id="mapa-rota"')
+
+    def test_sem_chave_nao_carrega_o_google_maps(self):
+        resposta = self.client.get(reverse('caronas:oferecer'))
+
+        self.assertNotContains(resposta, 'maps.googleapis.com')
+
+
+def resposta_do_google(dados):
+    resposta = mock.Mock()
+    resposta.json.return_value = dados
+    return resposta
+
+
+@override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+class CalcularRotaTests(TestCase):
+    @mock.patch('caronas.rotas.requests.post')
+    def test_erro_de_chave_ou_cota_e_indisponibilidade(self, post):
+        for status in (403, 429):
+            with self.subTest(status=status):
+                resposta = requests.Response()
+                resposta.status_code = status
+                post.return_value = resposta
+                with self.assertRaises(rotas.MapsIndisponivel):
+                    rotas.calcular((-6.11, -38.2), (-6.09, -38.29), (-6.1123, -38.2045))
+
+    @mock.patch('caronas.rotas.requests.post')
+    def test_rota_incompleta_e_indisponibilidade(self, post):
+        rota = {'distanceMeters': 123, 'duration': '40s',
+                'polyline': {'encodedPolyline': 'abc'}}
+        for campo in ('distanceMeters', 'duration'):
+            with self.subTest(campo=campo):
+                post.return_value = resposta_do_google({
+                    'routes': [{chave: valor for chave, valor in rota.items() if chave != campo}],
+                })
+                with self.assertRaises(rotas.MapsIndisponivel):
+                    rotas.calcular((-6.11, -38.2), (-6.09, -38.29), (-6.1123, -38.2045))
+
+    @mock.patch('caronas.rotas.requests.post')
+    def test_le_distancia_duracao_e_tracado(self, post):
+        post.return_value = resposta_do_google({
+            'routes': [{
+                'distanceMeters': 13039,
+                'duration': '1282s',
+                'polyline': {'encodedPolyline': 'abc123'},
+            }]
+        })
+
+        rota = rotas.calcular((-6.11, -38.2), (-6.09, -38.29), (-6.1123, -38.2045))
+
+        self.assertEqual(rota.distancia_metros, 13039)
+        self.assertEqual(rota.duracao_segundos, 1282)
+        self.assertEqual(rota.polyline, 'abc123')
+
+        corpo = post.call_args.kwargs['json']
+        cabecalhos = post.call_args.kwargs['headers']
+        self.assertEqual(cabecalhos['X-Goog-Api-Key'], 'chave-do-servidor')
+        self.assertEqual(corpo['intermediates'][0]['location']['latLng'],
+                         {'latitude': -6.1123, 'longitude': -38.2045})
+
+    @mock.patch('caronas.rotas.requests.post', return_value=resposta_do_google({}))
+    def test_sem_rotas_e_rota_nao_encontrada(self, post):
+        with self.assertRaises(rotas.RotaNaoEncontrada):
+            rotas.calcular((-6.11, -38.2), (-6.09, -38.29), (-6.1123, -38.2045))
+
+    @mock.patch('caronas.rotas.requests.post', side_effect=requests.ConnectionError('sem rede'))
+    def test_falha_de_rede_e_maps_indisponivel(self, post):
+        with self.assertRaises(rotas.MapsIndisponivel):
+            rotas.calcular((-6.11, -38.2), (-6.09, -38.29), (-6.1123, -38.2045))
+
+
+class FormatarTests(TestCase):
+    def test_distancia(self):
+        self.assertEqual(rotas.formatar_distancia(850), '850 m')
+        self.assertEqual(rotas.formatar_distancia(13039), '13,0 km')
+        self.assertEqual(rotas.formatar_distancia(None), '')
+
+    def test_duracao(self):
+        self.assertEqual(rotas.formatar_duracao(20), '1 min')
+        self.assertEqual(rotas.formatar_duracao(1282), '21 min')
+        self.assertEqual(rotas.formatar_duracao(3900), '1 h 05 min')
+        self.assertEqual(rotas.formatar_duracao(7200), '2 h')

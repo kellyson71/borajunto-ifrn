@@ -16,8 +16,8 @@ def test_publicar_buscar_solicitar_e_aceitar_carona(entrar_como):
 
     # 1. Motorista publica a carona
     motorista.get_by_role('link', name='Oferecer carona').click()
-    motorista.get_by_label('Origem').fill('Zona Norte')
-    motorista.get_by_label('Destino').fill('IFRN Central')
+    motorista.get_by_label('Origem', exact=True).fill('Zona Norte')
+    motorista.get_by_label('Destino', exact=True).fill('IFRN Central')
     motorista.get_by_label('Ponto de encontro').fill('Posto da Bernardo Vieira')
     motorista.get_by_label('Data').fill(amanha.strftime('%Y-%m-%d'))
     motorista.get_by_label('Horário').fill('07:10')

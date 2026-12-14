@@ -13,6 +13,7 @@
 {% block conteudo %}
 <form method="post" class="tela" novalidate>
   {% csrf_token %}
+  {% include 'caronas/_coordenadas.html' %}
   <div class="cabecalho">
     <a class="voltar" href="{% url 'contas:inicio' %}" aria-label="Voltar para o início">
       <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
@@ -23,16 +24,28 @@
   </div>
 
   <div class="formulario">
+    {% if ultima_carona %}
+      <a class="repetir" href="{% url 'caronas:oferecer' %}?repetir=1">
+        {% icone 'historico' 20 %}
+        <span>
+          <strong>Repetir última carona</strong>
+          <span>{{ ultima_carona.origem }} → {{ ultima_carona.destino }}</span>
+        </span>
+      </a>
+    {% endif %}
     {% for erro in form.non_field_errors %}<p class="erro" role="alert">{{ erro }}</p>{% endfor %}
-    {% for campo in form %}
+    {% for campo in form.visible_fields %}
       {% if campo.name == 'data' %}<div class="linha-dupla">{% endif %}
       <div>
         <div class="campo{% if campo.errors %} invalido{% endif %}">
           <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo }}
+          {% include 'caronas/_campo_local.html' %}
         </div>
         {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
       </div>
+      {% if campo.name == 'origem' %}
+        <button type="button" class="inverter" id="inverter" aria-label="Trocar origem e destino" title="Trocar origem e destino">⇅ Inverter ida e volta</button>
+      {% endif %}
       {% if campo.name == 'horario' %}</div>{% endif %}
     {% endfor %}
   </div>
@@ -41,4 +54,8 @@
     <button type="submit" class="botao">Continuar{% icone 'seta-direita' %}</button>
   </div>
 </form>
+
+<script src="{% static 'caronas/js/inverter.js' %}"></script>
+
+{% include 'caronas/_seletor_local.html' %}
 {% endblock %}

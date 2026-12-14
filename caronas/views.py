@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -11,27 +12,108 @@ from django.utils import timezone
 from notificacoes.lembretes import lembrar, perto_do_horario
 from notificacoes.models import Notificacao
 
-from .forms import CancelarCaronaForm, EditarCaronaForm, TrajetoForm, VagasForm
+from . import rotas
+from .forms import CancelarCaronaForm, EditarCaronaForm, OferecerTrajetoForm, VagasForm
 from .models import Carona, Reserva, caronas_concluidas
 
 
 @login_required
 def oferecer(request):
     if request.method == 'POST':
-        form = TrajetoForm(request.POST)
+        form = OferecerTrajetoForm(request.POST)
         if form.is_valid():
             dados = form.cleaned_data
-            request.session['nova_carona'] = {
+            nova_carona = {
                 'origem': dados['origem'],
                 'destino': dados['destino'],
                 'ponto_encontro': dados['ponto_encontro'],
                 'data': dados['data'].strftime('%Y-%m-%d'),
                 'horario': dados['horario'].strftime('%H:%M'),
             }
+
+            if rotas.maps_configurado():
+                try:
+                    adicionar_rota(nova_carona, form)
+                except rotas.ErroRota as erro:
+                    form.add_error(None, str(erro))
+                    return renderizar_trajeto(request, form)
+
+            request.session['nova_carona'] = nova_carona
             return redirect('caronas:oferecer_vagas')
     else:
-        form = TrajetoForm(initial=request.session.get('nova_carona'))
-    return render(request, 'caronas/oferecer_trajeto.html', {'form': form})
+        ultima_carona = buscar_ultima_carona(request.user)
+        if 'repetir' in request.GET and ultima_carona:
+            form = OferecerTrajetoForm(initial=copiar_locais(ultima_carona))
+        else:
+            form = OferecerTrajetoForm(initial=request.session.get('nova_carona'))
+    return renderizar_trajeto(request, form)
+
+
+def buscar_ultima_carona(motorista):
+    caronas_do_motorista = Carona.objects.filter(motorista=motorista)
+    return caronas_do_motorista.order_by('-criada_em').first()
+
+
+def copiar_locais(carona):
+    return {
+        'origem': carona.origem,
+        'destino': carona.destino,
+        'ponto_encontro': carona.ponto_encontro,
+        'origem_lat': carona.origem_lat,
+        'origem_lng': carona.origem_lng,
+        'destino_lat': carona.destino_lat,
+        'destino_lng': carona.destino_lng,
+        'ponto_encontro_lat': carona.ponto_encontro_lat,
+        'ponto_encontro_lng': carona.ponto_encontro_lng,
+    }
+
+
+def adicionar_rota(nova_carona, form, pontos_no_caminho=()):
+    origem = form.coordenadas('origem')
+    destino = form.coordenadas('destino')
+    ponto_encontro = form.coordenadas('ponto_encontro')
+
+    rota = rotas.calcular(origem, destino, ponto_encontro, pontos_no_caminho=pontos_no_caminho)
+
+    nova_carona['origem_lat'] = str(origem[0])
+    nova_carona['origem_lng'] = str(origem[1])
+    nova_carona['destino_lat'] = str(destino[0])
+    nova_carona['destino_lng'] = str(destino[1])
+    nova_carona['ponto_encontro_lat'] = str(ponto_encontro[0])
+    nova_carona['ponto_encontro_lng'] = str(ponto_encontro[1])
+    nova_carona['distancia_metros'] = rota.distancia_metros
+    nova_carona['duracao_segundos'] = rota.duracao_segundos
+    nova_carona['rota_polyline'] = rota.polyline
+
+
+def configuracao_do_mapa():
+    return {
+        'chave': settings.GOOGLE_MAPS_BROWSER_KEY if rotas.maps_configurado() else '',
+        'centro_lat': settings.GOOGLE_MAPS_CENTRO_LAT,
+        'centro_lng': settings.GOOGLE_MAPS_CENTRO_LNG,
+        'raio': settings.GOOGLE_MAPS_RAIO_METROS,
+        'sugerido': {
+            'nome': settings.LOCAL_SUGERIDO_NOME,
+            'detalhe': settings.LOCAL_SUGERIDO_DETALHE,
+            'lat': settings.LOCAL_SUGERIDO_LAT,
+            'lng': settings.LOCAL_SUGERIDO_LNG,
+        },
+    }
+
+
+def renderizar_trajeto(request, form):
+
+    ultima_carona = None
+    formulario_vazio = not form.is_bound and not form.initial
+    if formulario_vazio:
+        ultima_carona = buscar_ultima_carona(request.user)
+
+    return render(request, 'caronas/oferecer_trajeto.html', {
+        'form': form,
+        'maps': configuracao_do_mapa(),
+        'locais': OferecerTrajetoForm.LOCAIS,
+        'ultima_carona': ultima_carona,
+    })
 
 
 @login_required
@@ -56,13 +138,153 @@ def oferecer_vagas(request):
                 data_hora=data_hora,
                 vagas=form.cleaned_data['vagas'],
                 observacoes=form.cleaned_data['observacoes'],
+                origem_lat=trajeto.get('origem_lat'),
+                origem_lng=trajeto.get('origem_lng'),
+                destino_lat=trajeto.get('destino_lat'),
+                destino_lng=trajeto.get('destino_lng'),
+                ponto_encontro_lat=trajeto.get('ponto_encontro_lat'),
+                ponto_encontro_lng=trajeto.get('ponto_encontro_lng'),
+                distancia_metros=trajeto.get('distancia_metros'),
+                duracao_segundos=trajeto.get('duracao_segundos'),
+                rota_polyline=trajeto.get('rota_polyline', ''),
+                pontos_no_caminho=trajeto.get('pontos_no_caminho', []),
+                observacao_caminho=form.cleaned_data['observacao_caminho'],
             )
             del request.session['nova_carona']
+            request.session.pop('rascunho_das_vagas', None)
             messages.success(request, 'Carona publicada. Você recebe uma notificação a cada solicitação.')
             return redirect('caronas:viagens')
     else:
-        form = VagasForm()
-    return render(request, 'caronas/oferecer_vagas.html', {'form': form})
+        form = VagasForm(initial=request.session.get('rascunho_das_vagas'))
+    return render(request, 'caronas/oferecer_vagas.html', {
+        'form': form,
+        'trajeto': trajeto,
+        'distancia': rotas.formatar_distancia(trajeto.get('distancia_metros')),
+        'duracao': rotas.formatar_duracao(trajeto.get('duracao_segundos')),
+        'chegada': calcular_chegada(trajeto),
+        'mapa': montar_mapa(trajeto),
+    })
+
+
+LIMITE_DE_PONTOS_NO_CAMINHO = 5
+
+NOMES_DOS_PONTOS = {
+    'parada': 'Ponto no mapa',
+    'passagem': 'Ponto no mapa',
+}
+
+
+@login_required
+def mudar_caminho(request):
+    trajeto = request.session.get('nova_carona')
+    if request.method != 'POST' or not rotas.maps_configurado() or not trajeto or not trajeto.get('rota_polyline'):
+        return redirect('caronas:oferecer')
+
+    request.session['rascunho_das_vagas'] = {
+        'vagas': request.POST.get('vagas'),
+        'observacoes': request.POST.get('observacoes', ''),
+        'observacao_caminho': request.POST.get('observacao_caminho', ''),
+    }
+
+    pontos = list(trajeto.get('pontos_no_caminho', []))
+
+    if 'remover' in request.POST:
+        try:
+            indice = int(request.POST['remover'])
+        except ValueError:
+            indice = -1
+        if not 0 <= indice < len(pontos):
+            messages.error(request, 'Escolha um ponto válido para remover.')
+            return redirect('caronas:oferecer_vagas')
+        pontos.pop(indice)
+    else:
+        novo_ponto = ler_novo_ponto(request.POST)
+        if novo_ponto is None:
+            messages.error(request, 'Toque no mapa para escolher o ponto.')
+            return redirect('caronas:oferecer_vagas')
+        if len(pontos) >= LIMITE_DE_PONTOS_NO_CAMINHO:
+            messages.error(request, 'Dá para adicionar no máximo 5 pontos no caminho.')
+            return redirect('caronas:oferecer_vagas')
+        pontos.append(novo_ponto)
+
+    origem = (trajeto['origem_lat'], trajeto['origem_lng'])
+    destino = (trajeto['destino_lat'], trajeto['destino_lng'])
+    ponto_encontro = (trajeto['ponto_encontro_lat'], trajeto['ponto_encontro_lng'])
+
+    try:
+        rota = rotas.calcular(origem, destino, ponto_encontro, pontos)
+    except rotas.ErroRota as erro:
+        messages.error(request, str(erro))
+        return redirect('caronas:oferecer_vagas')
+
+    trajeto['pontos_no_caminho'] = pontos
+    trajeto['distancia_metros'] = rota.distancia_metros
+    trajeto['duracao_segundos'] = rota.duracao_segundos
+    trajeto['rota_polyline'] = rota.polyline
+    request.session['nova_carona'] = trajeto
+    return redirect('caronas:oferecer_vagas')
+
+
+def ler_novo_ponto(dados):
+    tipo = dados.get('acao')
+    if tipo not in NOMES_DOS_PONTOS:
+        return None
+
+    try:
+        latitude = round(float(dados.get('ponto_lat')), 6)
+        longitude = round(float(dados.get('ponto_lng')), 6)
+    except (TypeError, ValueError):
+        return None
+
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None
+
+    nome = dados.get('ponto_nome', '').strip()[:80]
+    if not nome:
+        nome = NOMES_DOS_PONTOS[tipo]
+
+    return {
+        'tipo': tipo,
+        'nome': nome,
+        'lat': latitude,
+        'lng': longitude,
+    }
+
+
+def calcular_chegada(trajeto):
+    duracao_segundos = trajeto.get('duracao_segundos')
+    if duracao_segundos is None:
+        return ''
+
+    saida = datetime.strptime(trajeto['horario'], '%H:%M')
+    chegada = saida + timedelta(seconds=duracao_segundos)
+    return chegada.strftime('%H:%M')
+
+
+def montar_mapa(trajeto):
+    if not rotas.maps_configurado():
+        return None
+
+    if not trajeto.get('rota_polyline'):
+        return None
+
+    return {
+        'chave': settings.GOOGLE_MAPS_BROWSER_KEY,
+        'polyline': trajeto['rota_polyline'],
+        'origem': {
+            'lat': float(trajeto['origem_lat']),
+            'lng': float(trajeto['origem_lng']),
+        },
+        'destino': {
+            'lat': float(trajeto['destino_lat']),
+            'lng': float(trajeto['destino_lng']),
+        },
+        'ponto_encontro': {
+            'lat': float(trajeto['ponto_encontro_lat']),
+            'lng': float(trajeto['ponto_encontro_lng']),
+        },
+        'pontos_no_caminho': trajeto.get('pontos_no_caminho', []),
+    }
 
 
 @login_required
@@ -241,8 +463,10 @@ def carona_do_motorista(request, pk):
 
 
 @login_required
+@transaction.atomic
 def editar(request, pk):
-    carona = get_object_or_404(Carona, pk=pk, motorista=request.user)
+    caronas = Carona.objects.select_for_update() if request.method == 'POST' else Carona.objects
+    carona = get_object_or_404(caronas, pk=pk, motorista=request.user)
     if not carona.aberta:
         messages.error(request, 'Essa carona não pode mais ser editada.')
         return redirect('caronas:viagens')
@@ -250,42 +474,58 @@ def editar(request, pk):
     confirmadas = carona.reservas.filter(status=Reserva.Status.ACEITA).count()
     local = timezone.localtime(carona.data_hora)
     inicial = {
-        'origem': carona.origem, 'destino': carona.destino, 'ponto_encontro': carona.ponto_encontro,
+        **copiar_locais(carona),
         'data': local.date(), 'horario': local.time().replace(second=0, microsecond=0),
         'vagas': carona.vagas, 'observacoes': carona.observacoes,
     }
-    form = EditarCaronaForm(request.POST or None, initial=inicial, confirmadas=confirmadas)
+    form = EditarCaronaForm(request.POST if request.method == 'POST' else None, initial=inicial, confirmadas=confirmadas)
     if request.method == 'POST' and form.is_valid():
         dados = form.cleaned_data
-        with transaction.atomic():
-            carona = carona_do_motorista(request, pk)
-            if not carona.aberta:
-                messages.error(request, 'Essa carona não pode mais ser editada.')
-                return redirect('caronas:viagens')
-            novo = {
-                'origem': dados['origem'], 'destino': dados['destino'],
-                'ponto_encontro': dados['ponto_encontro'],
-                'data_hora': timezone.make_aware(datetime.combine(dados['data'], dados['horario'])),
-            }
-            atual = {
-                'origem': carona.origem, 'destino': carona.destino,
-                'ponto_encontro': carona.ponto_encontro,
-                'data_hora': carona.data_hora.replace(second=0, microsecond=0),
-            }
-            relevante = atual != novo
-            for campo, valor in novo.items():
-                setattr(carona, campo, valor)
-            carona.vagas = dados['vagas']
-            carona.observacoes = dados['observacoes']
-            carona.save()
-            carona.atualizar_lotacao()
-            if relevante:
-                notificar_passageiros(
-                    carona, Notificacao.Tipo.ALTERACAO,
-                    f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.')
-        messages.success(request, 'Carona atualizada.' + (' Os passageiros confirmados foram avisados.' if relevante else ''))
+        novo = {
+            'origem': dados['origem'], 'destino': dados['destino'],
+            'ponto_encontro': dados['ponto_encontro'],
+            'data_hora': timezone.make_aware(datetime.combine(dados['data'], dados['horario'])),
+        }
+        mudou_local = form.mudou_local()
+        mudou_horario = novo['data_hora'] != carona.data_hora.replace(second=0, microsecond=0)
+        if mudou_local:
+            if rotas.maps_configurado():
+                pontos = carona.pontos_no_caminho
+                try:
+                    adicionar_rota(novo, form, pontos)
+                except rotas.ErroRota as erro:
+                    form.add_error(None, str(erro))
+                    return renderizar_edicao(request, form, carona)
+            else:
+                for nome in form.LOCAIS:
+                    novo[nome + '_lat'] = novo[nome + '_lng'] = None
+                novo.update(distancia_metros=None, duracao_segundos=None, rota_polyline='',
+                            pontos_no_caminho=[])
+        for campo, valor in novo.items():
+            setattr(carona, campo, valor)
+        carona.vagas = dados['vagas']
+        carona.observacoes = dados['observacoes']
+        carona.save()
+        carona.atualizar_lotacao()
+        mensagem = 'Carona atualizada.'
+        if mudou_local or mudou_horario:
+            notificar_passageiros(
+                carona, Notificacao.Tipo.ALTERACAO,
+                f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.')
+            if confirmadas:
+                mensagem += ' Os passageiros confirmados foram avisados.'
+        messages.success(request, mensagem)
         return redirect('caronas:viagens')
-    return render(request, 'caronas/editar.html', {'form': form, 'carona': carona})
+    return renderizar_edicao(request, form, carona)
+
+
+def renderizar_edicao(request, form, carona):
+    return render(request, 'caronas/editar.html', {
+        'form': form,
+        'carona': carona,
+        'maps': configuracao_do_mapa(),
+        'locais': form.LOCAIS,
+    })
 
 
 @login_required
