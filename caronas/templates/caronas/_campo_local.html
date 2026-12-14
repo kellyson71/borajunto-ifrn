@@ -1,0 +1,12 @@
+{% load icones %}
+{% if maps.chave and campo.name in locais %}
+  <div class="linha-local">
+    {{ campo }}
+    <button type="button" class="abrir-mapa" data-abrir-mapa="{{ campo.name }}" aria-label="Marcar {{ campo.label|lower }} no mapa" title="Marcar no mapa">
+      <span class="sem-marcacao">{% icone 'mapa-pin' 20 %}</span>
+      <span class="com-marcacao">{% icone 'mapa-pin-marcado' 20 %}</span>
+    </button>
+  </div>
+{% else %}
+  {{ campo }}
+{% endif %}

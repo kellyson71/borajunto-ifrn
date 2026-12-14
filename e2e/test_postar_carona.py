@@ -1,4 +1,4 @@
-"""Motorista publica uma carona em uma etapa."""
+"""Motorista publica uma carona com ou sem revisão da rota."""
 from datetime import timedelta
 
 from django.utils import timezone
@@ -56,3 +56,24 @@ def test_campos_obrigatorios_do_trajeto(entrar_como):
 
     expect(page.locator('input:required:invalid')).to_have_count(5)
     expect(page.get_by_role('heading', name='Oferecer carona')).to_be_visible()
+
+
+def test_publica_apos_revisar_rota(entrar_como, settings, monkeypatch):
+    from caronas import rotas
+
+    settings.GOOGLE_MAPS_BROWSER_KEY = 'navegador'
+    settings.GOOGLE_MAPS_SERVER_KEY = 'servidor'
+    monkeypatch.setattr(rotas, 'calcular', lambda *args, **kwargs: rotas.Rota(12000, 900, 'abc'))
+    page = entrar_como(MOTORISTA)
+    page.route('https://maps.googleapis.com/**', lambda rota: rota.abort())
+    page.goto('/caronas/oferecer/')
+    preencher_trajeto(page, 'Centro', 'IFRN', timezone.localdate() + timedelta(days=1))
+    for nome, lat in [('origem', -6.11), ('destino', -6.09), ('ponto_encontro', -6.12)]:
+        for eixo, valor in [('lat', lat), ('lng', -38.2)]:
+            page.locator(f'#id_{nome}_{eixo}').evaluate('(campo, valor) => campo.value = valor', valor)
+    page.get_by_role('button', name='Mais vagas').click()
+    page.get_by_role('button', name='Revisar rota').click()
+    expect(page.locator('#mapa-rota')).to_be_visible()
+    expect(page.locator('#id_vagas')).to_have_value('4')
+    page.get_by_role('button', name='Publicar carona').click()
+    expect(page.get_by_role('article', name='Carona Centro para IFRN')).to_contain_text('0 de 4 vagas ocupadas')

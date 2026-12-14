@@ -49,7 +49,7 @@ O trace mostra cada clique, a tela antes e depois e o HTML da página. Normalmen
 | Arquivo | Fluxo |
 |---|---|
 | `test_jornada_completa.py` | A jornada inteira, com motorista e passageiro ao mesmo tempo: publicar → buscar → pedir vaga → aceitar → vaga confirmada |
-| `test_postar_carona.py` | Publicar carona (2 passos); horário no passado; campos obrigatórios |
+| `test_postar_carona.py` | Publicação direta ou com revisão da rota simulada, horário no passado e campos obrigatórios |
 | `test_buscar_carona.py` | Lista da tela inicial; busca por origem, destino e data; busca sem resultado e "Limpar filtros"; o motorista não vê a própria carona; carona que já passou não aparece |
 | `test_solicitar_e_aceitar.py` | Pedir vaga e notificar o motorista; pedido repetido; aceitar; recusar; última vaga lota a carona e ela some da busca |
 | `test_login.py` | Login com sucesso; senha errada; matrícula sem vínculo ativo; página protegida manda para o login |
