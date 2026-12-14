@@ -38,7 +38,7 @@
           {% if perfil.foto_enviada_url %}
             <label class="remover">{{ form.remover_foto }} Remover foto</label>
           {% elif perfil.foto_url %}
-            <span class="dica-foto">A foto do SUAP só aparece para você.</span>
+            <span class="dica-foto">{% if perfil.mostrar_foto_suap %}Sua foto do SUAP aparece para os outros. Dá para desligar abaixo.{% else %}A foto do SUAP está desligada.{% endif %}</span>
           {% endif %}
         </div>
       </div>
@@ -59,6 +59,14 @@
         <span class="rotulo">Aviso 60 minutos antes da saída. Os outros avisos continuam chegando.</span>
       </span>
       {{ form.receber_lembretes }}
+    </label>
+
+    <label class="campo interruptor" for="{{ form.mostrar_foto_suap.id_for_label }}">
+      <span>
+        <strong>{{ form.mostrar_foto_suap.label }}</strong>
+        <span class="rotulo">Usa a foto do SUAP quando você não envia uma. Desligado, aparecem só as suas iniciais.</span>
+      </span>
+      {{ form.mostrar_foto_suap }}
     </label>
   </div>
 
