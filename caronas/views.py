@@ -14,7 +14,7 @@ from notificacoes.models import Notificacao
 
 from . import rotas
 from .forms import CancelarCaronaForm, EditarCaronaForm, PublicarCaronaForm, VagasForm
-from .models import Carona, Reserva, caronas_concluidas
+from .models import Carona, Reserva, carona_em_conflito, caronas_concluidas, mensagem_de_conflito
 
 
 @login_required
@@ -30,20 +30,24 @@ def oferecer(request):
         dados = form.cleaned_data
         trajeto = {nome: dados[nome] for nome in form.LOCAIS}
         vagas = {'vagas': dados['vagas'], 'observacoes': dados['observacoes']}
-        if not rotas.maps_configurado():
-            saida = timezone.make_aware(datetime.combine(dados['data'], dados['horario']))
-            return publicar(request, data_hora=saida, **trajeto, **vagas)
-
+        saida = timezone.make_aware(datetime.combine(dados['data'], dados['horario']))
         try:
-            adicionar_rota(trajeto, form)
+            if rotas.maps_configurado():
+                adicionar_rota(trajeto, form)
         except rotas.ErroRota as erro:
             form.add_error(None, str(erro))
         else:
-            trajeto['data'] = dados['data'].isoformat()
-            trajeto['horario'] = dados['horario'].strftime('%H:%M')
-            request.session['nova_carona'] = trajeto
-            request.session['rascunho_das_vagas'] = vagas
-            return redirect('caronas:oferecer_vagas')
+            conflito = carona_em_conflito(request.user, saida, trajeto.get('duracao_segundos'))
+            if conflito:
+                form.add_error(None, mensagem_de_conflito(conflito))
+            elif not rotas.maps_configurado():
+                return publicar(request, data_hora=saida, **trajeto, **vagas)
+            else:
+                trajeto['data'] = dados['data'].isoformat()
+                trajeto['horario'] = dados['horario'].strftime('%H:%M')
+                request.session['nova_carona'] = trajeto
+                request.session['rascunho_das_vagas'] = vagas
+                return redirect('caronas:oferecer_vagas')
     return renderizar_trajeto(request, form)
 
 
@@ -76,6 +80,11 @@ def copiar_locais(carona):
         'ponto_encontro_lat': carona.ponto_encontro_lat,
         'ponto_encontro_lng': carona.ponto_encontro_lng,
     }
+
+
+def saida_do_trajeto(trajeto):
+    return timezone.make_aware(
+        datetime.strptime(trajeto['data'] + ' ' + trajeto['horario'], '%Y-%m-%d %H:%M'))
 
 
 def adicionar_rota(nova_carona, form, pontos_no_caminho=()):
@@ -136,10 +145,13 @@ def oferecer_vagas(request):
 
     if request.method == 'POST':
         form = VagasForm(request.POST)
-        data_hora = timezone.make_aware(
-            datetime.strptime(trajeto['data'] + ' ' + trajeto['horario'], '%Y-%m-%d %H:%M'))
+        data_hora = saida_do_trajeto(trajeto)
         if data_hora <= timezone.now():
             messages.error(request, 'O horário da carona já passou. Escolha um novo horário.')
+            return redirect('caronas:oferecer')
+        conflito = carona_em_conflito(request.user, data_hora, trajeto.get('duracao_segundos'))
+        if conflito:
+            messages.error(request, mensagem_de_conflito(conflito))
             return redirect('caronas:oferecer')
         if form.is_valid():
             locais = {k: v for k, v in trajeto.items() if k not in ('data', 'horario')}
@@ -291,6 +303,7 @@ def detalhe(request, pk):
         'ocupadas': range(carona.vagas - max(carona.vagas_restantes, 0)),
         'reserva': carona.reservas.filter(passageiro=request.user, status__in=Reserva.ATIVAS).first(),
         'disponivel': Carona.objects.disponiveis().filter(pk=carona.pk).exists(),
+        'mapa': montar_mapa(vars(carona)),
     })
 
 
@@ -302,13 +315,7 @@ def solicitar(request, pk):
 
     with transaction.atomic():
         carona = get_object_or_404(Carona.objects.select_for_update(), pk=pk)
-        saida = carona.data_hora
-        proximas = Reserva.objects.filter(
-            passageiro=request.user,
-            status__in=Reserva.ATIVAS,
-            carona__data_hora__gt=saida - timedelta(minutes=60),
-            carona__data_hora__lt=saida + timedelta(minutes=60),
-        ).exclude(carona=carona)
+        conflito = carona_em_conflito(request.user, carona.data_hora, carona.duracao_segundos, ignorar=carona)
 
         if carona.motorista_id == request.user.pk:
             messages.error(request, 'Você não pode solicitar vaga na sua própria carona.')
@@ -316,8 +323,8 @@ def solicitar(request, pk):
             messages.error(request, 'Essa carona não está mais recebendo solicitações.')
         elif carona.reservas.filter(passageiro=request.user, status__in=Reserva.ATIVAS).exists():
             messages.error(request, 'Você já solicitou uma vaga nessa carona.')
-        elif proximas.exists():
-            messages.error(request, 'Você já tem uma reserva em outra carona com saída a menos de 60 minutos dessa.')
+        elif conflito:
+            messages.error(request, mensagem_de_conflito(conflito))
         else:
             Reserva.objects.create(carona=carona, passageiro=request.user)
             nome = request.user.get_full_name() or request.user.username
@@ -541,6 +548,18 @@ def editar(request, pk):
                     novo[nome + '_lat'] = novo[nome + '_lng'] = None
                 novo.update(distancia_metros=None, duracao_segundos=None, rota_polyline='',
                             pontos_no_caminho=[])
+        duracao = novo.get('duracao_segundos', carona.duracao_segundos)
+        conflito = carona_em_conflito(request.user, novo['data_hora'], duracao, ignorar=carona)
+        if conflito:
+            form.add_error(None, mensagem_de_conflito(conflito))
+            return renderizar_edicao(request, form, carona)
+        if mudou_horario or duracao != carona.duracao_segundos:
+            passageiro = passageiro_em_conflito(carona, novo['data_hora'], duracao)
+            if passageiro:
+                nome = passageiro.get_full_name() or passageiro.username
+                form.add_error(None, f'{nome} já reservou vaga nessa carona e tem outra viagem nesse horário. '
+                                     'Escolha outro horário.')
+                return renderizar_edicao(request, form, carona)
         for campo, valor in novo.items():
             setattr(carona, campo, valor)
         carona.vagas = dados['vagas']
@@ -557,6 +576,13 @@ def editar(request, pk):
         messages.success(request, mensagem)
         return voltar_para_carona(carona)
     return renderizar_edicao(request, form, carona)
+
+
+def passageiro_em_conflito(carona, saida, duracao_segundos):
+    """Primeiro passageiro com reserva ativa que teria outra carona no novo horário."""
+    reservas = carona.reservas.filter(status__in=Reserva.ATIVAS).select_related('passageiro')
+    return next((reserva.passageiro for reserva in reservas
+                 if carona_em_conflito(reserva.passageiro, saida, duracao_segundos, ignorar=carona)), None)
 
 
 def renderizar_edicao(request, form, carona):

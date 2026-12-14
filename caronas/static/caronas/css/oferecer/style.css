@@ -20,6 +20,10 @@
   .campo textarea { font-weight: 400; font-size: 15px; line-height: 22.5px; resize: vertical; }
   .campo input:focus, .campo textarea:focus { outline: none; }
   .campo input::placeholder, .campo textarea::placeholder { color: var(--tinta); opacity: 0.3; }
+  /* O Safari mostra a data de hoje num campo de data vazio, com cara de preenchido.
+     Enquanto falta algum pedaço da data ou da hora, o texto fica apagado como um placeholder. */
+  .campo input[type="date"]:invalid::-webkit-datetime-edit,
+  .campo input[type="time"]:invalid::-webkit-datetime-edit { opacity: 0.3; }
   .campo.invalido { box-shadow: 0 0 0 2px var(--acento); }
   .erro { margin: 0; padding: 0 6px; color: var(--acento); font-size: 13px; }
   .nota { margin: 0; font-size: 12.5px; line-height: 18.75px; opacity: 0.6; }
@@ -92,7 +96,9 @@
   .contador input { flex: 1; text-align: center; font: 700 34px var(--fonte-titulo); -moz-appearance: textfield; appearance: textfield; }
   .contador input::-webkit-inner-spin-button, .contador input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-  .confirmar { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; padding: 16px 22px 26px; background: linear-gradient(rgba(247, 246, 251, 0), var(--superficie) 32%); }
+  .confirmar { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; padding: 16px 22px calc(26px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(247, 246, 251, 0), var(--superficie) 32%); }
   .confirmar .botao { width: 100%; height: 56px; border-radius: 28px; font-size: 16px; }
+  .confirmar .botao { transition: background-color 0.25s, color 0.25s, transform 0.15s, filter 0.2s; }
+  .confirmar .botao.aguardando { background: #dcdbe4; color: #7d7c8c; }
 
   .confirmar .cancelar-carona { background: var(--acento); }

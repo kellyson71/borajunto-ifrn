@@ -2,6 +2,7 @@
 {% load static icones %}
 
 {% block titulo %}{{ pessoa.get_full_name|default:pessoa.username }} · BoraJunto{% endblock %}
+{% block cor_do_topo %}#4c47ed{% endblock %}
 
 {% block cabeca %}
 {% include 'fontes.html' %}

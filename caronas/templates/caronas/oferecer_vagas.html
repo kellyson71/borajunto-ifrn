@@ -92,11 +92,23 @@
   </div>
 
   <div class="confirmar">
-    <button type="submit" class="botao">{% icone 'enviar' %}Publicar carona</button>
+    <button type="submit" class="botao" id="publicar">{% icone 'enviar' %}Publicar carona</button>
   </div>
 </form>
 
 <script>
+  // O botão de publicar fica cinza até a pessoa ver a página inteira; antes disso, tocar nele leva até o fim.
+  const publicar = document.getElementById('publicar');
+  const noFim = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 24;
+  publicar.classList.toggle('aguardando', !noFim());
+  addEventListener('scroll', () => noFim() && publicar.classList.remove('aguardando'), { passive: true });
+  publicar.addEventListener('click', function (evento) {
+    if (publicar.classList.contains('aguardando')) {
+      evento.preventDefault();
+      scrollTo(0, document.documentElement.scrollHeight);
+    }
+  });
+
   const vagas = document.getElementById('id_vagas');
 
   document.querySelector('.menos').addEventListener('click', function () {

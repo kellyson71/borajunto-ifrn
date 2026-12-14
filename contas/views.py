@@ -16,6 +16,7 @@ from suapy.web import OAuthWeb
 from avaliacoes.models import Avaliacao
 from caronas.forms import BuscaForm
 from caronas.models import Carona, Reserva, caronas_concluidas
+from caronas.views import configuracao_do_mapa
 from notificacoes.lembretes import enviar_lembretes
 
 from .backends import SuapBackend
@@ -112,6 +113,7 @@ def inicio(request):
         'busca': busca,
         'filtrada': any(request.GET.values()),
         'caronas': caronas,
+        'maps': configuracao_do_mapa(),
         'notificacoes_nao_lidas': request.user.notificacoes.filter(lida=False).exists(),
     })
 
