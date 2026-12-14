@@ -1,1 +1,2 @@
-{% if novas %}<span role="img" aria-label="Novas mensagens"></span>{% endif %}
+{% for pk, novas in indicadores %}<span id="aviso-chat-{{ pk }}" class="indicador" hx-swap-oob="true">{% if novas %}<span role="img" aria-label="Novas mensagens"></span>{% endif %}</span>
+{% endfor %}

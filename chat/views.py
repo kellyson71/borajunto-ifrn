@@ -1,12 +1,25 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
-from django.shortcuts import get_object_or_404, render
+from django.db.models import Max, Q
+from django.http import HttpResponse, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from caronas.models import Carona, Reserva
 
 from .models import Mensagem
+
+ENCERRADAS = (Carona.Status.CANCELADA, Carona.Status.CONCLUIDA)
+
+
+def voltar_para_viagens(request, texto):
+    """Leva para Minhas viagens com um aviso, pelo htmx ou direto no navegador."""
+    messages.info(request, texto)
+    destino = reverse('caronas:viagens')
+    if request.headers.get('HX-Request'):
+        return HttpResponse(headers={'HX-Redirect': destino})
+    return redirect(destino)
 
 
 @login_required
@@ -17,11 +30,11 @@ def conversa(request, pk):
     passageiros = carona.reservas.filter(status=Reserva.Status.ACEITA)
     reserva = None if motorista else passageiros.filter(passageiro=request.user).first()
     if not motorista and not reserva:
-        return HttpResponseForbidden('Apenas participantes confirmados.')
-    if carona.status in (Carona.Status.CANCELADA, Carona.Status.CONCLUIDA):
-        if 'aviso' in request.GET:
-            return HttpResponse()
-        return HttpResponse('Chat encerrado.', headers={'HX-Redirect': reverse('caronas:viagens')})
+        return voltar_para_viagens(
+            request, 'O chat é só para o motorista e os passageiros confirmados desta carona.')
+    if carona.status in ENCERRADAS:
+        return voltar_para_viagens(
+            request, 'O chat desta carona foi encerrado porque ela foi concluída ou cancelada.')
 
     if request.method == 'POST':
         texto = request.POST.get('texto', '').strip()
@@ -32,10 +45,6 @@ def conversa(request, pk):
 
     mensagens = Mensagem.objects.filter(carona=carona).select_related('autor__perfil')
     chave = f'chat_{pk}'
-    if 'aviso' in request.GET:
-        novas = mensagens.exclude(autor=request.user).filter(pk__gt=request.session.get(chave, 0))
-        return render(request, 'chat/avisos.html', {'novas': novas.exists()})
-
     parcial = 'apos' in request.GET
     if parcial:
         try:
@@ -57,3 +66,25 @@ def conversa(request, pk):
         return render(request, 'chat/falas.html', contexto)
     contexto.update(motorista=motorista, reserva=reserva, total=passageiros.count() + 1)
     return render(request, 'chat/chat.html', contexto)
+
+
+@login_required
+@require_GET
+def avisos(request):
+    """Uma requisição só para os indicadores de mensagem nova de todas as caronas ativas."""
+    aceita = Reserva.Status.ACEITA
+    caronas = list(Carona.objects
+                   .filter(Q(motorista=request.user, reservas__status=aceita)
+                           | Q(reservas__passageiro=request.user, reservas__status=aceita))
+                   .exclude(status__in=ENCERRADAS)
+                   .values_list('pk', flat=True)
+                   .distinct())
+    ultimas = dict(Mensagem.objects
+                   .filter(carona__in=caronas)
+                   .exclude(autor=request.user)
+                   .values('carona')
+                   .annotate(ultima=Max('pk'))
+                   .values_list('carona', 'ultima'))
+    indicadores = [(pk, ultimas.get(pk, 0) > request.session.get(f'chat_{pk}', 0))
+                   for pk in caronas]
+    return render(request, 'chat/avisos.html', {'indicadores': indicadores})
