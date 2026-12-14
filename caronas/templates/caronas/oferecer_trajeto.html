@@ -1,61 +1,61 @@
 {% extends 'base.html' %}
 {% load static icones %}
-
 {% block titulo %}Oferecer carona · BoraJunto{% endblock %}
-
-{% block cabeca %}
-{% include 'fontes.html' %}
+{% block cabeca %}{% include 'fontes.html' %}
 <link rel="stylesheet" href="{% static 'caronas/css/oferecer/style.css' %}">
-{% endblock %}
-
+<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}">{% endblock %}
 {% block topo %}{% endblock %}
-
 {% block conteudo %}
-<form method="post" class="tela" novalidate>
+<form method="post" class="publicar">
   {% csrf_token %}
   {% include 'caronas/_coordenadas.html' %}
-  <div class="cabecalho">
-    <a class="voltar" href="{% url 'contas:inicio' %}" aria-label="Voltar para o início">
-      <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
-    </a>
-    <h1>Oferecer carona</h1>
-    <p>Passo 1 de 2 · trajeto e horário</p>
-    <div class="progresso" aria-hidden="true"><span class="feito"></span><span></span></div>
-  </div>
-
-  <div class="formulario">
+  <div class="linha topo"><a class="voltar" href="{% url 'caronas:viagens' %}?aba=ofereci" aria-label="Voltar">←</a><h1>Oferecer carona</h1></div>
+  <article>
+    <h2>Trajeto</h2>
     {% if ultima_carona %}
-      <a class="repetir" href="{% url 'caronas:oferecer' %}?repetir=1">
-        {% icone 'historico' 20 %}
-        <span>
-          <strong>Repetir última carona</strong>
-          <span>{{ ultima_carona.origem }} → {{ ultima_carona.destino }}</span>
-        </span>
+      <a class="repetir" href="?repetir=1">{% icone 'historico' 20 %}
+        <span><strong>Repetir última carona</strong><span>{{ ultima_carona.origem }} → {{ ultima_carona.destino }}</span></span>
       </a>
     {% endif %}
-    {% for erro in form.non_field_errors %}<p class="erro" role="alert">{{ erro }}</p>{% endfor %}
-    {% for campo in form.visible_fields %}
-      {% if campo.name == 'data' %}<div class="linha-dupla">{% endif %}
-      <div>
-        <div class="campo{% if campo.errors %} invalido{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {% include 'caronas/_campo_local.html' %}
-        </div>
-        {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
-      </div>
-      {% if campo.name == 'origem' %}
-        <button type="button" class="inverter" id="inverter" aria-label="Trocar origem e destino" title="Trocar origem e destino">⇅ Inverter ida e volta</button>
-      {% endif %}
-      {% if campo.name == 'horario' %}</div>{% endif %}
-    {% endfor %}
-  </div>
-
-  <div class="confirmar">
-    <button type="submit" class="botao">Continuar{% icone 'seta-direita' %}</button>
-  </div>
+    <div class="caminho">
+      {% for campo in form.visible_fields %}
+        {% if campo.name in locais %}
+          <div class="{% if maps.chave %}campo{% endif %}">
+            <label for="{{ campo.id_for_label }}">{% if campo.name == 'origem' %}De onde você sai?{% elif campo.name == 'destino' %}Para onde vai?{% else %}Ponto de encontro{% endif %}</label>
+            {% include 'caronas/_campo_local.html' %}
+          </div>
+          {{ campo.errors }}
+          {% if campo.name == 'origem' %}
+            <button type="button" class="inverter" id="inverter" aria-label="Inverter origem e destino">⇅ Inverter ida e volta</button>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  </article>
+  <article>
+    <h2>Saída e vagas</h2>
+    <div class="atalhos"><button type="button" data-dia="{{ hoje|date:'Y-m-d' }}">Hoje</button><button type="button" data-dia="{{ amanha|date:'Y-m-d' }}">Amanhã</button></div>
+    <div class="dupla"><label>Data{{ form.data }}{{ form.data.errors }}</label><label>Horário{{ form.horario }}{{ form.horario.errors }}</label></div>
+    {{ form.non_field_errors }}
+    <div class="linha"><label for="id_vagas">Vagas disponíveis</label><div class="contador"><button type="button" aria-label="Menos vagas" id="menos">−</button>{{ form.vagas }}<button type="button" id="mais" aria-label="Mais vagas">+</button></div></div>
+    {{ form.vagas.errors }}
+    <details {% if form.observacoes.value or form.observacoes.errors %}open{% endif %}><summary id="titulo-observacoes">Observações (opcional)</summary>{{ form.observacoes }}{{ form.observacoes.errors }}</details>
+  </article>
+  <div class="fim"><button class="botao">{% if maps.chave %}Revisar rota{% else %}Publicar carona{% endif %} {% icone 'seta-direita' %}</button></div>
 </form>
-
 <script src="{% static 'caronas/js/inverter.js' %}"></script>
-
 {% include 'caronas/_seletor_local.html' %}
+<script>
+const campos = document.querySelector('.publicar').elements;
+campos.origem.placeholder = 'Ex. Centro, Pau dos Ferros';
+campos.destino.placeholder = 'Ex. IFRN Campus Pau dos Ferros';
+campos.ponto_encontro.placeholder = 'Ex. Em frente à Praça da Matriz';
+campos.data.min = '{{ hoje|date:"Y-m-d" }}';
+const dias = document.querySelectorAll('[data-dia]');
+campos.data.onchange = () => dias.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.dia === campos.data.value));
+dias.forEach(btn => btn.onclick = () => { campos.data.value = btn.dataset.dia; campos.data.onchange(); });
+campos.data.onchange();
+campos.menos.onclick = () => campos.vagas.stepDown();
+campos.mais.onclick = () => campos.vagas.stepUp();
+</script>
 {% endblock %}

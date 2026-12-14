@@ -15,12 +15,11 @@
   {% csrf_token %}
   <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
   <div class="cabecalho">
-    <a class="voltar" href="{% url 'caronas:oferecer' %}" aria-label="Voltar ao passo 1">
+    <a class="voltar" href="{% url 'caronas:oferecer' %}" aria-label="Voltar ao trajeto">
       <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
     </a>
     <h1>Oferecer carona</h1>
-    <p>Passo 2 de 2 · vagas e observações</p>
-    <div class="progresso" aria-hidden="true"><span class="feito"></span><span class="feito"></span></div>
+    <p>Revise a rota antes de publicar</p>
   </div>
 
   <div class="formulario">

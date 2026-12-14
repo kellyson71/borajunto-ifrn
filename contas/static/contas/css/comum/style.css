@@ -43,3 +43,5 @@
     .botao, .barra a { transition: none; }
   }
 
+.link-viagens { position: relative; }
+.alerta-viagens {position:absolute;top:5px;left:calc(50% + 5px);width:12px;height:12px;background:#e62c49;border:2px solid white;border-radius:50%}
