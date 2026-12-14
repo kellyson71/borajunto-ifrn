@@ -186,10 +186,10 @@ STATICFILES_DIRS = [
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-# Autenticação: estudantes entram pelo SUAP; o ModelBackend fica para o Django Admin.
+# Autenticação: estudantes entram pelo SUAP; senha local só no Django Admin.
 AUTHENTICATION_BACKENDS = [
     "contas.backends.SuapBackend",
-    "django.contrib.auth.backends.ModelBackend",
+    "contas.backends.AdminBackend",
 ]
 LOGIN_URL = "contas:entrar"
 LOGIN_REDIRECT_URL = "contas:inicio"

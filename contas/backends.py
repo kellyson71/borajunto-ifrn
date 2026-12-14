@@ -3,8 +3,9 @@ import logging
 import suapy
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.backends import BaseBackend
+from django.contrib.auth.backends import BaseBackend, ModelBackend
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from .models import Perfil, conta_suspensa
@@ -83,3 +84,12 @@ class SuapBackend(BaseBackend):
             },
         )
         return user
+
+
+class AdminBackend(ModelBackend):
+    """Login por senha só no Django Admin; estudantes entram apenas pelo SUAP."""
+
+    def authenticate(self, request, username=None, password=None, **kwargs):
+        if request is None or not request.path.startswith(reverse('admin:index')):
+            return None
+        return super().authenticate(request, username=username, password=password, **kwargs)
