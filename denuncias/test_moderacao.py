@@ -64,7 +64,7 @@ class ModeracaoTests(TestCase):
     def test_improcedente_avisa_so_o_denunciante(self):
         self.decidir(self.denunciar(usuario=self.lucas), resultado=Denuncia.Status.IMPROCEDENTE)
         self.assertEqual(self.avisos(self.ana),
-                         ['Sua denúncia por "Conduta inadequada" foi analisada e considerada improcedente.'])
+                         ['Sua denúncia por "Comportamento inadequado" foi analisada e considerada improcedente.'])
         self.assertEqual(self.avisos(self.lucas), [])
         self.lucas.refresh_from_db()
         self.assertTrue(self.lucas.is_active)
