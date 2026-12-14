@@ -14,7 +14,22 @@
 
 {% block conteudo %}
 <h1 class="marca"><img src="{% static 'contas/img/logo.svg' %}" alt="BoraJunto" width="220" height="60"></h1>
+{% if view.usar_oauth %}
+<p class="intro">Caronas entre estudantes do IFRN.</p>
+<img class="carona" src="{% static 'contas/img/carona.svg' %}" alt="" width="400" height="245">
+<form method="post" class="entrada-suap">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="botao" aria-label="Entrar com o SUAP">
+    Entrar com o <span class="logo-suap" aria-hidden="true"></span> {% icone 'entrar' %}
+  </button>
+</form>
+{% else %}
+{% if request.session.falha_oauth %}
+<p class="intro" role="status">A autorização não foi concluída. Entre com sua matrícula e senha do IFRN.</p>
+{% else %}
 <p class="intro">Entre com a sua conta do <a class="suap" href="https://suap.ifrn.edu.br" target="_blank" rel="noopener">SUAP</a> do IFRN, usando a mesma matrícula e senha.</p>
+{% endif %}
 
 <form method="post" class="cartao{% if form.errors %} com-erro{% endif %}" novalidate>
   {% csrf_token %}
@@ -44,8 +59,6 @@
   <button type="submit" class="botao"><span class="giro" aria-hidden="true"></span>{% icone 'entrar' %}<span class="rotulo">Entrar</span></button>
 </form>
 
-<p class="rodape">Só estudantes com vínculo ativo entram na plataforma.</p>
-
 <script>
   const senha = document.getElementById('id_password');
   const verSenha = document.querySelector('.ver-senha');
@@ -67,4 +80,8 @@
     document.querySelector('.rotulo').textContent = 'Entrando…';
   });
 </script>
+{% endif %}
+
+<a class="privacidade" href="{% url 'contas:termos' %}?next={{ next|urlencode }}">Termos de uso e privacidade</a>
+<p class="rodape">Só estudantes com vínculo ativo entram na plataforma.</p>
 {% endblock %}

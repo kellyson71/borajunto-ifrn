@@ -196,6 +196,10 @@ LOGOUT_REDIRECT_URL = "contas:entrar"
 
 SUAP_URL = os.environ.get("SUAP_URL", "https://suap.ifrn.edu.br")
 
+SUAP_CLIENT_ID = os.getenv("SUAP_CLIENT_ID")
+SUAP_CLIENT_SECRET = os.getenv("SUAP_CLIENT_SECRET")
+SUAP_REDIRECT_URI = os.getenv("SUAP_REDIRECT_URI")
+
 GOOGLE_MAPS_BROWSER_KEY = os.environ.get("GOOGLE_MAPS_BROWSER_KEY", "")
 GOOGLE_MAPS_SERVER_KEY = os.environ.get("GOOGLE_MAPS_SERVER_KEY", "")
 GOOGLE_MAPS_CENTRO_LAT = -6.1094

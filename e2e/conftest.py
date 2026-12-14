@@ -50,7 +50,8 @@ def autenticar_falso(usuario, senha, url_base=None, timeout=None):
 
 
 @pytest.fixture(autouse=True)
-def suap_falso(monkeypatch):
+def suap_falso(monkeypatch, settings):
+    settings.SUAP_CLIENT_ID = settings.SUAP_CLIENT_SECRET = ""
     # O servidor de teste roda numa thread deste mesmo processo, então a troca vale para ele.
     monkeypatch.setattr('contas.backends.suapy.autenticar', autenticar_falso)
 

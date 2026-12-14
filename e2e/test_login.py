@@ -43,3 +43,23 @@ def test_quem_nao_entrou_e_mandado_para_o_login(abrir_navegador):
     page.goto('/caronas/viagens/')
 
     expect(page.get_by_role('heading', name='Entrar')).to_be_visible()
+
+
+def test_cancelar_oauth_libera_entrada_com_matricula(abrir_navegador, settings, base_url):
+    from urllib.parse import parse_qs, urlsplit
+
+    settings.SUAP_CLIENT_ID = settings.SUAP_CLIENT_SECRET = 'teste'
+    settings.SUAP_URL = 'https://suap.ifrn.edu.br'
+    settings.SUAP_REDIRECT_URI = base_url + '/entrar/suap/retorno/'
+    page = abrir_navegador()
+    page.route('https://suap.ifrn.edu.br/**', lambda rota: rota.fulfill(content_type='text/html', body='SUAP simulado'))
+    page.goto('/entrar/?next=/perfil/')
+    expect(page.locator('#id_password')).to_have_count(0)
+    with page.expect_request('https://suap.ifrn.edu.br/o/authorize/**') as autorizacao:
+        page.get_by_role('button', name='Entrar com o SUAP').click()
+    estado = parse_qs(urlsplit(autorizacao.value.url).query)['state'][0]
+    page.goto(f'/entrar/suap/retorno/?error=access_denied&state={estado}')
+    page.get_by_label('Matrícula').fill(MOTORISTA.matricula)
+    page.get_by_label('Senha', exact=True).fill(MOTORISTA.senha)
+    page.get_by_role('button', name='Entrar', exact=True).click()
+    expect(page).to_have_url(f'{base_url}/perfil/')
