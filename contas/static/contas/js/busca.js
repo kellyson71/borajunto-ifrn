@@ -39,7 +39,7 @@ async function sugerir(campo, lat, lng, lista) {
     },
   });
 
-  const lugares = suggestions.map((sugestao) => sugestao.placePrediction).filter(Boolean).slice(0, 5);
+  const lugares = lugaresDaRegiao(suggestions, configuracao.estados).slice(0, 5);
   lista.innerHTML = '';
   for (const lugar of lugares) {
     const botao = document.createElement('button');
