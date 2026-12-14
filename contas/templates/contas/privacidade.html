@@ -1,0 +1,35 @@
+{% extends 'contas/conta_base.html' %}
+{% load icones %}
+{% block pagina %}Privacidade e contato{% endblock %}
+{% block painel %}
+<h1>Privacidade e contato</h1>
+<section>
+  <h2>{% icone 'pessoa' %} Perfil público</h2>
+  <p>Outros estudantes podem ver seu nome, curso, campus, apresentação, foto enviada pelo app, avaliações e caronas oferecidas.</p>
+  {% if user.perfil %}<a class="acao" href="{% url 'contas:editar_perfil' %}">Editar foto e apresentação {% icone 'seta-direita' %}</a>{% endif %}
+</section>
+<section>
+  <h2>{% icone 'escudo' %} Dados privados</h2>
+  <p>A matrícula, o e-mail e a foto do SUAP ficam fora do perfil público. Evite colocar telefone ou endereço na apresentação.</p>
+  <a class="acao" href="{% url 'contas:dados_suap' %}">Conferir dados do SUAP {% icone 'seta-direita' %}</a>
+</section>
+<section>
+  <h2>{% icone 'carro' %} Contato na carona</h2>
+  {% if chat_disponivel %}
+    <p>Só o motorista e os passageiros confirmados participam do chat. A conversa fecha quando a carona termina ou é cancelada.</p>
+  {% else %}
+    <p>Confira o horário e o ponto de encontro nas suas caronas confirmadas.</p>
+  {% endif %}
+  {% for carona in confirmadas %}
+    {% url 'chat' carona.pk as conversa %}
+    <a class="viagem" href="{% if conversa %}{{ conversa }}{% else %}{% url 'caronas:detalhe' carona.pk %}{% endif %}">
+      <strong>{{ carona.origem }} → {{ carona.destino }}</strong>
+      {{ carona.data_hora|date:'d/m · H:i' }} · {% if conversa %}Abrir chat{% else %}Ver carona{% endif %}
+    </a>
+  {% empty %}
+    <p>Você ainda não tem caronas confirmadas em aberto.</p>
+    <a class="acao" href="{% url 'caronas:viagens' %}">Minhas viagens {% icone 'seta-direita' %}</a>
+  {% endfor %}
+</section>
+<a class="acao" href="{% url 'denuncias:escolher' %}">{% icone 'bandeira' %} Denunciar um problema</a>
+{% endblock %}

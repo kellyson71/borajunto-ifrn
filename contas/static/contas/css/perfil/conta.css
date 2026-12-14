@@ -1,0 +1,31 @@
+.conta { gap: 16px; overflow-wrap: anywhere; }
+.conta .retorno, .conta .acao, .conta h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.conta a { color: var(--primaria-escura); font-size: 14px; font-weight: 600; text-decoration: none; }
+.conta a:hover { text-decoration: underline; }
+.conta .retorno { min-height: 40px; width: fit-content; color: var(--tinta); }
+.conta h1 { margin: 0 0 4px; font: 700 26px/1.2 var(--fonte-titulo); letter-spacing: -.5px; }
+.conta h2 { margin: 0; font: 700 17px/1.3 var(--fonte-titulo); }
+.conta h2 .ic { color: var(--primaria); }
+.conta section, .conta .ficha { margin: 0; padding: 20px; border-radius: 22px; background: white; }
+.conta p { margin: 8px 0 0; color: #514f65; font-size: 14px; line-height: 1.55; }
+.conta .identificacao {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--primaria);
+  color: white;
+  font-size: 14px;
+}
+.identificacao img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+.identificacao h2 { margin-bottom: 4px; font-size: 20px; }
+.ficha div + div, .conta .viagem { border-top: 1px solid var(--linha); margin-top: 14px; padding-top: 14px; }
+.ficha dt { color: #625e75; font-size: 13px; }
+.ficha dd { margin: 3px 0 0; font-weight: 600; }
+.conta .acao { min-height: 40px; }
+.conta section .acao { margin: 10px 0 -8px; }
+.conta .viagem { display: block; line-height: 1.6; }
+.conta .viagem strong { display: block; color: var(--tinta); }
