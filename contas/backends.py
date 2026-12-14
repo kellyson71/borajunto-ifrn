@@ -15,13 +15,6 @@ ERRO_SUAP = 'Não foi possível falar com o SUAP agora. Tente novamente em algun
 
 
 class SuapBackend(BaseBackend):
-    """Autentica pela matrícula e senha do SUAP (RF01).
-
-    A senha só é repassada ao SUAP pelo suapy; o BoraJunto não a guarda.
-    Quando o login falha por um motivo que a pessoa precisa saber, a
-    mensagem fica em ``request.erro_suap`` para o formulário exibir.
-    """
-
     def authenticate(self, request, username=None, password=None, **kwargs):
         if not username or not password:
             return None
@@ -58,7 +51,6 @@ class SuapBackend(BaseBackend):
     @staticmethod
     @transaction.atomic
     def _sincronizar(perfil_suap):
-        """Cria ou atualiza usuário e perfil com os dados do SUAP (RF02)."""
         User = get_user_model()
         user, criado = User.objects.get_or_create(username=perfil_suap.matricula)
         if not criado and (not user.is_active or user.is_staff or user.is_superuser):

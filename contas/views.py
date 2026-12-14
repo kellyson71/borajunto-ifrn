@@ -101,7 +101,7 @@ def inicio(request):
     enviar_lembretes(usuario=request.user)
     busca = BuscaForm(request.GET or None)
     caronas = (Carona.objects.disponiveis()
-               .exclude(motorista=request.user)  # RN09
+               .exclude(motorista=request.user)
                .com_reputacao_do_motorista()
                .select_related('motorista__perfil')
                .defer('motorista__perfil__foto'))

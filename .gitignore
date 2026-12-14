@@ -23,4 +23,8 @@ db.sqlite3-journal
 .idea/
 .vscode/
 .DS_Store
+
+# Testes E2E
+/e2e/resultados/
+.pytest_cache/
 .vercel
