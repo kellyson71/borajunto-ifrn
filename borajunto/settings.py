@@ -65,6 +65,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "caronas.views.avisos_viagens",
             ],
         },
     },
@@ -198,4 +199,15 @@ SUAP_URL = os.environ.get("SUAP_URL", "https://suap.ifrn.edu.br")
 SUAP_CLIENT_ID = os.getenv("SUAP_CLIENT_ID")
 SUAP_CLIENT_SECRET = os.getenv("SUAP_CLIENT_SECRET")
 SUAP_REDIRECT_URI = os.getenv("SUAP_REDIRECT_URI")
+
+GOOGLE_MAPS_BROWSER_KEY = os.environ.get("GOOGLE_MAPS_BROWSER_KEY", "")
+GOOGLE_MAPS_SERVER_KEY = os.environ.get("GOOGLE_MAPS_SERVER_KEY", "")
+GOOGLE_MAPS_CENTRO_LAT = -6.1094
+GOOGLE_MAPS_CENTRO_LNG = -38.2048
+GOOGLE_MAPS_RAIO_METROS = 50000
+
+LOCAL_SUGERIDO_NOME = "IFRN Campus Pau dos Ferros"
+LOCAL_SUGERIDO_DETALHE = "BR-405, Pau dos Ferros - RN"
+LOCAL_SUGERIDO_LAT = -6.146258
+LOCAL_SUGERIDO_LNG = -38.204578
 CRON_SECRET = os.getenv("CRON_SECRET")

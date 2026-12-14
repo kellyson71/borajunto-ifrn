@@ -34,6 +34,12 @@ Fonte em [`docs/diagrama-er.drawio`](docs/diagrama-er.drawio).
 
 Fonte em [`docs/modelo-logico.drawio`](docs/modelo-logico.drawio).
 
+## Diagrama de classes
+
+![Diagrama de classes](docs/diagrama-de-classes.png)
+
+Fonte em [`docs/diagrama-de-classes.drawio`](docs/diagrama-de-classes.drawio).
+
 ## Como rodar
 
 Requer Python 3.14 e [uv](https://docs.astral.sh/uv/).
@@ -43,6 +49,14 @@ uv sync
 uv run python manage.py migrate
 uv run python manage.py runserver
 ```
+
+Para ter rota, distância e duração na publicação, copie o `.env.example` para `.env`, preencha as duas chaves do Google Maps e execute:
+
+```bash
+uv run --env-file .env python manage.py runserver
+```
+
+No deploy, defina duas chaves nas variáveis de ambiente. Use `GOOGLE_MAPS_BROWSER_KEY` para Maps JavaScript e Places, com restrição aos domínios autorizados. Use `GOOGLE_MAPS_SERVER_KEY` para a Routes API, com restrição ao IP de saída do servidor quando disponível. O cálculo de rotas fica habilitado quando ambas as chaves estão configuradas.
 
 Para gerar os lembretes localmente, execute `uv run python manage.py enviar_lembretes`.
 

@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import Avg, Count, F, OuterRef, Q, Subquery
 from django.utils import timezone
 
+from .rotas import formatar_distancia, formatar_duracao
+
 
 class CaronaQuerySet(models.QuerySet):
     def disponiveis(self):
@@ -57,6 +59,18 @@ class Carona(models.Model):
     )
     criada_em = models.DateTimeField(auto_now_add=True)
 
+    origem_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    origem_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    destino_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    destino_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    ponto_encontro_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    ponto_encontro_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    distancia_metros = models.PositiveIntegerField(null=True, blank=True)
+    duracao_segundos = models.PositiveIntegerField(null=True, blank=True)
+    rota_polyline = models.TextField(blank=True)
+    pontos_no_caminho = models.JSONField(default=list, blank=True)
+    observacao_caminho = models.CharField(max_length=200, blank=True)
+
     objects = CaronaQuerySet.as_manager()
 
     class Meta:
@@ -66,12 +80,34 @@ class Carona(models.Model):
         return f'{self.origem} → {self.destino} ({self.data_hora:%d/%m/%Y %H:%M})'
 
     @property
+    def distancia_texto(self):
+        return formatar_distancia(self.distancia_metros)
+
+    @property
+    def duracao_texto(self):
+        return formatar_duracao(self.duracao_segundos)
+
+    @property
     def aberta(self):
         return self.status in (self.Status.PUBLICADA, self.Status.LOTADA)
 
     @property
     def pode_iniciar(self):
         return self.aberta and timezone.now() >= self.data_hora - self.ANTECEDENCIA_INICIO
+
+    def cancelar(self, motivo, aviso):
+        from notificacoes.models import Notificacao
+
+        ativas = self.reservas.filter(status__in=Reserva.ATIVAS)
+        Notificacao.objects.bulk_create(
+            Notificacao(destinatario_id=passageiro, carona=self,
+                        tipo=Notificacao.Tipo.CANCELAMENTO, mensagem=aviso[:255])
+            for passageiro in ativas.values_list('passageiro', flat=True)
+        )
+        ativas.update(status=Reserva.Status.CANCELADA)
+        self.status = self.Status.CANCELADA
+        self.motivo_cancelamento = motivo
+        self.save()
 
     def atualizar_lotacao(self):
         if not self.aberta:
