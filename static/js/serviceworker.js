@@ -1,4 +1,4 @@
-var CACHE = "borajunto-v1";
+var CACHE = "borajunto-v3";
 var OFFLINE_URL = "/offline/";
 var PRECACHE = [
     OFFLINE_URL,
@@ -60,13 +60,17 @@ self.addEventListener("fetch", function (event) {
         event.respondWith(
             caches.open(CACHE).then(function (cache) {
                 return cache.match(request).then(function (guardada) {
-                    var daRede = fetch(request).then(function (resposta) {
+                    var daRede = fetch(request, { cache: "no-cache" }).then(function (resposta) {
                         if (resposta.ok && !resposta.redirected) {
                             cache.put(request, resposta.clone());
                         }
                         return resposta;
                     });
-                    return guardada || daRede;
+                    // Rede primeiro (confirmando com o servidor, sem confiar no cache do navegador), para nunca
+                    // servir CSS/JS velho; a cópia guardada é só para offline.
+                    return daRede.catch(function () {
+                        return guardada;
+                    });
                 });
             }),
         );

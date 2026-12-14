@@ -130,10 +130,13 @@ class OferecerTrajetoForm(TrajetoForm):
         return (lat, lng)
 
 
+PLACEHOLDER_OBSERVACOES = 'Ex.: carro prata, aceito dividir a gasolina (opcional)'
+
+
 class VagasForm(forms.Form):
     vagas = forms.IntegerField(label='Vagas disponíveis', min_value=1, max_value=6, initial=3)
     observacoes = forms.CharField(label='Observações', max_length=500, required=False,
-                                  widget=forms.Textarea(attrs={'rows': 3}))
+                                  widget=forms.Textarea(attrs={'rows': 3, 'placeholder': PLACEHOLDER_OBSERVACOES}))
     observacao_caminho = forms.CharField(
         label='Algo sobre o caminho?',
         max_length=200,
@@ -146,7 +149,7 @@ class EditarCaronaForm(OferecerTrajetoForm):
 
     vagas = forms.IntegerField(label='Vagas', min_value=1, max_value=6)
     observacoes = forms.CharField(label='Observações', max_length=500, required=False,
-                                  widget=forms.Textarea(attrs={'rows': 3}))
+                                  widget=forms.Textarea(attrs={'rows': 3, 'placeholder': PLACEHOLDER_OBSERVACOES}))
 
     def __init__(self, *args, confirmadas=0, **kwargs):
         super().__init__(*args, **kwargs)

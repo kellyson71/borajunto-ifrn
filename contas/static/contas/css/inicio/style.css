@@ -1,6 +1,8 @@
 
   .destaque { background: var(--primaria); color: #fff; padding: 24px 22px 30px; border-radius: 0 0 30px 30px; display: flex; flex-direction: column; gap: 18px; }
-  .destaque :focus-visible { outline-color: var(--alerta); }
+  .destaque :focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: 3px; }
+  .busca :focus-visible { outline-color: var(--borda); }
+  .busca input:focus-visible { outline-offset: 8px; border-radius: 10px; }
   .saudacao { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .saudacao p { margin: 0; font-size: 13px; opacity: 0.7; }
   .saudacao h1 { margin: 2px 0 0; font: 600 20px var(--fonte-titulo); }
@@ -23,6 +25,7 @@
   .detalhes span { font-size: 11px; opacity: 0.5; }
   .detalhes input { border: 0; padding: 0; background: none; font: 500 14px var(--fonte-texto); color: var(--tinta); width: 100%; }
   .erro { margin: 0 0 8px; color: var(--acento); font-size: 13px; }
+  .detalhes input.vazio::-webkit-datetime-edit { opacity: 0.35; }
 
   .sugestoes { position: absolute; z-index: 5; left: -10px; right: -10px; top: calc(100% + 4px); display: flex; flex-direction: column; margin: 0; padding: 6px; list-style: none; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(19, 18, 40, 0.16); }
   .sugestoes[hidden] { display: none; }

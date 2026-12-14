@@ -28,7 +28,7 @@
   .campo.invalido { box-shadow: 0 0 0 2px var(--acento); }
   .erro { margin: 0; padding: 0 6px; color: var(--acento); font-size: 13px; }
 
-  .confirmar { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; padding: 16px 22px 26px; background: linear-gradient(rgba(247, 246, 251, 0), var(--superficie) 32%); }
+  .confirmar { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; padding: 16px 22px calc(26px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(247, 246, 251, 0), var(--superficie) 32%); }
   .identificada { margin: 0 0 16px; padding: 6px 12px; border-radius: 14px; background: #fee2e2; color: #b91c1c; font: 400 10px var(--fonte-titulo); letter-spacing: 0.2px; }
   .confirmar .botao { width: 100%; height: 56px; border-radius: 28px; font-size: 16px; }
   .confirmar .denunciar { background: var(--acento); }

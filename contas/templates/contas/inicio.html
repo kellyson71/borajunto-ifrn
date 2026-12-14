@@ -2,6 +2,7 @@
 {% load static icones %}
 
 {% block titulo %}Início · BoraJunto{% endblock %}
+{% block cor_do_topo %}#4c47ed{% endblock %}
 
 {% block cabeca %}
 {% include 'fontes.html' %}
@@ -105,6 +106,14 @@
 
 {% include 'barra.html' with ativa='inicio' %}
 
+<script>
+  // O Safari escreve a data de hoje nos campos vazios; a classe deixa o texto apagado até preencher.
+  for (const campo of document.querySelectorAll('.detalhes input')) {
+    const marcar = () => campo.classList.toggle('vazio', !campo.value);
+    campo.addEventListener('input', marcar);
+    marcar();
+  }
+</script>
 {% if maps.chave %}
   {{ maps|json_script:'maps-config' }}
   <script src="{% static 'contas/js/busca.js' %}"></script>
