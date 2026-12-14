@@ -548,11 +548,18 @@ def editar(request, pk):
                     novo[nome + '_lat'] = novo[nome + '_lng'] = None
                 novo.update(distancia_metros=None, duracao_segundos=None, rota_polyline='',
                             pontos_no_caminho=[])
-        conflito = carona_em_conflito(request.user, novo['data_hora'],
-                                      novo.get('duracao_segundos', carona.duracao_segundos), ignorar=carona)
+        duracao = novo.get('duracao_segundos', carona.duracao_segundos)
+        conflito = carona_em_conflito(request.user, novo['data_hora'], duracao, ignorar=carona)
         if conflito:
             form.add_error(None, mensagem_de_conflito(conflito))
             return renderizar_edicao(request, form, carona)
+        if mudou_horario or duracao != carona.duracao_segundos:
+            passageiro = passageiro_em_conflito(carona, novo['data_hora'], duracao)
+            if passageiro:
+                nome = passageiro.get_full_name() or passageiro.username
+                form.add_error(None, f'{nome} já reservou vaga nessa carona e tem outra viagem nesse horário. '
+                                     'Escolha outro horário.')
+                return renderizar_edicao(request, form, carona)
         for campo, valor in novo.items():
             setattr(carona, campo, valor)
         carona.vagas = dados['vagas']
@@ -569,6 +576,12 @@ def editar(request, pk):
         messages.success(request, mensagem)
         return voltar_para_carona(carona)
     return renderizar_edicao(request, form, carona)
+
+
+def passageiro_em_conflito(carona, saida, duracao_segundos):
+    reservas = carona.reservas.filter(status__in=Reserva.ATIVAS).select_related('passageiro')
+    return next((reserva.passageiro for reserva in reservas
+                 if carona_em_conflito(reserva.passageiro, saida, duracao_segundos, ignorar=carona)), None)
 
 
 def renderizar_edicao(request, form, carona):

@@ -627,6 +627,36 @@ class HorariosSobrepostosTests(PublicarCaronaTestCase):
 
         self.assertNotContains(resposta, 'nesse horário', status_code=302)
 
+    def test_bloqueia_editar_horario_que_conflita_com_passageiro(self):
+        carona = criar_carona(self.motorista, self.saida)
+        carona.reservas.create(passageiro=self.outro, status='aceita')
+        terceiro = get_user_model().objects.create_user('20231014040003')
+        criar_carona(terceiro, self.saida + timedelta(hours=3)).reservas.create(passageiro=self.outro)
+        local = timezone.localtime(self.saida + timedelta(hours=3))
+
+        resposta = self.client.post(reverse('caronas:editar', args=[carona.pk]), {
+            **TRAJETO, 'data': local.strftime('%Y-%m-%d'), 'horario': local.strftime('%H:%M'),
+            'vagas': 3, 'observacoes': '',
+        })
+
+        self.assertContains(resposta, 'tem outra viagem nesse horário')
+        carona.refresh_from_db()
+        self.assertEqual(carona.data_hora, self.saida)
+
+    def test_edita_horario_sem_conflito_para_o_passageiro(self):
+        carona = criar_carona(self.motorista, self.saida)
+        carona.reservas.create(passageiro=self.outro, status='aceita')
+        local = timezone.localtime(self.saida + timedelta(hours=3))
+
+        resposta = self.client.post(reverse('caronas:editar', args=[carona.pk]), {
+            **TRAJETO, 'data': local.strftime('%Y-%m-%d'), 'horario': local.strftime('%H:%M'),
+            'vagas': 3, 'observacoes': '',
+        })
+
+        self.assertEqual(resposta.status_code, 302)
+        carona.refresh_from_db()
+        self.assertEqual(carona.data_hora, self.saida + timedelta(hours=3))
+
     def test_passageiro_nao_reserva_durante_a_propria_carona(self):
         criar_carona(self.motorista, self.saida, duracao_segundos=3600)
         alheia = criar_carona(self.outro, self.saida + timedelta(minutes=45))
