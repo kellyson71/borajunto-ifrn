@@ -23,7 +23,7 @@
     {{ form.non_field_errors }}
     <div class="linha"><label for="id_vagas">Vagas disponíveis</label><div class="contador"><button type="button" aria-label="Menos vagas" id="menos">−</button>{{ form.vagas }}<button type="button" id="mais" aria-label="Mais vagas">+</button></div></div>
     {{ form.vagas.errors }}
-    <details {% if form.observacoes.value or form.observacoes.errors %}open{% endif %}><summary>Observações (opcional)</summary>{{ form.observacoes }}{{ form.observacoes.errors }}</details>
+    <details {% if form.observacoes.value or form.observacoes.errors %}open{% endif %}><summary id="titulo-observacoes">Observações (opcional)</summary>{{ form.observacoes }}{{ form.observacoes.errors }}</details>
   </article>
   <div class="fim"><button class="botao">Publicar carona {% icone 'seta-direita' %}</button></div>
 </form>
