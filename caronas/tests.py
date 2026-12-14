@@ -39,7 +39,7 @@ class PublicarCaronaTestCase(TestCase):
         self.client.force_login(self.motorista)
 
     def enviar_passo_1(self, dados):
-        return self.client.post(reverse('caronas:oferecer'), dados)
+        return self.client.post(reverse('caronas:oferecer'), {'vagas': 3, **dados})
 
     def enviar_passo_2(self):
         return self.client.post(reverse('caronas:oferecer_vagas'), {'vagas': 3, 'observacoes': ''})
@@ -148,6 +148,17 @@ class PublicarComRotaTests(PublicarCaronaTestCase):
         self.assertContains(resposta, 'Sem caminho.')
         self.assertNotIn('nova_carona', self.client.session)
 
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_revisao_preserva_vagas_e_observacoes(self, calcular):
+        dados = TRAJETO | COORDENADAS | {'vagas': 5, 'observacoes': 'Sem bagagem'}
+        resposta = self.enviar_passo_1(dados)
+        self.assertRedirects(resposta, reverse('caronas:oferecer_vagas'))
+        self.assertFalse(Carona.objects.exists())
+        for tela in ('oferecer_vagas', 'oferecer'):
+            pagina = self.client.get(reverse('caronas:' + tela))
+            self.assertContains(pagina, 'value="5"')
+            self.assertContains(pagina, 'Sem bagagem')
+
     def test_carrega_o_google_maps_com_a_chave(self):
         resposta = self.client.get(reverse('caronas:oferecer'))
 
@@ -193,7 +204,8 @@ class EditarRotaTests(PublicarCaronaTestCase):
         dados = self.dados | {'ponto_encontro': 'Rodoviária', 'ponto_encontro_lat': '-6.123456'}
         resposta = self.client.post(self.url, dados)
 
-        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{self.carona.pk}'))
         self.carona.refresh_from_db()
         self.assertEqual(self.carona.ponto_encontro, 'Rodoviária')
         self.assertEqual(self.carona.ponto_encontro_lat, Decimal('-6.123456'))
@@ -222,7 +234,8 @@ class EditarRotaTests(PublicarCaronaTestCase):
     @mock.patch('caronas.rotas.calcular')
     def test_alterar_apenas_vagas_preserva_rota(self, calcular):
         resposta = self.client.post(self.url, self.dados | {'vagas': 4})
-        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{self.carona.pk}'))
         calcular.assert_not_called()
         self.carona.refresh_from_db()
         self.assertEqual(self.carona.vagas, 4)
@@ -231,7 +244,8 @@ class EditarRotaTests(PublicarCaronaTestCase):
     @override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
     def test_edicao_sem_maps_limpa_rota_antiga(self):
         resposta = self.client.post(self.url, TRAJETO | {'origem': 'Nova origem', 'vagas': 3})
-        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{self.carona.pk}'))
         self.carona.refresh_from_db()
         self.assertEqual(self.carona.origem, 'Nova origem')
         self.assertIsNone(self.carona.origem_lat)
@@ -381,18 +395,18 @@ class OrigemEDestinoDiferentesTests(PublicarCaronaTestCase):
 class PublicarSemChaveTests(PublicarCaronaTestCase):
     @mock.patch('caronas.rotas.calcular')
     def test_sem_chave_publica_sem_rota(self, calcular):
-        self.enviar_passo_1(TRAJETO)
-        self.enviar_passo_2()
+        resposta = self.enviar_passo_1(TRAJETO)
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{Carona.objects.get().pk}'))
 
         carona = Carona.objects.get()
         self.assertIsNone(carona.origem_lat)
         self.assertIsNone(carona.distancia_metros)
         calcular.assert_not_called()
 
-    def test_sem_chave_passo_2_nao_mostra_mapa(self):
-        self.enviar_passo_1(TRAJETO)
-
-        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+    def test_sem_chave_publica_em_uma_tela(self):
+        resposta = self.client.get(reverse('caronas:oferecer'))
+        self.assertContains(resposta, 'Publicar carona')
 
         self.assertNotContains(resposta, 'id="mapa-rota"')
 

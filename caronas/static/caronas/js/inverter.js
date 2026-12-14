@@ -17,8 +17,12 @@ botaoInverter.addEventListener('click', function () {
     trocarValores('id_origem_lng', 'id_destino_lng');
   }
 
+  document.getElementById('id_ponto_encontro').value = '';
+  document.getElementById('id_ponto_encontro_lat').value = '';
+  document.getElementById('id_ponto_encontro_lng').value = '';
   if (typeof atualizarBotaoDoMapa === 'function') {
     atualizarBotaoDoMapa('origem');
     atualizarBotaoDoMapa('destino');
+    atualizarBotaoDoMapa('ponto_encontro');
   }
 });

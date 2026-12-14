@@ -119,13 +119,17 @@ class OferecerTrajetoForm(TrajetoForm):
 class VagasForm(forms.Form):
     vagas = forms.IntegerField(label='Vagas disponíveis', min_value=1, max_value=6, initial=3)
     observacoes = forms.CharField(label='Observações', max_length=500, required=False,
-                                  widget=forms.Textarea(attrs={'rows': 3}))
+                                  widget=forms.Textarea(attrs={'rows': 3, 'aria-label': 'Observações'}))
     observacao_caminho = forms.CharField(
         label='Algo sobre o caminho?',
         max_length=200,
         required=False,
         widget=forms.TextInput(attrs={'placeholder': 'Ex.: volto pela RN-177 (opcional)'}),
     )
+
+
+class PublicarCaronaForm(OferecerTrajetoForm, VagasForm):
+    observacao_caminho = None
 
 
 class EditarCaronaForm(OferecerTrajetoForm):

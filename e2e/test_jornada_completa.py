@@ -16,12 +16,11 @@ def test_publicar_buscar_solicitar_e_aceitar_carona(entrar_como):
 
     # 1. Motorista publica a carona
     motorista.get_by_role('link', name='Oferecer carona').click()
-    motorista.get_by_label('Origem', exact=True).fill('Zona Norte')
-    motorista.get_by_label('Destino', exact=True).fill('IFRN Central')
+    motorista.get_by_label('De onde você sai?').fill('Zona Norte')
+    motorista.get_by_label('Para onde vai?').fill('IFRN Central')
     motorista.get_by_label('Ponto de encontro').fill('Posto da Bernardo Vieira')
     motorista.get_by_label('Data').fill(amanha.strftime('%Y-%m-%d'))
     motorista.get_by_label('Horário').fill('07:10')
-    motorista.get_by_role('button', name='Continuar').click()
     motorista.get_by_role('button', name='Publicar carona').click()
     expect(mensagem(motorista)).to_contain_text('Carona publicada.')
 
@@ -43,15 +42,15 @@ def test_publicar_buscar_solicitar_e_aceitar_carona(entrar_como):
 
     # 4. Motorista vê o pedido e aceita
     motorista.goto('/caronas/viagens/')
-    bloco = motorista.get_by_role('region', name='Carona Zona Norte para IFRN Central')
-    pedido = bloco.locator('li.solicitacao').filter(has_text=PASSAGEIRO.nome)
+    bloco = motorista.get_by_role('article', name='Carona Zona Norte para IFRN Central')
+    pedido = bloco.get_by_role('form', name=f'Pedido de {PASSAGEIRO.nome}')
     expect(pedido).to_be_visible()
     pedido.get_by_role('button', name='Aceitar').click()
     expect(mensagem(motorista)).to_contain_text('Vaga confirmada.')
-    expect(bloco).to_contain_text('2 de 3 vagas livres')
+    expect(bloco).to_contain_text('1 de 3 vagas ocupadas')
 
     # 5. Passageiro vê a vaga confirmada
     passageiro.goto('/caronas/viagens/?aba=solicitei')
-    expect(passageiro.locator('li.solicitada').filter(has_text='Zona Norte → IFRN Central')).to_contain_text('Confirmada')
+    expect(passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')).to_contain_text('Confirmada')
     passageiro.goto('/notificacoes/')
     expect(passageiro.get_by_text('Sua vaga em Zona Norte → IFRN Central foi confirmada.')).to_be_visible()
