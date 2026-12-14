@@ -1,6 +1,8 @@
 # BoraJunto
 
-Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integrador. Estudantes publicam e buscam caronas para a instituição, solicitam vagas, acompanham reservas e veem a rota no Google Maps.
+Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integrador. Estudantes publicam e buscam caronas para a instituição, solicitam vagas e acompanham as reservas.
+
+[Acessar o BoraJunto](https://borajunto.vercel.app)
 
 **Equipe:** Almerinda, Kellyson, Klebeson e Matheus
 **Orientador:** Prof. Thiago Henrique
@@ -8,7 +10,7 @@ Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integr
 ## Escopo do MVP
 
 - Login institucional via SUAP
-- Publicação, edição e cancelamento de caronas, com rota, distância e duração pelo Google Maps
+- Publicação, edição e cancelamento de caronas
 - Busca por origem, destino e data, e reservas que o motorista aceita ou recusa
 - Notificações internas, lembrete 60 minutos antes da carona e histórico
 - Avaliação por estrelas a cada carona concluída, com reputação calculada pela média das avaliações
