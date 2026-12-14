@@ -42,11 +42,7 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-Os lembretes de 60 minutos antes da carona são gerados por um comando, que deve rodar a cada poucos minutos (por exemplo, no cron):
-
-```bash
-*/5 * * * * cd /caminho/do/borajunto && uv run python manage.py enviar_lembretes
-```
+Para gerar os lembretes localmente, execute `uv run python manage.py enviar_lembretes`.
 
 O login usa a matrícula e a senha do SUAP pela biblioteca [suapy](https://pypi.org/project/suapy/). Para apontar para outra instituição, defina `SUAP_URL`.
 
@@ -54,3 +50,33 @@ O login usa a matrícula e a senha do SUAP pela biblioteca [suapy](https://pypi.
 
 - [Documento técnico (PDF)](docs/documento-tecnico.pdf) · [DOCX](docs/documento-tecnico.docx) · [versão online](https://docs.google.com/document/d/1b8KSydmvHhX-QG3A-H45OCtBf2pQ6ZSLaj62nRPDUr4/edit?usp=sharing)
 - [Protótipo no Figma](https://www.figma.com/design/U9l4leZCQWGA9rQyVIqIN6/Caronas-Estudantis?node-id=0-1)
+
+## Produção na Vercel
+
+O projeto usa `borajunto.settings_vercel` e a integração Neon. Defina
+`DJANGO_SECRET_KEY` aleatória (mínimo de 50 caracteres), `DJANGO_DEBUG=0`,
+`DJANGO_ALLOWED_HOSTS=borajunto.vercel.app` e `CRON_SECRET`. A Neon fornece
+`DATABASE_URL`. Use o endereço direto `DATABASE_URL_UNPOOLED` para migrar.
+Não inclua arquivos de ambiente no pacote.
+
+Com as variáveis carregadas, confira o plano antes de aplicar as migrações.
+
+```sh
+export DJANGO_SETTINGS_MODULE=borajunto.settings_vercel
+uv run python manage.py check --deploy
+DATABASE_URL="$DATABASE_URL_UNPOOLED" uv run python manage.py migrate --plan
+DATABASE_URL="$DATABASE_URL_UNPOOLED" uv run python manage.py migrate --noinput
+uv run python manage.py collectstatic --noinput --clear
+vercel deploy --prod --skip-domain
+```
+
+Valide a entrada e os arquivos estáticos antes de promover o deploy. A rotação
+da chave encerra sessões antigas. O HSTS vale para o host da aplicação, sem
+incluir subdomínios ou solicitar inclusão permanente na lista dos navegadores.
+
+A Vercel chama `/interno/lembretes/` uma vez por dia, às 08h UTC (05h de
+Fortaleza), com `CRON_SECRET`. O plano Hobby pode executar em qualquer minuto
+dessa hora. O comando gera avisos para as saídas dos próximos 60 minutos.
+Ao abrir o início ou as notificações, o app também verifica as viagens do
+usuário nessa janela. Sem acesso ao app, o cron diário não garante um aviso
+para todas as saídas. Cada pessoa recebe no máximo um lembrete por carona.

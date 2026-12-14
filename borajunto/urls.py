@@ -19,9 +19,11 @@ from django.contrib import admin
 from django.urls import include, path
 
 from chat import views as chat
+from notificacoes.cron import lembretes
 
 urlpatterns = [
     path("chat/<int:pk>/", chat.conversa, name="chat"),
+    path("interno/lembretes/", lembretes, name="cron_lembretes"),
     path("admin/", admin.site.urls),
     path("", include("contas.urls")),
     path("caronas/", include("caronas.urls")),

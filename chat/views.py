@@ -25,7 +25,7 @@ def conversa(request, pk):
 
     if request.method == 'POST':
         texto = request.POST.get('texto', '').strip()
-        if not texto or len(texto) > 500 or request.FILES:
+        if not texto or len(texto) > 500 or '\x00' in texto or request.FILES:
             return HttpResponseBadRequest('Envie apenas texto de até 500 caracteres.')
         Mensagem.objects.create(carona=carona, autor=request.user, texto=texto)
         return HttpResponse(status=204, headers={'HX-Trigger': 'enviada'})
