@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 from decimal import Decimal
 
@@ -6,6 +7,8 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import rotas
+
+METROS_POR_GRAU = 111_320
 
 
 class BuscaForm(forms.Form):
@@ -36,9 +39,16 @@ class BuscaForm(forms.Form):
         ponto = (self.cleaned_data[nome + '_lat'], self.cleaned_data[nome + '_lng'])
         if None in ponto:
             return caronas.filter(texto)
-        perto = [carona['pk'] for carona in caronas.values('pk', nome + '_lat', nome + '_lng')
-                 if carona[nome + '_lat'] is not None
-                 and rotas.distancia_em_metros(ponto, (carona[nome + '_lat'], carona[nome + '_lng'])) <= self.RAIO_METROS]
+        # O banco já corta pelo quadrado em volta do ponto; a distância exata só é calculada para o que sobrou.
+        lat, lng = float(ponto[0]), float(ponto[1])
+        graus_lat = self.RAIO_METROS / METROS_POR_GRAU
+        graus_lng = self.RAIO_METROS / (METROS_POR_GRAU * max(math.cos(math.radians(lat)), 0.01))
+        candidatas = caronas.filter(**{
+            nome + '_lat__range': (lat - graus_lat, lat + graus_lat),
+            nome + '_lng__range': (lng - graus_lng, lng + graus_lng),
+        })
+        perto = [carona['pk'] for carona in candidatas.values('pk', nome + '_lat', nome + '_lng')
+                 if rotas.distancia_em_metros(ponto, (carona[nome + '_lat'], carona[nome + '_lng'])) <= self.RAIO_METROS]
         return caronas.filter(texto | Q(pk__in=perto))
 
 

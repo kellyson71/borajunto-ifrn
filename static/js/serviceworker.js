@@ -69,7 +69,7 @@ self.addEventListener("fetch", function (event) {
                     // Rede primeiro (confirmando com o servidor, sem confiar no cache do navegador), para nunca
                     // servir CSS/JS velho; a cópia guardada é só para offline.
                     return daRede.catch(function () {
-                        return guardada;
+                        return guardada || new Response("", { status: 503, statusText: "Offline" });
                     });
                 });
             }),
