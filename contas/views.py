@@ -16,6 +16,7 @@ from suapy.web import OAuthWeb
 from avaliacoes.models import Avaliacao
 from caronas.forms import BuscaForm
 from caronas.models import Carona, Reserva, caronas_concluidas
+from notificacoes.lembretes import enviar_lembretes
 
 from .backends import ERRO_VINCULO, SuapBackend
 from .forms import EditarPerfilForm, EntrarForm
@@ -97,6 +98,7 @@ def saudacao(agora):
 @login_required
 def inicio(request):
     """Tela inicial: dados do perfil, busca e lista das caronas disponíveis (UC04)."""
+    enviar_lembretes(usuario=request.user)
     busca = BuscaForm(request.GET or None)
     caronas = (Carona.objects.disponiveis()
                .exclude(motorista=request.user)  # RN09
