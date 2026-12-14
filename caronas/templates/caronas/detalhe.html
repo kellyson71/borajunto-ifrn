@@ -77,7 +77,7 @@
       <span>Gerenciar em Minhas viagens</span>
     </a>
   {% elif reserva and carona.status == 'concluida' %}
-    <a class="botao" href="{% url 'avaliacoes:avaliar' carona.pk %}">Avaliar participantes</a>
+    <a class="botao" href="{% url 'avaliacoes:avaliar' carona.pk %}">Avaliar motorista</a>
   {% elif reserva and not reserva.cancelavel %}
     <p class="situacao">
       {% if reserva.status == 'aceita' %}
