@@ -1,0 +1,14 @@
+{
+  "regions": ["iad1"],
+  "crons": [
+    { "path": "/interno/lembretes/", "schedule": "0 8 * * *" }
+  ],
+  "builds": [
+    { "src": "borajunto/wsgi_vercel.py", "use": "@vercel/python" },
+    { "src": "staticfiles/**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/static/(.*)", "dest": "/staticfiles/$1" },
+    { "src": "/(.*)", "dest": "borajunto/wsgi_vercel.py" }
+  ]
+}
