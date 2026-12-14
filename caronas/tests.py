@@ -712,6 +712,11 @@ class BuscaPeloMapsTests(TestCase):
         self.assertIn(perto.pk, achadas)
         self.assertNotIn(longe.pk, achadas)
 
+    def test_nao_acha_no_canto_do_quadrado_fora_do_raio(self):
+        canto = self.carona('Sítio', '-6.086171', '-38.280715')
+
+        self.assertNotIn(canto.pk, self.buscar(**self.ENCANTO))
+
     def test_carona_sem_coordenadas_ainda_aparece_pelo_nome(self):
         antiga = criar_carona(self.motorista, self.amanha, destino='Encanto - RN')
 
