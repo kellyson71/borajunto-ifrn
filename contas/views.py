@@ -18,7 +18,7 @@ from caronas.forms import BuscaForm
 from caronas.models import Carona, Reserva, caronas_concluidas
 from notificacoes.lembretes import enviar_lembretes
 
-from .backends import ERRO_VINCULO, SuapBackend
+from .backends import SuapBackend
 from .forms import EditarPerfilForm, EntrarForm
 from .models import Perfil
 
@@ -81,7 +81,7 @@ def retorno(request):
 
     usuario = SuapBackend().validar_perfil(request, perfil)
     if not usuario:
-        messages.error(request, ERRO_VINCULO)
+        messages.error(request, request.erro_suap)
         return redirect('contas:entrar')
     login(request, usuario, backend='contas.backends.SuapBackend')
     return redirect(tentativa['destino'])
