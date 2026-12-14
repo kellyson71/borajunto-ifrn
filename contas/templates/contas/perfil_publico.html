@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static icones %}
 
 {% block titulo %}{{ pessoa.get_full_name|default:pessoa.username }} · BoraJunto{% endblock %}
 
@@ -68,6 +68,12 @@
   {% endif %}
 
   <ul class="opcoes">
+    <li>
+      <a href="{% url 'denuncias:usuario' pessoa.pk %}?next={{ request.path|urlencode }}">
+        <span>{% icone 'bandeira' %}Denunciar usuário</span>
+        <img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt="">
+      </a>
+    </li>
   </ul>
 </div>
 

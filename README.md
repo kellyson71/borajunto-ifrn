@@ -1,6 +1,8 @@
 # BoraJunto
 
-Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integrador. Estudantes publicam e buscam caronas para a instituição, solicitam vagas, acompanham reservas e veem a rota no Google Maps.
+Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integrador. Estudantes publicam e buscam caronas para a instituição, solicitam vagas e acompanham as reservas.
+
+[Acessar o BoraJunto](https://borajunto.vercel.app)
 
 **Equipe:** Almerinda, Kellyson, Klebeson e Matheus
 **Orientador:** Prof. Thiago Henrique
@@ -8,7 +10,7 @@ Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integr
 ## Escopo do MVP
 
 - Login institucional via SUAP
-- Publicação, edição e cancelamento de caronas, com rota, distância e duração pelo Google Maps
+- Publicação, edição e cancelamento de caronas
 - Busca por origem, destino e data, e reservas que o motorista aceita ou recusa
 - Notificações internas, lembrete 60 minutos antes da carona e histórico
 - Avaliação por estrelas a cada carona concluída, com reputação calculada pela média das avaliações
@@ -53,6 +55,15 @@ No deploy, defina duas chaves nas variáveis de ambiente. Use `GOOGLE_MAPS_BROWS
 Para gerar os lembretes localmente, execute `uv run python manage.py enviar_lembretes`.
 
 O login usa a matrícula e a senha do SUAP pela biblioteca [suapy](https://pypi.org/project/suapy/). Para apontar para outra instituição, defina `SUAP_URL`.
+
+## Testes
+
+```bash
+uv run python manage.py test     # testes unitários
+uv run pytest                    # testes E2E no navegador (Playwright)
+```
+
+Os testes E2E cobrem publicar, buscar, solicitar e aceitar carona. Como preparar e rodar: [`e2e/README.md`](e2e/README.md).
 
 ## Documentação
 
