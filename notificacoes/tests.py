@@ -26,6 +26,29 @@ class LembreteTests(TestCase):
             Reserva.objects.create(carona=carona, passageiro=passageiro, status=Reserva.Status.ACEITA)
 
         self.assertEqual(enviar_lembretes(), 2)
+        self.assertEqual(enviar_lembretes(), 0)
         avisados = set(Notificacao.objects.filter(tipo=Notificacao.Tipo.LEMBRETE)
                        .values_list('destinatario__username', flat=True))
         self.assertEqual(avisados, {'lucas', 'bruno'})
+
+    def test_agendamento_exige_token_e_get(self):
+        url = '/interno/lembretes/'
+        with self.settings(CRON_SECRET=None):
+            self.assertEqual(self.client.get(url).status_code, 403)
+        with self.settings(CRON_SECRET='teste'):
+            self.assertEqual(self.client.post(url).status_code, 405)
+            self.assertEqual(self.client.get(url, HTTP_AUTHORIZATION='Bearer outro').status_code, 403)
+            resposta = self.client.get(url, HTTP_AUTHORIZATION='Bearer teste')
+            self.assertEqual(resposta.json(), {'criados': 0})
+
+    def test_acesso_ao_inicio_so_verifica_viagens_do_usuario(self):
+        pessoa = get_user_model().objects.create_user('ana')
+        outro = get_user_model().objects.create_user('bruno')
+        for motorista in (pessoa, outro):
+            Carona.objects.create(motorista=motorista, origem='A' * 255, destino='B' * 255,
+                                  vagas=1, data_hora=timezone.now() + timedelta(minutes=30))
+        self.client.force_login(pessoa)
+        self.client.get('/')
+        aviso = Notificacao.objects.get()
+        self.assertEqual(aviso.destinatario, pessoa)
+        self.assertLessEqual(len(aviso.mensagem), 255)

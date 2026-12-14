@@ -13,18 +13,14 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.management.utils import get_random_secret_key
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 PWA_SERVICE_WORKER_PATH = os.path.join(BASE_DIR, "static/js", "serviceworker.js")
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-o8z3-gm0)v(9l&8!e#xt(y=9k6dpmxw)$w#i#o*6uv#h1f-06m"
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or get_random_secret_key()
+DEBUG = os.environ.get("DJANGO_DEBUG", "1").lower() in ("1", "true", "yes", "on")
 
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "").split()
 # Pelo Tailscale Serve o site chega em HTTPS; o CSRF exige a origem com o esquema.
@@ -198,3 +194,5 @@ LOGIN_REDIRECT_URL = "contas:inicio"
 LOGOUT_REDIRECT_URL = "contas:entrar"
 
 SUAP_URL = os.environ.get("SUAP_URL", "https://suap.ifrn.edu.br")
+
+CRON_SECRET = os.getenv("CRON_SECRET")
