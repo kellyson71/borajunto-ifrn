@@ -19,6 +19,17 @@ def trajeto(carona):
     return f'{carona.origem} → {carona.destino}, {data}'
 
 
+def descrever(denuncia):
+    """Tipo e resumo do alvo para a lista "Minhas denúncias"."""
+    if denuncia.usuario_id:
+        return 'Pessoa', nome(denuncia.usuario)
+    if denuncia.carona_id:
+        carona = denuncia.carona
+        return 'Carona', f'{nome(carona.motorista)} · {trajeto(carona)}'
+    avaliacao = denuncia.avaliacao
+    return 'Avaliação', f'De {nome(avaliacao.avaliador)} · {trajeto(avaliacao.carona)}'
+
+
 def resolver(request, tipo, pk):
     """Devolve o campo do alvo, o objeto e o texto do card "Sobre".
 

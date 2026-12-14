@@ -39,3 +39,14 @@
   .chips a { display: flex; align-items: center; padding: 6px 12px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie); color: var(--primaria); font: 700 12px var(--fonte-titulo); text-decoration: none; transition: background-color 0.2s, color 0.2s; }
   .chips a:hover { background: var(--primaria); color: #fff; }
   .vazio { margin: 0; font-size: 13.5px; line-height: 20.25px; opacity: 0.55; }
+
+  .denuncia { gap: 6px; }
+  .denuncia .linha { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .situacao { flex: none; padding: 4px 10px; border-radius: 10px; font: 700 10px var(--fonte-titulo); letter-spacing: 0.3px; text-transform: uppercase; }
+  .situacao.pendente { background: rgba(255, 206, 61, 0.25); color: #8a6500; }
+  .situacao.procedente { background: rgba(22, 163, 74, 0.15); color: #15803d; }
+  .situacao.improcedente { background: var(--linha); color: rgba(19, 18, 40, 0.65); }
+  .denuncia .motivo { margin: 0; font-size: 13.5px; line-height: 20px; overflow-wrap: anywhere; }
+  .denuncia .explicacao { margin: 0; font-size: 12px; opacity: 0.55; }
+  .sem-denuncias { align-items: flex-start; gap: 8px; }
+  .sem-denuncias .botao { height: 44px; margin-top: 6px; padding: 0 20px; font-size: 13.5px; text-decoration: none; }
