@@ -33,6 +33,15 @@
   .aviso { margin: 0; font-size: 12px; line-height: 18px; text-align: center; opacity: 0.6; }
 
   .botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 56px; padding: 0 28px; border: 0; border-radius: 28px; background: var(--primaria); color: #fff; font: 700 16px var(--fonte-titulo); transition: transform 0.15s, filter 0.2s; }
+  body > main:has(.entrada-suap) { justify-content: center; text-align: center; padding-block: 32px; }
+  .marca:has(~ .entrada-suap) { align-self: center; }
+  .carona { width: 100%; height: auto; max-height: 32svh; object-fit: contain; }
+  .logo-suap {
+    width: 55px; height: 22px; transform: translateY(3px); background: currentColor;
+    mask: url("../../img/suap.svg") left center / auto 100% no-repeat;
+  }
+  .entrada-suap { margin-bottom: 4px; }
+  .entrada-suap .botao { width: 100%; background: #fff; color: var(--primaria); cursor: pointer; }
   .botao:hover { filter: brightness(1.08); }
   .botao:active { transform: scale(0.98); }
   .cartao .botao:focus-visible { outline-color: var(--primaria); }
@@ -63,3 +72,9 @@
     .campo, .ver-senha, .botao { transition: none; }
   }
 
+
+  .privacidade { align-self: center; color: #fff; font-size: 14px; text-underline-offset: 3px; }
+  .termos h2 { font-size: 22px; line-height: 1.2; }
+  .termos h3 { margin: 8px 0 0; font: 700 16px var(--fonte-titulo); }
+  .termos p { margin: 0; font-size: 14px; line-height: 1.5; }
+  .termos .botao { text-decoration: none; margin-top: 10px; }

@@ -1,13 +1,16 @@
 from datetime import timedelta
 from io import BytesIO
+from types import SimpleNamespace
 from unittest import mock
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
+from suapy import SuapAuthError, SuapError
 
 from avaliacoes.models import Avaliacao
 from caronas.models import Carona, Reserva
@@ -146,7 +149,7 @@ class EditarPerfilTests(TestCase):
         return SimpleUploadedFile(f'foto.{formato.lower()}', arquivo.getvalue(), f'image/{formato.lower()}')
 
     def salvar(self, **dados):
-        dados = {'apresentacao': '', 'receber_lembretes': 'on', **dados}
+        dados = {'apresentacao': '', 'receber_lembretes': 'on', 'mostrar_foto_suap': 'on', **dados}
         return self.client.post('/perfil/editar/', dados)
 
     def test_tela_abre(self):
@@ -161,6 +164,20 @@ class EditarPerfilTests(TestCase):
         self.assertEqual(self.ana.perfil.apresentacao, 'Curto conversar na viagem.')
         self.assertFalse(self.ana.perfil.receber_lembretes)
         self.assertContains(self.client.get('/perfil/'), 'Curto conversar na viagem.')
+
+    def test_foto_do_suap_aparece_por_padrao_e_pode_ser_desligada(self):
+        self.assertTrue(self.ana.perfil.mostrar_foto_suap)
+        self.assertContains(self.client.get('/perfil/'), 'https://suap/ana.jpg')
+        self.salvar(mostrar_foto_suap='')
+        self.ana.perfil.refresh_from_db()
+        self.assertFalse(self.ana.perfil.mostrar_foto_suap)
+        self.assertEqual(self.ana.perfil.foto_exibida_url, '')
+        self.assertNotContains(self.client.get('/perfil/'), 'https://suap/ana.jpg')
+
+    def test_foto_enviada_continua_mesmo_sem_a_do_suap(self):
+        self.salvar(foto=self.imagem(), mostrar_foto_suap='')
+        self.ana.perfil.refresh_from_db()
+        self.assertIn(reverse('contas:foto', args=[self.ana.pk]), self.ana.perfil.foto_exibida_url)
 
     def test_apresentacao_tem_limite(self):
         resposta = self.salvar(apresentacao='a' * 281)
@@ -216,14 +233,19 @@ class EditarPerfilTests(TestCase):
             resposta = self.salvar(foto=self.imagem())
         self.assertContains(resposta, 'no máximo 500 pixels')
 
-    def test_avatar_mostra_so_a_foto_enviada(self):
+    def test_avatar_usa_a_foto_do_suap_ate_ser_desligada(self):
         carona = Carona.objects.create(motorista=self.ana, origem='Natal', destino='Parnamirim',
                                        ponto_encontro='Portão', vagas=2,
                                        data_hora=timezone.now() + timedelta(days=1))
         self.client.force_login(self.lucas)
         detalhe = self.client.get(f'/caronas/{carona.pk}/')
+        self.assertContains(detalhe, 'https://suap/ana.jpg')
+
+        Perfil.objects.filter(usuario=self.ana).update(mostrar_foto_suap=False)
+        detalhe = self.client.get(f'/caronas/{carona.pk}/')
         self.assertNotContains(detalhe, 'https://suap/ana.jpg')
         self.assertContains(detalhe, '>AS</span>')
+        Perfil.objects.filter(usuario=self.ana).update(mostrar_foto_suap=True)
 
         self.client.force_login(self.ana)
         self.salvar(foto=self.imagem(), apresentacao='Saio sempre pontualmente.')
@@ -233,19 +255,218 @@ class EditarPerfilTests(TestCase):
             self.assertContains(self.client.get(url), self.ana.perfil.foto_enviada_url)
         self.assertContains(self.client.get(f'/caronas/{carona.pk}/'), 'Saio sempre pontualmente.')
 
-    def test_explica_que_a_foto_do_suap_so_aparece_para_a_pessoa(self):
+    def test_explica_quem_ve_a_foto_do_suap(self):
         resposta = self.client.get('/perfil/editar/')
-        self.assertContains(resposta, 'A foto do SUAP só aparece para você.')
+        self.assertContains(resposta, 'Sua foto do SUAP aparece para os outros.')
+
+        self.salvar(mostrar_foto_suap='')
+        self.assertContains(self.client.get('/perfil/editar/'), 'A foto do SUAP está desligada.')
 
         self.client.force_login(self.lucas)
         resposta = self.client.get('/perfil/editar/')
-        self.assertNotContains(resposta, 'A foto do SUAP só aparece para você.')
+        self.assertNotContains(resposta, 'dica-foto')
 
     def test_foto_exige_login(self):
         self.salvar(foto=self.imagem())
         self.client.logout()
         resposta = self.client.get(f'/perfil/foto/{self.ana.pk}/')
         self.assertEqual(resposta.status_code, 302)
+
+
+@override_settings(SUAP_CLIENT_ID='teste', SUAP_CLIENT_SECRET='teste', SUAP_REDIRECT_URI='https://testserver/entrar/suap/retorno/')
+class OAuthTests(TestCase):
+    def setUp(self):
+        self.entrada = reverse('contas:entrar')
+        self.retorno = reverse('contas:retorno')
+        self.destino = reverse('contas:perfil')
+        self.aluno = SimpleNamespace(
+            aluno_ativo=True, matricula='20260001', nome='Ana Silva', email='ana@example.org',
+            campus='PF', foto='', vinculo_aluno_ativo=SimpleNamespace(curso='Informática'),
+        )
+        self.login = self.enterContext(mock.patch('suapy.Suap.login_oauth'))
+        self.enterContext(mock.patch('suapy.Suap.obter_perfil', return_value=self.aluno))
+
+    def iniciar(self, destino=None):
+        resposta = self.client.post(self.entrada, {'next': destino or self.destino})
+        url = urlsplit(resposta.url)
+        self.assertEqual(url.path, '/o/authorize/')
+        parametros = parse_qs(url.query)
+        self.assertEqual(parametros['code_challenge_method'], ['S256'])
+        return parametros['state'][0]
+
+    def retornar(self, state, **params):
+        return self.client.get(self.retorno, {'state': state, **params})
+
+    def test_retorno_sem_tentativa(self):
+        self.assertRedirects(self.client.get(self.retorno), self.entrada)
+        self.login.assert_not_called()
+
+    def test_sucesso_respeita_destino_e_consumo_da_tentativa(self):
+        estado = self.iniciar()
+        resposta = self.retornar(estado, code='teste')
+        self.retornar(estado, code='teste')
+        self.login.assert_called_once()
+        self.assertRedirects(resposta, self.destino)
+        self.assertNotIn('oauth', self.client.session)
+        self.assertEqual(self.client.session['_auth_user_id'], str(Perfil.objects.get().usuario_id))
+        self.assertIn('no-store', resposta['Cache-Control'])
+
+    def test_nao_redireciona_para_dominio_externo(self):
+        estado = self.iniciar('https://example.org/')
+        self.assertRedirects(self.retornar(estado, code='ok'), reverse('contas:inicio'))
+
+    def test_cancelamento_libera_formulario_e_preserva_destino(self):
+        url = self.retornar(self.iniciar(), error='access_denied').url
+        self.assertContains(self.client.get(url), 'id="id_password"')
+        self.assertNotIn('oauth', self.client.session)
+        with mock.patch('contas.backends.suapy.autenticar', return_value=self.aluno):
+            resposta = self.client.post(url, {
+                'username': self.aluno.matricula, 'password': 'teste', 'next': self.destino,
+            })
+        self.assertRedirects(resposta, self.destino)
+        self.assertNotIn('falha_oauth', self.client.session)
+
+    @override_settings(SUAP_REDIRECT_URI='invalido')
+    def test_falha_ao_iniciar_libera_formulario(self):
+        resposta = self.client.post(self.entrada, follow=True)
+        self.assertContains(resposta, 'id="id_password"')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_sem_vinculo(self):
+        self.aluno.aluno_ativo = False
+        resposta = self.client.get(self.retornar(self.iniciar(), code='ok').url)
+        self.assertContains(resposta, 'não tem vínculo de aluno ativo')
+        self.assertFalse(Perfil.objects.exists())
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_bloqueios_nos_dois_fluxos(self):
+        for campos, motivo in [
+            ({'is_active': False}, 'Procure a administração'),
+            ({'is_staff': True}, 'Use o painel de administração'),
+            ({'is_superuser': True}, 'Use o painel de administração'),
+            ({}, 'Sua conta está suspensa até'),
+        ]:
+            with self.subTest(campos=campos):
+                self.aluno.matricula += '1'
+                usuario = get_user_model().objects.create_user(self.aluno.matricula, **campos)
+                if not campos:
+                    Perfil.objects.create(usuario=usuario, matricula=self.aluno.matricula,
+                                          suspensa_ate=timezone.now() + timedelta(days=1))
+                resposta = self.client.get(self.retornar(self.iniciar(), code='ok').url)
+                self.assertContains(resposta, motivo)
+                self.assertNotIn('_auth_user_id', self.client.session)
+                with self.settings(SUAP_CLIENT_ID=''), mock.patch(
+                    'contas.backends.suapy.autenticar', return_value=self.aluno
+                ):
+                    resposta = self.client.post(self.entrada, {
+                        'username': usuario.username, 'password': 'teste',
+                    })
+                self.assertContains(resposta, motivo)
+                self.assertNotIn('_auth_user_id', self.client.session)
+                usuario.refresh_from_db()
+                self.assertEqual(usuario.email, '')
+
+    def test_falha_tecnica(self):
+        self.login.side_effect = SuapError()
+        resposta = self.retornar(self.iniciar(), code='ok')
+        self.assertContains(self.client.get(resposta.url), 'name="password"')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_estado_invalido_ou_substituido(self):
+        antigo = self.iniciar()
+        for estado in ('outro', antigo):
+            self.iniciar()
+            resposta = self.retornar(estado, code='ok')
+            self.assertContains(self.client.get(resposta.url), 'name="password"')
+        self.login.assert_not_called()
+
+    def test_tentativa_expirada(self):
+        estado = self.iniciar()
+        with mock.patch('suapy.web.time') as relogio:
+            relogio.time.return_value = 10**12
+            resposta = self.retornar(estado, code='ok')
+        self.assertContains(self.client.get(resposta.url), 'name="password"')
+        self.login.assert_not_called()
+
+    @override_settings(SUAP_REDIRECT_URI=None)
+    def test_retorno_https_do_proprio_site(self):
+        resposta = self.client.post(self.entrada, secure=True)
+        params = parse_qs(urlsplit(resposta.url).query)
+        self.assertEqual(params['redirect_uri'], ['https://testserver/entrar/suap/retorno/'])
+        self.assertNotIn('client_secret', params)
+        self.assertNotIn('code_verifier', params)
+
+    def test_entrada_principal_e_termos(self):
+        resposta = self.client.get(self.entrada)
+        self.assertNotContains(resposta, 'name="password"')
+        self.assertContains(resposta, 'Entrar com o SUAP')
+        self.assertContains(self.client.get(reverse('contas:termos')), 'Entrar com o SUAP')
+
+    def test_falha_do_provedor_preserva_destino(self):
+        resposta = self.retornar(self.iniciar(), error='temporarily_unavailable')
+        self.assertEqual(parse_qs(urlsplit(resposta.url).query),
+                         {'next': [self.destino], 'matricula': ['1']})
+
+
+@override_settings(SUAP_CLIENT_ID='teste', SUAP_CLIENT_SECRET='teste',
+                   SUAP_REDIRECT_URI='https://testserver/entrar/suap/retorno/')
+class IntegracaoSuapyTests(TestCase):
+    @mock.patch('requests.Session.request')
+    def test_integracao_http_suapy(self, enviar):
+        from base64 import urlsafe_b64encode
+        from hashlib import sha256
+        from unittest.mock import Mock
+
+        def resposta(dados):
+            return Mock(status_code=200, json=Mock(return_value=dados))
+
+        enviar.side_effect = [
+            resposta({'token_type': 'Bearer', 'access_token': 'token-teste',
+                      'refresh_token': 'refresh-teste'}),
+            resposta({'identificacao': '123', 'nome_usual': 'Ana Silva', 'campus': 'Natal'}),
+            resposta([{'tipo': 'Aluno', 'detalhamento': {
+                'ativo': True, 'curso': 'Informática'}}]),
+        ]
+        inicio = self.client.post('/entrar/', {'next': '/perfil/'})
+        params = parse_qs(urlsplit(inicio.url).query)
+        retorno = self.client.get(reverse('contas:retorno'), {'state': params['state'][0], 'code': 'codigo'})
+        self.assertEqual(retorno.url, '/perfil/')
+        troca, identificacao, vinculos = enviar.call_args_list
+        self.assertEqual(urlsplit(troca.args[1]).path, '/o/token/')
+        self.assertEqual(urlsplit(identificacao.args[1]).path, '/api/rh/eu/')
+        self.assertEqual(urlsplit(vinculos.args[1]).path, '/api/rh/meus-vinculos/')
+        dados = troca.kwargs['data']
+        self.assertEqual(dados['redirect_uri'], params['redirect_uri'][0])
+        digest = sha256(dados['code_verifier'].encode()).digest()
+        self.assertEqual(urlsafe_b64encode(digest).decode().rstrip('='),
+                         params['code_challenge'][0])
+        self.assertEqual(Perfil.objects.get().curso, 'Informática')
+        self.assertIn('_auth_user_id', self.client.session)
+        for segredo in ('token-teste', 'refresh-teste', dados['code_verifier']):
+            self.assertNotIn(segredo, str(dict(self.client.session)))
+
+
+class LoginPorSenhaTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.aluno = User.objects.create_user('20231014040009', password='senha-local')
+        cls.admin = User.objects.create_superuser('admin', password='senha-admin')
+
+    @override_settings(SUAP_CLIENT_ID='', SUAP_CLIENT_SECRET='')
+    def test_tela_de_estudantes_nao_aceita_senha_local(self):
+        with mock.patch('contas.backends.suapy.autenticar', side_effect=SuapAuthError('recusado')):
+            for usuario, senha in ((self.aluno.username, 'senha-local'), ('admin', 'senha-admin')):
+                with self.subTest(usuario=usuario):
+                    self.client.post(reverse('contas:entrar'), {'username': usuario, 'password': senha})
+                    self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_admin_continua_entrando_com_senha(self):
+        resposta = self.client.post(reverse('admin:login'), {
+            'username': 'admin', 'password': 'senha-admin', 'next': reverse('admin:index'),
+        })
+        self.assertRedirects(resposta, reverse('admin:index'))
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.admin.pk))
 
 
 class DadosDaContaTests(TestCase):

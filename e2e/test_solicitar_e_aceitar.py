@@ -10,8 +10,8 @@ def abrir_carona(page, origem):
 
 
 def solicitacao_de(page, carona, aluno):
-    bloco = page.get_by_role('region', name=f'Carona {carona.origem} para {carona.destino}')
-    return bloco.locator('li.solicitacao').filter(has_text=aluno.nome)
+    bloco = page.get_by_role('article', name=f'Carona {carona.origem} para {carona.destino}')
+    return bloco.get_by_role('form', name=f'Pedido de {aluno.nome}')
 
 
 def test_passageiro_solicita_vaga_e_motorista_e_notificado(entrar_como):
@@ -23,9 +23,9 @@ def test_passageiro_solicita_vaga_e_motorista_e_notificado(entrar_como):
     passageiro.get_by_role('button', name='Solicitar vaga').click()
 
     expect(mensagem(passageiro)).to_contain_text('Vaga solicitada.')
-    pedido = passageiro.locator('li.solicitada').filter(has_text='Zona Norte → IFRN Central')
-    expect(pedido).to_contain_text('Pendente')
-    expect(pedido.get_by_role('button', name='Cancelar solicitação')).to_be_visible()
+    pedido = passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')
+    expect(pedido).to_contain_text('Aguardando')
+    expect(pedido.get_by_role('button', name='Cancelar pedido')).to_be_visible()
 
     motorista = entrar_como(MOTORISTA)
     motorista.get_by_role('link', name='Notificações').click()
@@ -67,13 +67,14 @@ def test_motorista_aceita_e_passageiro_ve_a_vaga_confirmada(entrar_como):
     solicitacao_de(motorista, carona, PASSAGEIRO).get_by_role('button', name='Aceitar').click()
 
     expect(mensagem(motorista)).to_contain_text('Vaga confirmada.')
-    bloco = motorista.get_by_role('region', name='Carona Zona Norte para IFRN Central')
-    expect(bloco).to_contain_text('2 de 3 vagas livres')
-    expect(bloco.locator('li.solicitacao')).to_have_count(0)
+    bloco = motorista.get_by_role('article', name='Carona Zona Norte para IFRN Central')
+    expect(bloco).to_contain_text('1 de 3 vagas ocupadas')
+    expect(bloco.get_by_role('form')).to_have_count(0)
+    expect(bloco.get_by_role('link', name=PASSAGEIRO.nome)).to_be_visible()
 
     passageiro = entrar_como(PASSAGEIRO)
     passageiro.goto('/caronas/viagens/?aba=solicitei')
-    expect(passageiro.locator('li.solicitada').filter(has_text='Zona Norte')).to_contain_text('Confirmada')
+    expect(passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')).to_contain_text('Confirmada')
     passageiro.goto('/notificacoes/')
     expect(passageiro.get_by_text('Sua vaga em Zona Norte → IFRN Central foi confirmada.')).to_be_visible()
 
@@ -87,11 +88,11 @@ def test_motorista_recusa_e_passageiro_e_avisado(entrar_como):
     solicitacao_de(motorista, carona, PASSAGEIRO).get_by_role('button', name='Recusar').click()
 
     expect(mensagem(motorista)).to_contain_text('Solicitação recusada.')
-    expect(motorista.get_by_role('region', name='Carona Zona Norte para IFRN Central')).to_contain_text('3 de 3 vagas livres')
+    expect(motorista.get_by_role('article', name='Carona Zona Norte para IFRN Central')).to_contain_text('0 de 3 vagas ocupadas')
 
     passageiro = entrar_como(PASSAGEIRO)
     passageiro.goto('/caronas/viagens/?aba=solicitei')
-    expect(passageiro.locator('li.solicitada').filter(has_text='Zona Norte')).to_contain_text('Recusada')
+    expect(passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')).to_contain_text('Recusada')
     passageiro.goto('/notificacoes/')
     expect(passageiro.get_by_text('Sua vaga em Zona Norte → IFRN Central foi recusada.')).to_be_visible()
 
@@ -105,10 +106,10 @@ def test_ultima_vaga_aceita_lota_a_carona_e_tira_ela_da_busca(entrar_como):
     motorista.goto('/caronas/viagens/')
     solicitacao_de(motorista, carona, PASSAGEIRO).get_by_role('button', name='Aceitar').click()
 
-    bloco = motorista.get_by_role('region', name='Carona Zona Norte para IFRN Central')
+    bloco = motorista.get_by_role('article', name='Carona Zona Norte para IFRN Central')
     expect(bloco).to_contain_text('Lotada')
-    expect(bloco).to_contain_text('0 de 1 vagas livres')
-    expect(solicitacao_de(motorista, carona, OUTRO_PASSAGEIRO).get_by_role('button', name='Carona lotada')).to_be_disabled()
+    expect(bloco).to_contain_text('1 de 1 vaga ocupada')
+    expect(solicitacao_de(motorista, carona, OUTRO_PASSAGEIRO).get_by_role('button', name='Sem vagas')).to_be_disabled()
 
     outra = entrar_como(OUTRO_PASSAGEIRO)
     expect(outra.get_by_role('heading', name='Nenhuma carona encontrada')).to_be_visible()

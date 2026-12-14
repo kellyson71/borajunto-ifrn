@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block titulo %}Chat da carona · BoraJunto{% endblock %}
+{% block topo %}{% endblock %}
+{% block cabeca %}
+{% include 'fontes.html' %}
+<script src="{% static 'vendor/htmx/htmx-2.0.11.min.js' %}" defer></script>
+<link rel="stylesheet" href="{% static 'chat/css/style.css' %}">
+{% endblock %}
+{% block conteudo %}
+<div class="chat">
+  <div class="topo">
+    <a href="{% url 'caronas:viagens' %}?aba={% if motorista %}ofereci{% else %}solicitei{% endif %}#carona-{{ c.pk }}{% if not motorista %}-{{ reserva.pk }}{% endif %}" aria-label="Minhas viagens">←</a>
+    <div><h1>Chat da carona</h1><small>{{ total }} participantes</small></div>
+    <div class="eu">{{ user.first_name }}<small>{% if motorista %}Motorista{% else %}Passageiro{% endif %}</small></div>
+  </div>
+  <div class="rota"><b>{{ c.origem }} → {{ c.destino }}</b><small>{{ c.data_hora|date:"d M" }} · {{ c.data_hora|time:"H:i" }} · {{ c.ponto_encontro }}</small></div>
+  <div id="lista" role="log" aria-label="Mensagens"
+       hx-get="." hx-trigger="every 2s [!document.hidden], enviada from:body, visibilitychange [!document.hidden] from:document"
+       hx-vals="js:{apos:this.lastElementChild?.dataset.id || 0}" hx-swap="beforeend">
+    {% include 'chat/falas.html' %}
+  </div>
+  <form method="post" hx-post="." hx-swap="none" hx-disabled-elt="find button, find input[name=texto]">
+    {% csrf_token %}
+    <input name="texto" required maxlength="500" pattern=".*\S.*" autocomplete="off" placeholder="Escreva uma mensagem" aria-label="Mensagem">
+    <button type="submit" class="botao" aria-label="Enviar mensagem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 3 22 12 3 21 6 12Z M6 12H22"/></svg></button>
+  </form>
+  <div role="alert"></div>
+</div>
+<script>
+const lista = document.querySelector('#lista'), form = document.querySelector('form')
+let acompanhar = true
+lista.scrollTop = lista.scrollHeight
+lista.addEventListener('htmx:beforeSwap', () => {
+  acompanhar = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 70
+})
+lista.addEventListener('htmx:afterSwap', () => {
+  if (acompanhar || lista.lastElementChild?.classList.contains('minha')) lista.scrollTop = lista.scrollHeight
+})
+form.addEventListener('htmx:afterRequest', e => {
+  if (e.detail.successful) form.reset()
+  document.querySelector('[role=alert]').textContent = e.detail.successful ? '' : 'Falha no envio. Tente novamente.'
+  form.elements.texto.focus()
+})
+</script>
+{% endblock %}

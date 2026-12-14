@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest import mock
 
@@ -9,7 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import rotas
-from .models import Carona
+from contas.models import Perfil
+
+from .models import Carona, Reserva
 
 AMANHA = timezone.localtime() + timedelta(days=1)
 
@@ -39,7 +41,7 @@ class PublicarCaronaTestCase(TestCase):
         self.client.force_login(self.motorista)
 
     def enviar_passo_1(self, dados):
-        return self.client.post(reverse('caronas:oferecer'), dados)
+        return self.client.post(reverse('caronas:oferecer'), {'vagas': 3, **dados})
 
     def enviar_passo_2(self):
         return self.client.post(reverse('caronas:oferecer_vagas'), {'vagas': 3, 'observacoes': ''})
@@ -148,6 +150,17 @@ class PublicarComRotaTests(PublicarCaronaTestCase):
         self.assertContains(resposta, 'Sem caminho.')
         self.assertNotIn('nova_carona', self.client.session)
 
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_revisao_preserva_vagas_e_observacoes(self, calcular):
+        dados = TRAJETO | COORDENADAS | {'vagas': 5, 'observacoes': 'Sem bagagem'}
+        resposta = self.enviar_passo_1(dados)
+        self.assertRedirects(resposta, reverse('caronas:oferecer_vagas'))
+        self.assertFalse(Carona.objects.exists())
+        for tela in ('oferecer_vagas', 'oferecer'):
+            pagina = self.client.get(reverse('caronas:' + tela))
+            self.assertContains(pagina, 'value="5"')
+            self.assertContains(pagina, 'Sem bagagem')
+
     def test_carrega_o_google_maps_com_a_chave(self):
         resposta = self.client.get(reverse('caronas:oferecer'))
 
@@ -193,7 +206,8 @@ class EditarRotaTests(PublicarCaronaTestCase):
         dados = self.dados | {'ponto_encontro': 'Rodoviária', 'ponto_encontro_lat': '-6.123456'}
         resposta = self.client.post(self.url, dados)
 
-        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{self.carona.pk}'))
         self.carona.refresh_from_db()
         self.assertEqual(self.carona.ponto_encontro, 'Rodoviária')
         self.assertEqual(self.carona.ponto_encontro_lat, Decimal('-6.123456'))
@@ -222,7 +236,8 @@ class EditarRotaTests(PublicarCaronaTestCase):
     @mock.patch('caronas.rotas.calcular')
     def test_alterar_apenas_vagas_preserva_rota(self, calcular):
         resposta = self.client.post(self.url, self.dados | {'vagas': 4})
-        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{self.carona.pk}'))
         calcular.assert_not_called()
         self.carona.refresh_from_db()
         self.assertEqual(self.carona.vagas, 4)
@@ -231,7 +246,8 @@ class EditarRotaTests(PublicarCaronaTestCase):
     @override_settings(GOOGLE_MAPS_BROWSER_KEY='', GOOGLE_MAPS_SERVER_KEY='')
     def test_edicao_sem_maps_limpa_rota_antiga(self):
         resposta = self.client.post(self.url, TRAJETO | {'origem': 'Nova origem', 'vagas': 3})
-        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{self.carona.pk}'))
         self.carona.refresh_from_db()
         self.assertEqual(self.carona.origem, 'Nova origem')
         self.assertIsNone(self.carona.origem_lat)
@@ -381,18 +397,18 @@ class OrigemEDestinoDiferentesTests(PublicarCaronaTestCase):
 class PublicarSemChaveTests(PublicarCaronaTestCase):
     @mock.patch('caronas.rotas.calcular')
     def test_sem_chave_publica_sem_rota(self, calcular):
-        self.enviar_passo_1(TRAJETO)
-        self.enviar_passo_2()
+        resposta = self.enviar_passo_1(TRAJETO)
+        self.assertRedirects(resposta, reverse('caronas:viagens', query={'aba': 'ofereci'},
+                                                fragment=f'carona-{Carona.objects.get().pk}'))
 
         carona = Carona.objects.get()
         self.assertIsNone(carona.origem_lat)
         self.assertIsNone(carona.distancia_metros)
         calcular.assert_not_called()
 
-    def test_sem_chave_passo_2_nao_mostra_mapa(self):
-        self.enviar_passo_1(TRAJETO)
-
-        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+    def test_sem_chave_publica_em_uma_tela(self):
+        resposta = self.client.get(reverse('caronas:oferecer'))
+        self.assertContains(resposta, 'Publicar carona')
 
         self.assertNotContains(resposta, 'id="mapa-rota"')
 
@@ -476,3 +492,292 @@ class FormatarTests(TestCase):
         self.assertEqual(rotas.formatar_duracao(1282), '21 min')
         self.assertEqual(rotas.formatar_duracao(3900), '1 h 05 min')
         self.assertEqual(rotas.formatar_duracao(7200), '2 h')
+
+
+def criar_carona(motorista, saida, duracao_segundos=None, **extra):
+    dados = {
+        'origem': 'Centro, Pau dos Ferros - RN',
+        'destino': 'IFRN Campus Pau dos Ferros',
+        'ponto_encontro': 'Praça da Matriz',
+        'vagas': 3,
+        **extra,
+    }
+    return Carona.objects.create(motorista=motorista, data_hora=saida,
+                                 duracao_segundos=duracao_segundos, **dados)
+
+
+class DetalheComRotaTests(TestCase):
+    def setUp(self):
+        usuarios = get_user_model().objects
+        self.motorista = usuarios.create_user('20231014040001')
+        self.passageiro = usuarios.create_user('20231014040002')
+        self.client.force_login(self.passageiro)
+
+    def carona_com_rota(self):
+        return criar_carona(
+            self.motorista, timezone.now() + timedelta(days=1), duracao_segundos=1282,
+            distancia_metros=13039, rota_polyline='abc123',
+            pontos_no_caminho=[{'tipo': 'parada', 'nome': 'Posto', 'lat': -6.1, 'lng': -38.2}],
+            observacao_caminho='Volto pela RN-177',
+            **{campo: Decimal(valor) for campo, valor in COORDENADAS.items()},
+        )
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+    def test_mostra_mapa_distancia_e_chegada(self):
+        carona = self.carona_com_rota()
+
+        resposta = self.client.get(reverse('caronas:detalhe', args=[carona.pk]))
+
+        chegada = timezone.localtime(carona.data_hora + timedelta(seconds=1282))
+        self.assertContains(resposta, 'id="mapa-rota"')
+        self.assertContains(resposta, 'caronas/js/mapa_rota.js')
+        self.assertContains(resposta, 'key=chave-de-teste')
+        self.assertContains(resposta, '13,0 km')
+        self.assertContains(resposta, '21 min')
+        self.assertContains(resposta, f'chegada prevista {chegada:%H:%M}')
+        self.assertContains(resposta, 'Para em Posto')
+        self.assertContains(resposta, 'Volto pela RN-177')
+
+    def test_sem_chave_mostra_numeros_mas_nao_carrega_o_maps(self):
+        carona = self.carona_com_rota()
+
+        resposta = self.client.get(reverse('caronas:detalhe', args=[carona.pk]))
+
+        self.assertContains(resposta, '13,0 km')
+        self.assertNotContains(resposta, 'id="mapa-rota"')
+        self.assertNotContains(resposta, 'maps.googleapis.com')
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+    def test_carona_sem_rota_nao_mostra_mapa(self):
+        carona = criar_carona(self.motorista, timezone.now() + timedelta(days=1))
+
+        resposta = self.client.get(reverse('caronas:detalhe', args=[carona.pk]))
+
+        self.assertNotContains(resposta, 'id="mapa-rota"')
+        self.assertNotContains(resposta, 'chegada prevista')
+
+
+class HorariosSobrepostosTests(PublicarCaronaTestCase):
+    def setUp(self):
+        super().setUp()
+        self.outro = get_user_model().objects.create_user('20231014040002')
+        self.saida = timezone.make_aware(
+            datetime.strptime(TRAJETO['data'] + ' ' + TRAJETO['horario'], '%Y-%m-%d %H:%M'))
+
+    def test_bloqueia_oferecer_durante_outra_carona_que_ofereco(self):
+        criar_carona(self.motorista, self.saida - timedelta(minutes=30), duracao_segundos=3600)
+
+        resposta = self.enviar_passo_1(TRAJETO)
+
+        self.assertContains(resposta, 'nesse horário')
+        self.assertNotIn('nova_carona', self.client.session)
+
+    def test_bloqueia_oferecer_durante_carona_que_reservei(self):
+        carona = criar_carona(self.outro, self.saida + timedelta(minutes=20))
+        carona.reservas.create(passageiro=self.motorista)
+
+        resposta = self.enviar_passo_1(TRAJETO)
+
+        self.assertContains(resposta, 'nesse horário')
+
+    def test_permite_oferecer_depois_da_chegada_da_anterior(self):
+        criar_carona(self.motorista, self.saida - timedelta(minutes=30), duracao_segundos=1800)
+
+        self.enviar_passo_1(TRAJETO)
+
+        self.assertEqual(Carona.objects.filter(motorista=self.motorista).count(), 2)
+
+    def test_ignora_caronas_canceladas_e_reservas_recusadas(self):
+        criar_carona(self.motorista, self.saida, status=Carona.Status.CANCELADA)
+        carona = criar_carona(self.outro, self.saida)
+        carona.reservas.create(passageiro=self.motorista, status='recusada')
+
+        self.enviar_passo_1(TRAJETO)
+
+        self.assertEqual(Carona.objects.filter(motorista=self.motorista).count(), 2)
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_confere_de_novo_ao_publicar(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+        criar_carona(self.motorista, self.saida)
+
+        resposta = self.enviar_passo_2()
+
+        self.assertRedirects(resposta, reverse('caronas:oferecer'))
+        self.assertEqual(Carona.objects.filter(motorista=self.motorista).count(), 1)
+
+    def test_bloqueia_editar_para_horario_sobreposto(self):
+        criar_carona(self.motorista, self.saida, duracao_segundos=3600)
+        outra = criar_carona(self.motorista, self.saida + timedelta(hours=3))
+        local = timezone.localtime(self.saida + timedelta(minutes=30))
+
+        resposta = self.client.post(reverse('caronas:editar', args=[outra.pk]), {
+            **TRAJETO, 'data': local.strftime('%Y-%m-%d'), 'horario': local.strftime('%H:%M'),
+            'vagas': 3, 'observacoes': '',
+        })
+
+        self.assertContains(resposta, 'nesse horário')
+        outra.refresh_from_db()
+        self.assertEqual(outra.data_hora, self.saida + timedelta(hours=3))
+
+    def test_editar_sem_mudar_horario_nao_compara_com_ela_mesma(self):
+        carona = criar_carona(self.motorista, self.saida)
+
+        resposta = self.client.post(reverse('caronas:editar', args=[carona.pk]), {
+            **TRAJETO, 'vagas': 4, 'observacoes': ''})
+
+        self.assertNotContains(resposta, 'nesse horário', status_code=302)
+
+    def test_bloqueia_editar_horario_que_conflita_com_passageiro(self):
+        carona = criar_carona(self.motorista, self.saida)
+        carona.reservas.create(passageiro=self.outro, status='aceita')
+        terceiro = get_user_model().objects.create_user('20231014040003')
+        criar_carona(terceiro, self.saida + timedelta(hours=3)).reservas.create(passageiro=self.outro)
+        local = timezone.localtime(self.saida + timedelta(hours=3))
+
+        resposta = self.client.post(reverse('caronas:editar', args=[carona.pk]), {
+            **TRAJETO, 'data': local.strftime('%Y-%m-%d'), 'horario': local.strftime('%H:%M'),
+            'vagas': 3, 'observacoes': '',
+        })
+
+        self.assertContains(resposta, 'tem outra viagem nesse horário')
+        carona.refresh_from_db()
+        self.assertEqual(carona.data_hora, self.saida)
+
+    def test_edita_horario_sem_conflito_para_o_passageiro(self):
+        carona = criar_carona(self.motorista, self.saida)
+        carona.reservas.create(passageiro=self.outro, status='aceita')
+        local = timezone.localtime(self.saida + timedelta(hours=3))
+
+        resposta = self.client.post(reverse('caronas:editar', args=[carona.pk]), {
+            **TRAJETO, 'data': local.strftime('%Y-%m-%d'), 'horario': local.strftime('%H:%M'),
+            'vagas': 3, 'observacoes': '',
+        })
+
+        self.assertEqual(resposta.status_code, 302)
+        carona.refresh_from_db()
+        self.assertEqual(carona.data_hora, self.saida + timedelta(hours=3))
+
+    def test_passageiro_nao_reserva_durante_a_propria_carona(self):
+        criar_carona(self.motorista, self.saida, duracao_segundos=3600)
+        alheia = criar_carona(self.outro, self.saida + timedelta(minutes=45))
+
+        self.client.post(reverse('caronas:solicitar', args=[alheia.pk]))
+
+        self.assertFalse(alheia.reservas.exists())
+
+    def test_passageiro_nao_reserva_carona_que_sai_antes_da_chegada_de_outra(self):
+        terceiro = get_user_model().objects.create_user('20231014040003')
+        longa = criar_carona(terceiro, self.saida, duracao_segundos=2 * 3600)
+        longa.reservas.create(passageiro=self.motorista, status='aceita')
+        depois = criar_carona(self.outro, self.saida + timedelta(minutes=90))
+
+        self.client.post(reverse('caronas:solicitar', args=[depois.pk]))
+
+        self.assertFalse(depois.reservas.exists())
+
+    def test_passageiro_reserva_carona_que_sai_depois_da_chegada(self):
+        terceiro = get_user_model().objects.create_user('20231014040003')
+        curta = criar_carona(terceiro, self.saida, duracao_segundos=1200)
+        curta.reservas.create(passageiro=self.motorista, status='aceita')
+        depois = criar_carona(self.outro, self.saida + timedelta(minutes=30))
+
+        self.client.post(reverse('caronas:solicitar', args=[depois.pk]))
+
+        self.assertTrue(depois.reservas.exists())
+
+
+class BuscaPeloMapsTests(TestCase):
+    ENCANTO = {'destino': 'Encanto', 'destino_lat': '-6.112171', 'destino_lng': '-38.306715'}
+
+    def setUp(self):
+        usuarios = get_user_model().objects
+        self.motorista = usuarios.create_user('20231014040001')
+        self.client.force_login(usuarios.create_user('20231014040002'))
+        self.amanha = timezone.now() + timedelta(days=1)
+
+    def buscar(self, **filtros):
+        resposta = self.client.get(reverse('contas:inicio'), filtros)
+        return {carona.pk for carona in resposta.context['caronas']}
+
+    def carona(self, destino, lat, lng, **extra):
+        return criar_carona(self.motorista, self.amanha, destino=destino,
+                            destino_lat=Decimal(lat), destino_lng=Decimal(lng), **extra)
+
+    def test_acha_destino_perto_mesmo_com_outro_nome(self):
+        perto = self.carona('Praça de Encanto', '-6.110000', '-38.300000')
+        longe = self.carona('Portalegre', '-6.023000', '-37.987000')
+
+        achadas = self.buscar(**self.ENCANTO)
+
+        self.assertIn(perto.pk, achadas)
+        self.assertNotIn(longe.pk, achadas)
+
+    def test_nao_acha_no_canto_do_quadrado_fora_do_raio(self):
+        # ~2,9 km ao norte e ~2,9 km a leste: dentro do quadrado de 3 km, mas a ~4 km em linha reta
+        canto = self.carona('Sítio', '-6.086171', '-38.280715')
+
+        self.assertNotIn(canto.pk, self.buscar(**self.ENCANTO))
+
+    def test_carona_sem_coordenadas_ainda_aparece_pelo_nome(self):
+        antiga = criar_carona(self.motorista, self.amanha, destino='Encanto - RN')
+
+        self.assertIn(antiga.pk, self.buscar(**self.ENCANTO))
+
+    def test_sem_coordenadas_busca_pelo_texto(self):
+        carona = self.carona('Encanto', '-6.112171', '-38.306715')
+
+        self.assertIn(carona.pk, self.buscar(destino='encan'))
+        self.assertNotIn(carona.pk, self.buscar(destino='Portalegre'))
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
+    def test_carrega_as_sugestoes_do_maps_na_busca(self):
+        resposta = self.client.get(reverse('contas:inicio'))
+
+        self.assertContains(resposta, 'contas/js/busca.js')
+        self.assertContains(resposta, 'name="destino_lat"')
+
+    def test_sem_chave_nao_carrega_o_maps_na_busca(self):
+        resposta = self.client.get(reverse('contas:inicio'))
+
+        self.assertNotContains(resposta, 'maps.googleapis.com')
+
+
+class VagasNoDetalheTests(TestCase):
+    def setUp(self):
+        usuarios = get_user_model().objects
+        self.motorista = usuarios.create_user('20231014040001', first_name='Ana', last_name='Souza')
+        self.lara = usuarios.create_user('20231014040002', first_name='Lara', last_name='Dias')
+        self.rui = usuarios.create_user('20231014040003', first_name='Rui', last_name='Lima')
+        Perfil.objects.create(usuario=self.motorista, matricula='1', foto_url='https://suap/ana.jpg')
+        Perfil.objects.create(usuario=self.lara, matricula='2', foto_url='https://suap/lara.jpg')
+        Perfil.objects.create(usuario=self.rui, matricula='3', foto_url='https://suap/rui.jpg',
+                              mostrar_foto_suap=False)
+        self.carona = criar_carona(self.motorista, timezone.now() + timedelta(days=1))
+        self.client.force_login(self.rui)
+
+    def detalhe(self):
+        return self.client.get(reverse('caronas:detalhe', args=[self.carona.pk]))
+
+    def test_mostra_vagas_livres_e_foto_de_quem_foi_aceito(self):
+        Reserva.objects.create(carona=self.carona, passageiro=self.lara, status=Reserva.Status.ACEITA)
+        Reserva.objects.create(carona=self.carona, passageiro=self.rui, status=Reserva.Status.PENDENTE)
+        resposta = self.detalhe()
+        self.assertContains(resposta, '2 de 3 livres')
+        self.assertContains(resposta, 'class="livre"', count=2)
+        self.assertContains(resposta, 'class="ocupado"', count=1)
+        self.assertContains(resposta, 'Vaga ocupada por Lara')
+        self.assertContains(resposta, 'https://suap/lara.jpg')
+        self.assertContains(resposta, 'https://suap/ana.jpg')
+        self.assertNotContains(resposta, 'Vaga ocupada por Rui')
+
+    def test_carona_lotada_e_quem_desligou_a_foto_do_suap(self):
+        self.carona.vagas = 1
+        self.carona.save()
+        Reserva.objects.create(carona=self.carona, passageiro=self.rui, status=Reserva.Status.ACEITA)
+        resposta = self.detalhe()
+        self.assertContains(resposta, 'Lotada')
+        self.assertNotContains(resposta, 'class="livre"')
+        self.assertContains(resposta, 'Vaga ocupada por Rui')
+        self.assertNotContains(resposta, 'https://suap/rui.jpg')

@@ -1,0 +1,126 @@
+body > main {
+  max-width: 580px;
+}
+.chat {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #f6f6fc;
+}
+.topo,
+form,
+.fala {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topo,
+form {
+  padding: 16px;
+  background: white;
+}
+.topo a {
+  color: #453be3;
+  background: #efefff;
+  border-radius: 50%;
+  width: 40px;
+  text-align: center;
+  font-size: 24px;
+  text-decoration: none;
+  line-height: 40px;
+}
+h1,
+.eu,
+b,
+strong {
+  font: 700 20px/1.25 var(--fonte-titulo);
+  margin: 0;
+}
+.eu {
+  margin-left: auto;
+  text-align: right;
+  font-size: 15px;
+  color: #463edd;
+}
+small {
+  display: block;
+  font: normal 13px/1.5 var(--fonte-texto);
+  color: #63627b;
+}
+.rota {
+  padding: 12px 18px;
+  background: #eae9ff;
+  color: #2c246d;
+}
+b {
+  font-size: 14px;
+  display: block;
+  margin-bottom: 3px;
+}
+#lista {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 15px 18px;
+}
+.fala {
+  align-items: flex-end;
+  margin-top: 16px;
+  gap: 7px;
+  font-size: 15px;
+}
+.balao {
+  background: white;
+  border-radius: 18px 18px 18px 4px;
+  padding: 10px 14px;
+  max-width: 79%;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 3px #18134510;
+}
+strong {
+  display: block;
+  font-size: 13px;
+  color: #493fd5;
+  margin-bottom: 3px;
+}
+.minha {
+  justify-content: flex-end;
+}
+.minha .balao {
+  background: #4c47ed;
+  color: white;
+  border-radius: 18px 18px 4px 18px;
+}
+time {
+  float: right;
+  font-size: 11px;
+  margin: 6px 0 0 12px;
+  opacity: 0.76;
+}
+input {
+  min-width: 0;
+  flex: 1;
+  font: 16px var(--fonte-texto);
+  padding: 13px 16px;
+  border: 1px solid #deddeb;
+  background: #f8f8fc;
+  border-radius: 32px;
+}
+form .botao {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+}
+[role="alert"] {
+  color: #ad1938;
+  text-align: center;
+}
+@media (min-width: 600px) {
+  .chat {
+    margin: 3vh auto;
+    height: 94dvh;
+    border: 1px solid #e4e3ef;
+    border-radius: 24px;
+    box-shadow: 0 10px 40px #2615780d;
+    overflow: hidden;
+  }
+}

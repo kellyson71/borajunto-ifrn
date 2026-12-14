@@ -5,7 +5,8 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.utils import timezone
 from PIL import Image, ImageOps
 
-from .models import Perfil, conta_suspensa
+from .backends import motivo_bloqueio
+from .models import Perfil
 
 TAMANHO_FOTO = 256
 LIMITE_FOTO = 5 * 1024 * 1024
@@ -39,14 +40,9 @@ class EntrarForm(AuthenticationForm):
         return super().get_invalid_login_error()
 
     def confirm_login_allowed(self, user):
-        if not conta_suspensa(user):
-            return
-        if user.is_active:
-            fim = timezone.localtime(user.perfil.suspensa_ate)
-            mensagem = f'Sua conta está suspensa até {fim:%d/%m/%Y às %H:%M}.'
-        else:
-            mensagem = 'Sua conta foi suspensa pela moderação.'
-        raise forms.ValidationError(mensagem, code='inactive')
+        motivo = motivo_bloqueio(user)
+        if motivo:
+            raise forms.ValidationError(motivo, code='inactive')
 
 
 def processar_foto(arquivo):
@@ -71,7 +67,7 @@ class EditarPerfilForm(forms.ModelForm):
 
     class Meta:
         model = Perfil
-        fields = ['apresentacao', 'receber_lembretes']
+        fields = ['apresentacao', 'receber_lembretes', 'mostrar_foto_suap']
         widgets = {
             'apresentacao': forms.Textarea(attrs={
                 'rows': 4,
@@ -79,7 +75,10 @@ class EditarPerfilForm(forms.ModelForm):
                 'placeholder': 'Conte um pouco sobre você: curso, horários, se curte conversar na viagem…',
             }),
         }
-        labels = {'receber_lembretes': 'Lembrete antes da carona'}
+        labels = {
+            'receber_lembretes': 'Lembrete antes da carona',
+            'mostrar_foto_suap': 'Foto do SUAP',
+        }
 
     def clean_foto(self):
         foto = self.cleaned_data.get('foto')

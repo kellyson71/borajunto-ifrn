@@ -2,6 +2,7 @@
 {% load static icones %}
 
 {% block titulo %}Início · BoraJunto{% endblock %}
+{% block cor_do_topo %}#4c47ed{% endblock %}
 
 {% block cabeca %}
 {% include 'fontes.html' %}
@@ -35,14 +36,19 @@
 
   <form method="get" class="busca" role="search" aria-label="Buscar caronas">
     {% for campo in busca %}{% for erro in campo.errors %}<p class="erro" role="alert">{{ campo.label }}: {{ erro }}</p>{% endfor %}{% endfor %}
-    <label class="local">
-      <span class="marcador-origem" aria-hidden="true"></span>
-      <input type="text" name="origem" value="{{ busca.origem.value|default:'' }}" placeholder="Origem" aria-label="Origem" maxlength="255">
-    </label>
-    <label class="local">
-      <img src="{% static 'contas/img/destino.svg' %}" width="12" height="14" alt="">
-      <input type="text" name="destino" value="{{ busca.destino.value|default:'' }}" placeholder="Destino" aria-label="Destino" maxlength="255">
-    </label>
+    {% for campo in busca.hidden_fields %}{{ campo }}{% endfor %}
+    <div class="local-busca">
+      <label class="local">
+        <span class="marcador-origem" aria-hidden="true"></span>
+        <input type="text" name="origem" id="id_origem" data-local="origem" value="{{ busca.origem.value|default:'' }}" placeholder="Origem" aria-label="Origem" maxlength="255" autocomplete="off">
+      </label>
+    </div>
+    <div class="local-busca">
+      <label class="local">
+        <img src="{% static 'contas/img/destino.svg' %}" width="12" height="14" alt="">
+        <input type="text" name="destino" id="id_destino" data-local="destino" value="{{ busca.destino.value|default:'' }}" placeholder="Destino" aria-label="Destino" maxlength="255" autocomplete="off">
+      </label>
+    </div>
     <div class="detalhes">
       <label><span>{{ busca.data.label }}</span>{{ busca.data }}</label>
       <label><span>{{ busca.hora.label }}</span>{{ busca.hora }}</label>
@@ -99,4 +105,18 @@
 </section>
 
 {% include 'barra.html' with ativa='inicio' %}
+
+<script>
+  // O Safari escreve a data de hoje nos campos vazios; a classe deixa o texto apagado até preencher.
+  for (const campo of document.querySelectorAll('.detalhes input')) {
+    const marcar = () => campo.classList.toggle('vazio', !campo.value);
+    campo.addEventListener('input', marcar);
+    marcar();
+  }
+</script>
+{% if maps.chave %}
+  {{ maps|json_script:'maps-config' }}
+  <script src="{% static 'contas/js/busca.js' %}"></script>
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ maps.chave }}&libraries=places&language=pt-BR&region=BR&loading=async&callback=iniciarBusca" async></script>
+{% endif %}
 {% endblock %}

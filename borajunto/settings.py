@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "caronas",
+    "chat",
     "contas",
     "notificacoes",
     "avaliacoes",
@@ -65,6 +66,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "caronas.views.avisos_viagens",
             ],
         },
     },
@@ -76,8 +78,8 @@ WSGI_APPLICATION = "borajunto.wsgi.application"
 
 PWA_APP_NAME = "BoraJunto"
 PWA_APP_DESCRIPTION = "Caronas estudantis entre quem vai para o mesmo lugar"
-PWA_APP_THEME_COLOR = "#1D5BFF"
-PWA_APP_BACKGROUND_COLOR = "#ffffff"
+PWA_APP_THEME_COLOR = "#f7f6fb"
+PWA_APP_BACKGROUND_COLOR = "#f7f6fb"
 PWA_APP_DISPLAY = "standalone"
 PWA_APP_SCOPE = "/"
 PWA_APP_ORIENTATION = "any"
@@ -184,16 +186,20 @@ STATICFILES_DIRS = [
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-# Autenticação: estudantes entram pelo SUAP; o ModelBackend fica para o Django Admin.
+# Autenticação: estudantes entram pelo SUAP; senha local só no Django Admin.
 AUTHENTICATION_BACKENDS = [
     "contas.backends.SuapBackend",
-    "django.contrib.auth.backends.ModelBackend",
+    "contas.backends.AdminBackend",
 ]
 LOGIN_URL = "contas:entrar"
 LOGIN_REDIRECT_URL = "contas:inicio"
 LOGOUT_REDIRECT_URL = "contas:entrar"
 
 SUAP_URL = os.environ.get("SUAP_URL", "https://suap.ifrn.edu.br")
+
+SUAP_CLIENT_ID = os.getenv("SUAP_CLIENT_ID")
+SUAP_CLIENT_SECRET = os.getenv("SUAP_CLIENT_SECRET")
+SUAP_REDIRECT_URI = os.getenv("SUAP_REDIRECT_URI")
 
 GOOGLE_MAPS_BROWSER_KEY = os.environ.get("GOOGLE_MAPS_BROWSER_KEY", "")
 GOOGLE_MAPS_SERVER_KEY = os.environ.get("GOOGLE_MAPS_SERVER_KEY", "")

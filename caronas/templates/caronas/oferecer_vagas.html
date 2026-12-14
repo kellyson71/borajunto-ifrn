@@ -15,12 +15,11 @@
   {% csrf_token %}
   <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
   <div class="cabecalho">
-    <a class="voltar" href="{% url 'caronas:oferecer' %}" aria-label="Voltar ao passo 1">
+    <a class="voltar" href="{% url 'caronas:oferecer' %}" aria-label="Voltar ao trajeto">
       <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
     </a>
     <h1>Oferecer carona</h1>
-    <p>Passo 2 de 2 · vagas e observações</p>
-    <div class="progresso" aria-hidden="true"><span class="feito"></span><span class="feito"></span></div>
+    <p>Revise a rota antes de publicar</p>
   </div>
 
   <div class="formulario">
@@ -93,11 +92,23 @@
   </div>
 
   <div class="confirmar">
-    <button type="submit" class="botao">{% icone 'enviar' %}Publicar carona</button>
+    <button type="submit" class="botao" id="publicar">{% icone 'enviar' %}Publicar carona</button>
   </div>
 </form>
 
 <script>
+  // O botão de publicar fica cinza até a pessoa ver a página inteira; antes disso, tocar nele leva até o fim.
+  const publicar = document.getElementById('publicar');
+  const noFim = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 24;
+  publicar.classList.toggle('aguardando', !noFim());
+  addEventListener('scroll', () => noFim() && publicar.classList.remove('aguardando'), { passive: true });
+  publicar.addEventListener('click', function (evento) {
+    if (publicar.classList.contains('aguardando')) {
+      evento.preventDefault();
+      scrollTo(0, document.documentElement.scrollHeight);
+    }
+  });
+
   const vagas = document.getElementById('id_vagas');
 
   document.querySelector('.menos').addEventListener('click', function () {

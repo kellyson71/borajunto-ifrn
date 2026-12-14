@@ -2,6 +2,7 @@
 {% load static icones %}
 
 {% block titulo %}Detalhe da carona · BoraJunto{% endblock %}
+{% block cor_do_topo %}#4c47ed{% endblock %}
 
 {% block cabeca %}
 {% include 'fontes.html' %}
@@ -41,19 +42,49 @@
       <div class="paradas">
         <strong>{{ carona.origem }}</strong>
         <p>saída {{ carona.data_hora|time:'H:i' }} · encontro em {{ carona.ponto_encontro }}</p>
+        {% if carona.pontos_no_caminho %}
+          <ul class="pontos-caminho" aria-label="Pontos no caminho">
+            {% for ponto in carona.pontos_no_caminho %}
+              <li><span class="numero" aria-hidden="true">{{ forloop.counter }}</span>{% if ponto.tipo == 'parada' %}Para em{% else %}Passa por{% endif %} {{ ponto.nome }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
         <strong class="chegada">{{ carona.destino }}</strong>
+        {% if carona.duracao_segundos is not None %}<p>chegada prevista {{ carona.chegada|time:'H:i' }}</p>{% endif %}
       </div>
     </div>
+
+    {% if carona.distancia_metros is not None %}
+      <div class="numeros-da-rota">
+        <span><strong>{{ carona.distancia_texto }}</strong></span>
+        <span><strong>{{ carona.duracao_texto }}</strong></span>
+        <span>{% icone 'relogio' 14 %}{{ carona.data_hora|time:'H:i' }} → <strong>{{ carona.chegada|time:'H:i' }}</strong></span>
+      </div>
+    {% endif %}
+
+    {% if mapa %}
+      <div id="mapa-rota" class="mapa" role="img" aria-label="Mapa da rota de {{ carona.origem }} até {{ carona.destino }}"></div>
+    {% endif %}
+
+    {% if carona.observacao_caminho %}<p class="observacoes">{{ carona.observacao_caminho }}</p>{% endif %}
   </section>
 
   <section class="card" aria-labelledby="titulo-vagas">
-    <h2 id="titulo-vagas">Vagas</h2>
-    <ul class="assentos" aria-label="{{ carona.vagas_restantes }} de {{ carona.vagas }} vagas livres">
-      {% for vaga in livres %}
-        <li><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt=""></li>
+    <div class="titulo-vagas">
+      <h2 id="titulo-vagas">Vagas</h2>
+      <span class="restantes{% if not livres %} lotada{% endif %}">
+        {% if livres %}{{ livres|length }} de {{ carona.vagas }} livre{{ livres|length|pluralize }}{% else %}Lotada{% endif %}
+      </span>
+    </div>
+    <ul class="assentos" aria-label="{{ livres|length }} de {{ carona.vagas }} vagas livres">
+      {% for passageiro in passageiros %}
+        <li class="ocupado" title="{{ passageiro.first_name }}">
+          {% include 'contas/_avatar.html' with usuario=passageiro %}
+          <span class="sr-only">Vaga ocupada por {{ passageiro.first_name }}</span>
+        </li>
       {% endfor %}
-      {% for vaga in ocupadas %}
-        <li class="ocupado"><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt=""></li>
+      {% for vaga in livres %}
+        <li class="livre"><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt=""><span class="sr-only">Vaga livre</span></li>
       {% endfor %}
     </ul>
     {% if carona.observacoes %}<p class="observacoes">{{ carona.observacoes|linebreaksbr }}</p>{% endif %}
@@ -110,4 +141,10 @@
     <span class="botao" aria-disabled="true">{% icone 'bloqueado' %}Carona indisponível</span>
   {% endif %}
 </div>
+
+{% if mapa %}
+  {{ mapa|json_script:'mapa-config' }}
+  <script src="{% static 'caronas/js/mapa_rota.js' %}"></script>
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ mapa.chave }}&libraries=geometry,marker,places&language=pt-BR&region=BR&loading=async&callback=mostrarMapaDaRota" async></script>
+{% endif %}
 {% endblock %}

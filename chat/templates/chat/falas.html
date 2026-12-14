@@ -1,0 +1,11 @@
+{% for m in falas %}
+<div data-id="{{ m.pk }}" class="fala {% if m.autor_id == user.pk %}minha{% endif %}">
+  {% if m.autor_id != user.pk %}
+  <span class="avatar">{{ m.autor.first_name|first }}{{ m.autor.last_name|first }}{% if m.autor.perfil.foto_exibida_url %}<img src="{{ m.autor.perfil.foto_exibida_url }}" referrerpolicy="no-referrer" onerror="this.remove()" alt="">{% endif %}</span>
+  {% endif %}
+  <div class="balao">
+    {% if m.autor_id != user.pk %}<strong>{{ m.autor.get_full_name }}{% if m.autor_id == c.motorista_id %} · Motorista{% endif %}</strong>{% endif %}
+    {{ m.texto }} <time>{{ m.criada|time:"H:i" }}</time>
+  </div>
+</div>
+{% endfor %}
