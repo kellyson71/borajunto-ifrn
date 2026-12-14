@@ -67,7 +67,7 @@ class EditarPerfilForm(forms.ModelForm):
 
     class Meta:
         model = Perfil
-        fields = ['apresentacao', 'receber_lembretes']
+        fields = ['apresentacao', 'receber_lembretes', 'mostrar_foto_suap']
         widgets = {
             'apresentacao': forms.Textarea(attrs={
                 'rows': 4,
@@ -75,7 +75,10 @@ class EditarPerfilForm(forms.ModelForm):
                 'placeholder': 'Conte um pouco sobre você: curso, horários, se curte conversar na viagem…',
             }),
         }
-        labels = {'receber_lembretes': 'Lembrete antes da carona'}
+        labels = {
+            'receber_lembretes': 'Lembrete antes da carona',
+            'mostrar_foto_suap': 'Foto do SUAP',
+        }
 
     def clean_foto(self):
         foto = self.cleaned_data.get('foto')

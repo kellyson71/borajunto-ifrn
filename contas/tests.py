@@ -149,7 +149,7 @@ class EditarPerfilTests(TestCase):
         return SimpleUploadedFile(f'foto.{formato.lower()}', arquivo.getvalue(), f'image/{formato.lower()}')
 
     def salvar(self, **dados):
-        dados = {'apresentacao': '', 'receber_lembretes': 'on', **dados}
+        dados = {'apresentacao': '', 'receber_lembretes': 'on', 'mostrar_foto_suap': 'on', **dados}
         return self.client.post('/perfil/editar/', dados)
 
     def test_tela_abre(self):
@@ -164,6 +164,20 @@ class EditarPerfilTests(TestCase):
         self.assertEqual(self.ana.perfil.apresentacao, 'Curto conversar na viagem.')
         self.assertFalse(self.ana.perfil.receber_lembretes)
         self.assertContains(self.client.get('/perfil/'), 'Curto conversar na viagem.')
+
+    def test_foto_do_suap_aparece_por_padrao_e_pode_ser_desligada(self):
+        self.assertTrue(self.ana.perfil.mostrar_foto_suap)
+        self.assertContains(self.client.get('/perfil/'), 'https://suap/ana.jpg')
+        self.salvar(mostrar_foto_suap='')
+        self.ana.perfil.refresh_from_db()
+        self.assertFalse(self.ana.perfil.mostrar_foto_suap)
+        self.assertEqual(self.ana.perfil.foto_exibida_url, '')
+        self.assertNotContains(self.client.get('/perfil/'), 'https://suap/ana.jpg')
+
+    def test_foto_enviada_continua_mesmo_sem_a_do_suap(self):
+        self.salvar(foto=self.imagem(), mostrar_foto_suap='')
+        self.ana.perfil.refresh_from_db()
+        self.assertIn(reverse('contas:foto', args=[self.ana.pk]), self.ana.perfil.foto_exibida_url)
 
     def test_apresentacao_tem_limite(self):
         resposta = self.salvar(apresentacao='a' * 281)
@@ -219,14 +233,19 @@ class EditarPerfilTests(TestCase):
             resposta = self.salvar(foto=self.imagem())
         self.assertContains(resposta, 'no máximo 500 pixels')
 
-    def test_avatar_mostra_so_a_foto_enviada(self):
+    def test_avatar_usa_a_foto_do_suap_ate_ser_desligada(self):
         carona = Carona.objects.create(motorista=self.ana, origem='Natal', destino='Parnamirim',
                                        ponto_encontro='Portão', vagas=2,
                                        data_hora=timezone.now() + timedelta(days=1))
         self.client.force_login(self.lucas)
         detalhe = self.client.get(f'/caronas/{carona.pk}/')
+        self.assertContains(detalhe, 'https://suap/ana.jpg')
+
+        Perfil.objects.filter(usuario=self.ana).update(mostrar_foto_suap=False)
+        detalhe = self.client.get(f'/caronas/{carona.pk}/')
         self.assertNotContains(detalhe, 'https://suap/ana.jpg')
         self.assertContains(detalhe, '>AS</span>')
+        Perfil.objects.filter(usuario=self.ana).update(mostrar_foto_suap=True)
 
         self.client.force_login(self.ana)
         self.salvar(foto=self.imagem(), apresentacao='Saio sempre pontualmente.')
@@ -236,13 +255,16 @@ class EditarPerfilTests(TestCase):
             self.assertContains(self.client.get(url), self.ana.perfil.foto_enviada_url)
         self.assertContains(self.client.get(f'/caronas/{carona.pk}/'), 'Saio sempre pontualmente.')
 
-    def test_explica_que_a_foto_do_suap_so_aparece_para_a_pessoa(self):
+    def test_explica_quem_ve_a_foto_do_suap(self):
         resposta = self.client.get('/perfil/editar/')
-        self.assertContains(resposta, 'A foto do SUAP só aparece para você.')
+        self.assertContains(resposta, 'Sua foto do SUAP aparece para os outros.')
+
+        self.salvar(mostrar_foto_suap='')
+        self.assertContains(self.client.get('/perfil/editar/'), 'A foto do SUAP está desligada.')
 
         self.client.force_login(self.lucas)
         resposta = self.client.get('/perfil/editar/')
-        self.assertNotContains(resposta, 'A foto do SUAP só aparece para você.')
+        self.assertNotContains(resposta, 'dica-foto')
 
     def test_foto_exige_login(self):
         self.salvar(foto=self.imagem())

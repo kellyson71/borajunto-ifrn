@@ -70,13 +70,21 @@
   </section>
 
   <section class="card" aria-labelledby="titulo-vagas">
-    <h2 id="titulo-vagas">Vagas</h2>
-    <ul class="assentos" aria-label="{{ carona.vagas_restantes }} de {{ carona.vagas }} vagas livres">
-      {% for vaga in livres %}
-        <li><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt=""></li>
+    <div class="titulo-vagas">
+      <h2 id="titulo-vagas">Vagas</h2>
+      <span class="restantes{% if not livres %} lotada{% endif %}">
+        {% if livres %}{{ livres|length }} de {{ carona.vagas }} livre{{ livres|length|pluralize }}{% else %}Lotada{% endif %}
+      </span>
+    </div>
+    <ul class="assentos" aria-label="{{ livres|length }} de {{ carona.vagas }} vagas livres">
+      {% for passageiro in passageiros %}
+        <li class="ocupado" title="{{ passageiro.first_name }}">
+          {% include 'contas/_avatar.html' with usuario=passageiro %}
+          <span class="sr-only">Vaga ocupada por {{ passageiro.first_name }}</span>
+        </li>
       {% endfor %}
-      {% for vaga in ocupadas %}
-        <li class="ocupado"><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt=""></li>
+      {% for vaga in livres %}
+        <li class="livre"><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt=""><span class="sr-only">Vaga livre</span></li>
       {% endfor %}
     </ul>
     {% if carona.observacoes %}<p class="observacoes">{{ carona.observacoes|linebreaksbr }}</p>{% endif %}
