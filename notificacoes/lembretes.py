@@ -9,7 +9,6 @@ ANTECEDENCIA = timedelta(minutes=60)
 
 
 def lembrar(carona):
-    """Lembrete para o motorista e os passageiros confirmados, uma vez por pessoa (RF22)."""
     from caronas.models import Reserva
     from contas.models import Perfil
 

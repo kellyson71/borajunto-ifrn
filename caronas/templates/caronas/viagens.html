@@ -14,7 +14,7 @@
     <h2>{{ titulo }} <span>{% if ofereci and forloop.first and pedidos %}{{ pedidos }}{% else %}{{ lista|length }}{% endif %}</span></h2>
     <div class="grade">
     {% for c in lista %}
-      <article id="carona-{{ c.pk }}{% if not ofereci %}-{{ c.pedido.pk }}{% endif %}">
+      <article aria-label="Carona {{ c.origem }} para {{ c.destino }}" id="carona-{{ c.pk }}{% if not ofereci %}-{{ c.pedido.pk }}{% endif %}">
         <div class="linha data">
           <time>{{ c.data_hora|date:"d M" }} · {{ c.data_hora|time:"H:i" }}</time>
           {% if c.status == 'cancelada' or c.status == 'concluida' or ofereci %}
@@ -29,13 +29,13 @@
         <div class="rota"><div>{{ c.origem }}</div><div>{{ c.destino }}</div></div>
         {% if c.aviso %}<div class="aviso {{ c.pedido.status }}">{{ c.aviso }}</div>{% endif %}
         {% if ofereci %}
-          <div class="vagas">{{ c.confirmadas|length }} de {{ c.vagas }} vagas ocupadas</div>
+          <div class="vagas">{{ c.confirmadas|length }} de {{ c.vagas }} vaga{{ c.vagas|pluralize }} ocupada{{ c.vagas|pluralize }}</div>
           {% if c.pendentes %}
           <div class="pedidos">
             <h3>Pedidos de vaga ({{ c.pendentes|length }})</h3>
             {% for r in c.pendentes %}
               {% include 'caronas/_pessoa.html' with pessoa=r.passageiro %}
-              <form class="acoes" method="post">{% csrf_token %}
+              <form class="acoes" aria-label="Pedido de {{ r.passageiro.get_full_name|default:r.passageiro.username }}" method="post">{% csrf_token %}
                 <button class="botao recusar" formaction="{% url 'caronas:recusar' r.pk %}">Recusar</button>
                 {% if c.livres %}<button class="botao" formaction="{% url 'caronas:aceitar' r.pk %}">Aceitar</button>{% else %}<button class="botao" disabled>Sem vagas</button>{% endif %}
               </form>
@@ -74,7 +74,7 @@
         {% elif ofereci and c.status == 'em_andamento' %}
           <form method="post" action="{% url 'caronas:concluir' c.pk %}">{% csrf_token %}<button class="botao">Concluir carona</button></form>
         {% elif c.status == 'concluida' %}
-          {% if ofereci or c.pedido.status == 'aceita' %}<a class="link" href="{% url 'avaliacoes:avaliar' c.pk %}">Avaliar viagem →</a>{% endif %}
+          {% if not ofereci and c.pedido.status == 'aceita' %}<a class="link" href="{% url 'avaliacoes:avaliar' c.pk %}">Avaliar motorista →</a>{% endif %}
         {% endif %}
       </article>
     {% endfor %}

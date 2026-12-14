@@ -11,43 +11,27 @@ from .models import Avaliacao
 NOTAS = range(1, 6)
 
 
-def participantes(carona):
-    """Motorista e passageiros confirmados de uma carona (RN19)."""
-    passageiros = [r.passageiro for r in carona.reservas.filter(
-        status=Reserva.Status.ACEITA).select_related('passageiro__perfil')]
-    return [carona.motorista, *passageiros]
-
-
 @login_required
 def avaliar(request, pk):
-    """Notas de 1 a 5 estrelas aos demais participantes de uma carona concluída (RF24)."""
     carona = get_object_or_404(Carona.objects.select_related('motorista'), pk=pk,
                                status=Carona.Status.CONCLUIDA)
-    pessoas = participantes(carona)
-    if request.user not in pessoas:
+    motorista = carona.motorista
+    if request.user == motorista or not carona.reservas.filter(
+            passageiro=request.user, status=Reserva.Status.ACEITA).exists():
         raise Http404
-    avaliados = [p for p in pessoas if p != request.user]  # ninguém avalia a si próprio
-    anteriores = dict(Avaliacao.objects.filter(carona=carona, avaliador=request.user)
-                      .values_list('avaliado_id', 'nota'))
+    anterior = Avaliacao.objects.filter(
+        carona=carona, avaliador=request.user, avaliado=motorista
+    ).values_list('nota', flat=True).first()
 
     if request.method == 'POST':
-        salvas = 0
-        for pessoa in avaliados:
-            nota = request.POST.get(f'nota_{pessoa.pk}', '')
-            if nota.isdigit() and int(nota) in NOTAS:
-                # Na mesma carona, a nova nota substitui a anterior (RN20).
-                Avaliacao.objects.update_or_create(
-                    carona=carona, avaliador=request.user, avaliado=pessoa,
-                    defaults={'nota': int(nota)})
-                salvas += 1
-        if salvas:
+        nota = request.POST.get('nota', '')
+        if nota in ('1', '2', '3', '4', '5'):
+            Avaliacao.objects.update_or_create(
+                carona=carona, avaliador=request.user, avaliado=motorista,
+                defaults={'nota': int(nota)})
             messages.success(request, 'Avaliação registrada. Obrigado!')
-            aba = '' if carona.motorista == request.user else '?aba=solicitei'
-            return redirect(reverse('caronas:viagens') + aba)
-        messages.error(request, 'Escolha de 1 a 5 estrelas para pelo menos uma pessoa.')
+            return redirect(reverse('caronas:viagens') + '?aba=solicitei')
+        messages.error(request, 'Escolha de 1 a 5 estrelas para o motorista.')
 
-    for pessoa in avaliados:
-        pessoa.nota_anterior = anteriores.get(pessoa.pk)
-        pessoa.papel = 'Motorista' if pessoa == carona.motorista else 'Passageiro'
     return render(request, 'avaliacoes/avaliar.html', {
-        'carona': carona, 'avaliados': avaliados, 'notas': NOTAS})
+        'carona': carona, 'motorista': motorista, 'anterior': anterior, 'notas': NOTAS})
