@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static icones %}
 
 {% block titulo %}Detalhe da carona · BoraJunto{% endblock %}
 
@@ -21,8 +21,8 @@
 
 <div class="tela">
   {% with motorista=carona.motorista %}
-    <section class="card motorista" aria-label="Motorista">
-      <span class="avatar" aria-hidden="true">{{ motorista.first_name|slice:':1'|upper }}{{ motorista.last_name|slice:':1'|upper }}</span>
+    <a class="card motorista" href="{% url 'contas:perfil_publico' motorista.pk %}" aria-label="Ver perfil do motorista">
+      {% include 'contas/_avatar.html' with usuario=motorista %}
       <div>
         <strong>{{ motorista.get_full_name|default:motorista.username }}</strong>
         {% if motorista.perfil %}<p>{{ motorista.perfil.curso|default:'Estudante' }}{% if motorista.perfil.campus %} · Campus {{ motorista.perfil.campus }}{% endif %}</p>{% endif %}
@@ -31,7 +31,8 @@
           · {{ caronas_do_motorista }} carona{{ caronas_do_motorista|pluralize }}{% if motorista.perfil %} · mat. {{ motorista.perfil.matricula|slice:':4' }}****{% endif %}
         </p>
       </div>
-    </section>
+      {% if motorista.perfil.apresentacao %}<p class="apresentacao">{{ motorista.perfil.apresentacao }}</p>{% endif %}
+    </a>
   {% endwith %}
 
   <section class="card" aria-label="Trajeto">
@@ -66,24 +67,43 @@
 
 <div class="rodape">
   {% if carona.motorista == user %}
-    <a class="botao contorno" href="{% url 'caronas:viagens' %}"><span>Gerenciar em Minhas viagens</span></a>
+
+    <a class="botao contorno" href="{% url 'caronas:viagens' %}">
+      {% icone 'carro' %}
+      <span>Gerenciar em Minhas viagens</span>
+    </a>
   {% elif reserva and carona.status == 'concluida' %}
     <a class="botao" href="{% url 'avaliacoes:avaliar' carona.pk %}">Avaliar participantes</a>
   {% elif reserva and not reserva.cancelavel %}
-    <p class="situacao">{% if reserva.status == 'aceita' %}Sua vaga está confirmada. Não dá mais para cancelar.{% else %}A carona já está no horário de saída.{% endif %}</p>
+    <p class="situacao">
+      {% if reserva.status == 'aceita' %}
+        Sua vaga está confirmada. Não dá mais para cancelar.
+      {% else %}
+        A carona já está no horário de saída.
+      {% endif %}
+    </p>
   {% elif reserva %}
     <form method="post" action="{% url 'caronas:cancelar' reserva.pk %}">
       {% csrf_token %}
-      <p class="situacao">{% if reserva.status == 'aceita' %}Sua vaga está confirmada.{% else %}Aguardando a resposta do motorista.{% endif %}</p>
-      <button type="submit" class="botao cancelar">{% if reserva.status == 'aceita' %}Cancelar reserva{% else %}Cancelar solicitação{% endif %}</button>
+      <p class="situacao">
+        {% if reserva.status == 'aceita' %}
+          {% icone 'confirmado' 16 %}Sua vaga está confirmada.
+        {% else %}
+          {% icone 'relogio' 16 %}Aguardando a resposta do motorista.
+        {% endif %}
+      </p>
+      <button type="submit" class="botao cancelar">
+        {% icone 'fechar' %}
+        {% if reserva.status == 'aceita' %}Cancelar reserva{% else %}Cancelar solicitação{% endif %}
+      </button>
     </form>
   {% elif disponivel %}
     <form method="post" action="{% url 'caronas:solicitar' carona.pk %}">
       {% csrf_token %}
-      <button type="submit" class="botao">Solicitar vaga</button>
+      <button type="submit" class="botao">{% icone 'pedir-vaga' %}Solicitar vaga</button>
     </form>
   {% else %}
-    <span class="botao" aria-disabled="true">Carona indisponível</span>
+    <span class="botao" aria-disabled="true">{% icone 'bloqueado' %}Carona indisponível</span>
   {% endif %}
 </div>
 {% endblock %}

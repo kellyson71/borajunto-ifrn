@@ -12,7 +12,7 @@ from notificacoes.lembretes import lembrar, perto_do_horario
 from notificacoes.models import Notificacao
 
 from .forms import CancelarCaronaForm, EditarCaronaForm, TrajetoForm, VagasForm
-from .models import Carona, Reserva
+from .models import Carona, Reserva, caronas_concluidas
 
 
 @login_required
@@ -69,17 +69,12 @@ def oferecer_vagas(request):
 def detalhe(request, pk):
     carona = get_object_or_404(
         Carona.objects.com_vagas_restantes().com_reputacao_do_motorista()
-        .select_related('motorista__perfil'),
+        .select_related('motorista__perfil').defer('motorista__perfil__foto'),
         pk=pk,
-    )
-    motorista = carona.motorista
-    caronas_do_motorista = (
-        Carona.objects.filter(motorista=motorista, status='concluida').count()
-        + Reserva.objects.filter(passageiro=motorista, status='aceita', carona__status='concluida').count()
     )
     return render(request, 'caronas/detalhe.html', {
         'carona': carona,
-        'caronas_do_motorista': caronas_do_motorista,
+        'caronas_do_motorista': caronas_concluidas(carona.motorista),
         'livres': range(max(carona.vagas_restantes, 0)),
         'ocupadas': range(carona.vagas - max(carona.vagas_restantes, 0)),
         'reserva': carona.reservas.filter(passageiro=request.user, status__in=Reserva.ATIVAS).first(),
@@ -166,7 +161,8 @@ def viagens(request):
         Prefetch('reservas', to_attr='confirmadas', queryset=Reserva.objects.filter(
             status=Reserva.Status.ACEITA).select_related('passageiro')),
         Prefetch('reservas', to_attr='pendentes', queryset=Reserva.objects.filter(
-            status=Reserva.Status.PENDENTE).select_related('passageiro__perfil')),
+            status=Reserva.Status.PENDENTE).select_related('passageiro__perfil')
+            .defer('passageiro__perfil__foto')),
     )
     for carona in caronas:
         carona.livres = range(max(carona.vagas - len(carona.confirmadas), 0))

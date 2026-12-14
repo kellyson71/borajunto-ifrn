@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static icones %}
 
 {% block titulo %}Perfil · BoraJunto{% endblock %}
 
@@ -12,23 +12,12 @@
 
 {% block conteudo %}
 <section class="cabecalho">
-  <span class="foto">
-    {% if user.perfil.foto_url %}
-      <img src="{{ user.perfil.foto_url }}" alt="">
-    {% else %}
-      <span aria-hidden="true">{{ user.first_name|slice:':1'|upper }}{{ user.last_name|slice:':1'|upper }}</span>
-    {% endif %}
-  </span>
-  <div class="dados">
-    <h1>{{ user.get_full_name|default:user.username }}</h1>
-    {% if user.perfil %}
-      <p>{{ user.perfil.curso|default:'Estudante' }}{% if user.perfil.campus %} · Campus {{ user.perfil.campus }}{% endif %}</p>
-      <span class="vinculo">VÍNCULO ATIVO · SUAP</span>
-    {% endif %}
-  </div>
+  {% include 'contas/_cabecalho.html' with pessoa=user foto=user.perfil.foto_exibida_url %}
 </section>
 
 <div class="principal">
+  {% if user.perfil.apresentacao %}<p class="apresentacao">{{ user.perfil.apresentacao }}</p>{% endif %}
+
   <dl class="numeros">
     <div><dt>caronas</dt><dd>{{ caronas }}</dd></div>
     <div>
@@ -42,18 +31,22 @@
   </dl>
 
   <ul class="opcoes">
-    <li><a aria-disabled="true"><span>Editar perfil</span><span class="em-breve">Em breve</span></a></li>
-    <li><a aria-disabled="true"><span>Meus dados do SUAP</span><span class="em-breve">Em breve</span></a></li>
-    <li><a href="{% url 'caronas:viagens' %}"><span>Histórico completo</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-    <li><a aria-disabled="true"><span>Privacidade e contato</span><span class="em-breve">Em breve</span></a></li>
-    <li><a aria-disabled="true"><span>Denunciar um problema</span><span class="em-breve">Em breve</span></a></li>
+    {% if user.perfil %}
+      <li><a href="{% url 'contas:editar_perfil' %}"><span>{% icone 'editar-perfil' %}Editar perfil</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
+    {% else %}
+      <li><a aria-disabled="true"><span>{% icone 'editar-perfil' %}Editar perfil</span><span class="em-breve">Sem perfil</span></a></li>
+    {% endif %}
+    <li><a aria-disabled="true"><span>{% icone 'documento' %}Meus dados do SUAP</span><span class="em-breve">Em breve</span></a></li>
+    <li><a href="{% url 'caronas:viagens' %}"><span>{% icone 'historico' %}Histórico completo</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
+    <li><a aria-disabled="true"><span>{% icone 'escudo' %}Privacidade e contato</span><span class="em-breve">Em breve</span></a></li>
+    <li><a aria-disabled="true"><span>{% icone 'bandeira' %}Denunciar um problema</span><span class="em-breve">Em breve</span></a></li>
   </ul>
 
   <p class="privacidade">Coletamos apenas os dados necessários ao funcionamento, conforme a LGPD. Seu contato só aparece para quem tem carona confirmada com você.</p>
 
   <form method="post" action="{% url 'contas:sair' %}">
     {% csrf_token %}
-    <button type="submit" class="sair">Encerrar sessão</button>
+    <button type="submit" class="sair">{% icone 'sair' %}Encerrar sessão</button>
   </form>
 </div>
 
