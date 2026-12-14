@@ -55,8 +55,7 @@
           {% if ofereci and c.confirmadas or c.pedido.status == 'aceita' %}
             <a class="botao conversa" href="{% url 'chat' c.pk %}">
               {% icone 'chat' 19 %} Chat da carona
-              <span class="indicador" hx-get="{% url 'chat' c.pk %}?aviso=1"
-                    hx-trigger="load, every 5s [!document.hidden]"></span>
+              <span id="aviso-chat-{{ c.pk }}" class="indicador"></span>
             </a>
           {% endif %}
         {% endif %}
@@ -94,5 +93,6 @@
     <p>{% if ofereci %}Você ainda não ofereceu caronas.{% else %}Você ainda não pediu uma vaga. <a href="/">Buscar caronas</a>{% endif %}</p>
   {% endfor %}
 </div>
+<div hx-get="{% url 'chat_avisos' %}" hx-trigger="load, every 20s [!document.hidden]" hx-swap="none"></div>
 {% include 'barra.html' with ativa='viagens' %}
 {% endblock %}

@@ -23,6 +23,7 @@ from notificacoes.cron import lembretes
 
 urlpatterns = [
     path("chat/<int:pk>/", chat.conversa, name="chat"),
+    path("chat/avisos/", chat.avisos, name="chat_avisos"),
     path("interno/lembretes/", lembretes, name="cron_lembretes"),
     path("admin/", admin.site.urls),
     path("", include("contas.urls")),
