@@ -1,7 +1,10 @@
 from datetime import datetime
+from decimal import Decimal
 
 from django import forms
 from django.utils import timezone
+
+from . import rotas
 
 
 class BuscaForm(forms.Form):
@@ -43,17 +46,116 @@ class TrajetoForm(forms.Form):
         return dados
 
 
+class OferecerTrajetoForm(TrajetoForm):
+    LOCAIS = ('origem', 'destino', 'ponto_encontro')
+    origem_lat = forms.DecimalField(min_value=-90, max_value=90, required=False, widget=forms.HiddenInput)
+    origem_lng = forms.DecimalField(min_value=-180, max_value=180, required=False, widget=forms.HiddenInput)
+    destino_lat = forms.DecimalField(min_value=-90, max_value=90, required=False, widget=forms.HiddenInput)
+    destino_lng = forms.DecimalField(min_value=-180, max_value=180, required=False, widget=forms.HiddenInput)
+    ponto_encontro_lat = forms.DecimalField(min_value=-90, max_value=90, required=False, widget=forms.HiddenInput)
+    ponto_encontro_lng = forms.DecimalField(min_value=-180, max_value=180, required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for nome in self.LOCAIS:
+            self.preparar_campo_de_local(nome)
+
+    def preparar_campo_de_local(self, nome):
+        campo = self.fields[nome]
+        campo.widget.attrs['autocomplete'] = 'off'
+        campo.widget.attrs['data-local'] = nome
+        campo.widget.attrs['placeholder'] = 'Digite o endereço ou um ponto de referência'
+
+    def clean(self):
+        dados = super().clean()
+        self.validar_locais()
+        return dados
+
+    def validar_locais(self):
+        self.verificar_se_origem_e_destino_sao_diferentes()
+        if rotas.maps_configurado():
+            for nome in self.LOCAIS:
+                self.verificar_coordenadas(nome)
+
+    def verificar_se_origem_e_destino_sao_diferentes(self):
+        mensagem = 'O destino não pode ser o mesmo lugar da origem.'
+
+        origem = self.cleaned_data.get('origem', '').strip().lower()
+        destino = self.cleaned_data.get('destino', '').strip().lower()
+        if origem and origem == destino:
+            self.add_error('destino', mensagem)
+            return
+
+        ponto_origem = self.coordenadas('origem')
+        ponto_destino = self.coordenadas('destino')
+        if ponto_origem is None or ponto_destino is None:
+            return
+
+        distancia = rotas.distancia_em_metros(ponto_origem, ponto_destino)
+        if distancia < 200:
+            self.add_error('destino', mensagem)
+
+    def verificar_coordenadas(self, nome):
+        endereco = self.cleaned_data.get(nome)
+        if not endereco:
+            return
+
+        if self.coordenadas(nome) is None:
+            self.add_error(nome, 'Marque no mapa onde fica esse local (ícone ao lado).')
+
+    def coordenadas(self, nome):
+        lat = self.cleaned_data.get(nome + '_lat')
+        lng = self.cleaned_data.get(nome + '_lng')
+
+        if lat is None or lng is None:
+            return None
+
+        seis_casas = Decimal('0.000001')
+        lat = lat.quantize(seis_casas)
+        lng = lng.quantize(seis_casas)
+        return (lat, lng)
+
+
 class VagasForm(forms.Form):
     vagas = forms.IntegerField(label='Vagas disponíveis', min_value=1, max_value=6, initial=3)
     observacoes = forms.CharField(label='Observações', max_length=500, required=False,
                                   widget=forms.Textarea(attrs={'rows': 3, 'aria-label': 'Observações'}))
+    observacao_caminho = forms.CharField(
+        label='Algo sobre o caminho?',
+        max_length=200,
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: volto pela RN-177 (opcional)'}),
+    )
 
 
-class EditarCaronaForm(TrajetoForm, VagasForm):
+class PublicarCaronaForm(OferecerTrajetoForm, VagasForm):
+    observacao_caminho = None
+
+
+class EditarCaronaForm(OferecerTrajetoForm):
+
+    vagas = forms.IntegerField(label='Vagas', min_value=1, max_value=6)
+    observacoes = forms.CharField(label='Observações', max_length=500, required=False,
+                                  widget=forms.Textarea(attrs={'rows': 3}))
 
     def __init__(self, *args, confirmadas=0, **kwargs):
         super().__init__(*args, **kwargs)
         self.confirmadas = confirmadas
+
+    def validar_locais(self):
+        if self.mudou_local():
+            super().validar_locais()
+
+    def mudou_local(self):
+        for nome in self.LOCAIS:
+            if self.cleaned_data.get(nome) != self.initial.get(nome):
+                return True
+            if rotas.maps_configurado():
+                anterior = (self.initial.get(nome + '_lat'), self.initial.get(nome + '_lng'))
+                atual = self.coordenadas(nome)
+                if atual is not None and atual != anterior:
+                    return True
+        return False
 
     def clean_vagas(self):
         vagas = self.cleaned_data['vagas']

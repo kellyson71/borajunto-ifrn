@@ -290,8 +290,7 @@ article > form > .botao,
   justify-content: flex-start;
 }
 .voltar,
-.contador button,
-#trocar {
+.contador button {
   display: grid;
   place-items: center;
   border: 0;
@@ -328,16 +327,12 @@ textarea {
   margin: 5px 0 12px;
 }
 .caminho {
-  position: relative;
+  display: grid;
+  gap: 8px;
 }
-.caminho input {
-  padding-right: 50px;
-}
-#trocar {
-  position: absolute;
-  right: 10px;
-  top: 62px;
-  box-shadow: 0 0 0 4px white;
+.caminho .inverter {
+  justify-self: center;
+  margin: 0;
 }
 .dupla {
   display: grid;

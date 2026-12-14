@@ -1,0 +1,4 @@
+{% for campo in form.hidden_fields %}
+  {{ campo }}
+  {% for erro in campo.errors %}<p class="erro" role="alert">{{ campo.label }}: {{ erro }}</p>{% endfor %}
+{% endfor %}
