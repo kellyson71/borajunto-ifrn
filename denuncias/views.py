@@ -45,6 +45,28 @@ def registrar(request, tipo, pk):
         'form': form, 'sobre': sobre, 'voltar': voltar})
 
 
+SITUACOES = {
+    Denuncia.Status.PENDENTE: ('Em análise', 'A coordenação ainda vai analisar.'),
+    Denuncia.Status.PROCEDENTE: ('Confirmada', 'A coordenação confirmou o problema.'),
+    Denuncia.Status.IMPROCEDENTE: (
+        'Não confirmada', 'A coordenação analisou e não encontrou motivo para agir.'),
+}
+
+
+@login_required
+def minhas(request):
+    """Denúncias feitas pelo próprio estudante, com a situação de cada uma.
+
+    Mostra só o resultado: a justificativa da moderação pode citar a outra pessoa.
+    """
+    denuncias = request.user.denuncias_feitas.select_related(
+        'usuario', 'carona__motorista', 'avaliacao__avaliador', 'avaliacao__carona')
+    for denuncia in denuncias:
+        denuncia.tipo, denuncia.sobre = alvos.descrever(denuncia)
+        denuncia.situacao, denuncia.explicacao = SITUACOES[denuncia.status]
+    return render(request, 'denuncias/minhas.html', {'denuncias': denuncias})
+
+
 @login_required
 def escolher(request):
     """Entrada pelo perfil: o estudante escolhe a carona ou a pessoa a denunciar (UC09)."""

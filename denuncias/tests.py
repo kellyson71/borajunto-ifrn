@@ -9,7 +9,7 @@ from avaliacoes.models import Avaliacao
 from caronas.models import Carona, Reserva
 from notificacoes.models import Notificacao
 
-from .models import Denuncia
+from .models import DecisaoModeracao, Denuncia
 
 User = get_user_model()
 
@@ -180,3 +180,78 @@ class EscolherAlvoTests(TestCase):
         self.assertContains(self.client.get(url), link)
         self.client.force_login(self.bruno)
         self.assertNotContains(self.client.get(url), link)
+
+
+class MinhasDenunciasTests(TestCase):
+    """Lista das denúncias feitas pelo próprio estudante."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.eu = User.objects.create_user('eu', first_name='Mateus', last_name='Silva')
+        cls.bruno = User.objects.create_user('bruno', first_name='Bruno', last_name='Tavares')
+        cls.ana = User.objects.create_user('ana', first_name='Ana', last_name='Lima')
+        cls.carona = Carona.objects.create(
+            motorista=cls.bruno, origem='Umarizal', destino='Mossoró',
+            ponto_encontro='Praça da matriz', data_hora=timezone.now() - timedelta(days=1),
+            vagas=3, status=Carona.Status.CONCLUIDA)
+        cls.avaliacao = Avaliacao.objects.create(
+            carona=cls.carona, avaliador=cls.bruno, avaliado=cls.eu, nota=1)
+
+    def setUp(self):
+        self.client.force_login(self.eu)
+
+    def denunciar(self, denunciante=None, **alvo):
+        return Denuncia.objects.create(
+            denunciante=denunciante or self.eu, motivo=Denuncia.Motivo.AUSENCIA,
+            descricao='Não apareceu nem avisou.', **alvo)
+
+    def test_exige_login(self):
+        self.client.logout()
+        resposta = self.client.get(reverse('denuncias:minhas'))
+        self.assertEqual(resposta.status_code, 302)
+        self.assertIn(reverse('contas:entrar'), resposta['Location'])
+
+    def test_mostra_so_as_denuncias_feitas_por_mim(self):
+        self.denunciar(usuario=self.bruno)
+        self.denunciar(denunciante=self.ana, usuario=self.bruno)
+        resposta = self.client.get(reverse('denuncias:minhas'))
+        self.assertEqual(len(resposta.context['denuncias']), 1)
+
+    def test_descreve_cada_tipo_de_alvo(self):
+        self.denunciar(usuario=self.bruno)
+        self.denunciar(carona=self.carona)
+        self.denunciar(avaliacao=self.avaliacao)
+        resposta = self.client.get(reverse('denuncias:minhas'))
+        self.assertContains(resposta, 'Pessoa ·')
+        self.assertContains(resposta, 'Carona ·')
+        self.assertContains(resposta, 'Avaliação ·')
+        self.assertContains(resposta, 'Bruno Tavares · Umarizal → Mossoró')
+        self.assertContains(resposta, 'De Bruno Tavares · Umarizal → Mossoró')
+        self.assertContains(resposta, 'Não compareceu: Não apareceu nem avisou.')
+
+    def test_mostra_a_situacao_sem_a_justificativa_da_moderacao(self):
+        self.denunciar(usuario=self.bruno)
+        Denuncia.objects.create(
+            denunciante=self.eu, usuario=self.ana, motivo=Denuncia.Motivo.CONDUTA,
+            descricao='Foi grosseira.', status=Denuncia.Status.PROCEDENTE)
+        arquivada = Denuncia.objects.create(
+            denunciante=self.eu, carona=self.carona, motivo=Denuncia.Motivo.OUTRO,
+            descricao='Atrasou.')
+        DecisaoModeracao.objects.create(
+            denuncia=arquivada, resultado=Denuncia.Status.IMPROCEDENTE,
+            administrador=User.objects.create_user('coordenacao', is_staff=True),
+            justificativa='Texto interno da coordenação.')
+        resposta = self.client.get(reverse('denuncias:minhas'))
+        self.assertContains(resposta, 'Em análise')
+        self.assertContains(resposta, 'Confirmada')
+        self.assertContains(resposta, 'Não confirmada')
+        self.assertNotContains(resposta, 'Texto interno da coordenação.')
+
+    def test_estado_vazio_convida_a_denunciar(self):
+        resposta = self.client.get(reverse('denuncias:minhas'))
+        self.assertContains(resposta, 'Nenhuma denúncia feita')
+        self.assertContains(resposta, reverse('denuncias:escolher'))
+
+    def test_perfil_tem_link_para_minhas_denuncias(self):
+        resposta = self.client.get(reverse('contas:perfil'))
+        self.assertContains(resposta, reverse('denuncias:minhas'))

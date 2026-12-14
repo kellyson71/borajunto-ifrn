@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block titulo %}Minhas denúncias · BoraJunto{% endblock %}
+
+{% block cabeca %}
+{% include 'fontes.html' %}
+<link rel="stylesheet" href="{% static 'denuncias/css/registrar/style.css' %}">
+{% endblock %}
+
+{% block topo %}{% endblock %}
+
+{% block conteudo %}
+<div class="tela">
+  <div class="cabecalho">
+    <a class="voltar" href="{% url 'contas:perfil' %}" aria-label="Voltar para o perfil">
+      <img src="{% static 'contas/img/voltar.svg' %}" width="18" height="18" alt="">
+    </a>
+    <h1>Minhas denúncias</h1>
+    <p>Acompanhe o que a coordenação decidiu sobre cada denúncia.</p>
+  </div>
+
+  {% if denuncias %}
+    <ul class="alvos">
+      {% for denuncia in denuncias %}
+        <li class="campo denuncia">
+          <div class="linha">
+            <span class="rotulo">{{ denuncia.tipo }} · {{ denuncia.criada_em|date:'d/m/Y' }}</span>
+            <span class="situacao {{ denuncia.status }}">{{ denuncia.situacao }}</span>
+          </div>
+          <p class="valor">{{ denuncia.sobre }}</p>
+          <p class="motivo">{{ denuncia.get_motivo_display }}: {{ denuncia.descricao|truncatechars:140 }}</p>
+          <p class="explicacao">{{ denuncia.explicacao }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="campo sem-denuncias">
+      <p class="valor">Nenhuma denúncia feita</p>
+      <p class="vazio">Se algo der errado numa carona, conte para a coordenação.</p>
+      <a class="botao" href="{% url 'denuncias:escolher' %}">Denunciar um problema</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
