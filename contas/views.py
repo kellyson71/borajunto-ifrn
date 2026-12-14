@@ -1,4 +1,3 @@
-from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
@@ -7,7 +6,6 @@ from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.cache import never_cache
 
 from avaliacoes.models import Avaliacao
 from caronas.forms import BuscaForm
@@ -58,26 +56,6 @@ def perfil(request):
     return render(request, 'contas/perfil.html', {
         'caronas': caronas_concluidas(request.user),
         'reputacao': Avaliacao.objects.reputacao(request.user),
-    })
-
-
-@login_required
-@never_cache
-def dados_suap(request):
-    return render(request, 'contas/dados_suap.html')
-
-
-@login_required
-@never_cache
-def privacidade(request):
-    confirmadas = Carona.objects.filter(
-        Q(motorista=request.user) | Q(reservas__passageiro=request.user),
-        reservas__status=Reserva.Status.ACEITA,
-        status__in=[Carona.Status.PUBLICADA, Carona.Status.LOTADA, Carona.Status.EM_ANDAMENTO],
-    ).distinct().order_by('data_hora')
-    return render(request, 'contas/privacidade.html', {
-        'confirmadas': confirmadas,
-        'chat_disponivel': apps.is_installed('chat'),
     })
 
 
