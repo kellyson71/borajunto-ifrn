@@ -26,6 +26,12 @@
   .paradas strong { font: 600 15px var(--fonte-titulo); }
   .paradas p { margin: 0; font-size: 12px; opacity: 0.45; }
   .paradas .chegada { padding-top: 18px; }
+  .pontos-caminho { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .pontos-caminho li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 12px; background: var(--superficie); font-size: 12px; color: var(--tinta); }
+  .pontos-caminho .numero { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 9px; background: #fff; font-size: 10.5px; font-weight: 600; opacity: 0.7; }
+  .numeros-da-rota { display: flex; flex-wrap: wrap; gap: 6px; }
+  .numeros-da-rota span { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 14px; background: var(--superficie); font-size: 13px; }
+  .card .mapa { height: 220px; border-radius: 16px; overflow: hidden; background: var(--superficie); }
 
   .assentos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
   .assentos li { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 17px; background: var(--primaria); }

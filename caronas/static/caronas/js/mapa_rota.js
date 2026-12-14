@@ -27,7 +27,10 @@ function mostrarMapaDaRota() {
     numero = numero + 1;
   }
 
-  prepararEscolhaDePonto(mapa);
+  // Só o passo 2 da publicação deixa escolher pontos; o detalhe da carona apenas mostra a rota.
+  if (document.getElementById('ponto-escolhido')) {
+    prepararEscolhaDePonto(mapa);
+  }
 
   const limites = new google.maps.LatLngBounds();
   for (const ponto of caminho) {

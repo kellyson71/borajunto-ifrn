@@ -32,6 +32,7 @@ class CaronaQuerySet(models.QuerySet):
 
 class Carona(models.Model):
     ANTECEDENCIA_INICIO = timedelta(minutes=30)
+    DURACAO_PADRAO = 3600  # sem rota calculada, contamos uma hora de viagem
 
     class Status(models.TextChoices):
         PUBLICADA = 'publicada', 'Publicada'
@@ -86,6 +87,10 @@ class Carona(models.Model):
     @property
     def duracao_texto(self):
         return formatar_duracao(self.duracao_segundos)
+
+    @property
+    def chegada(self):
+        return self.data_hora + timedelta(seconds=self.duracao_segundos or self.DURACAO_PADRAO)
 
     @property
     def aberta(self):
@@ -149,6 +154,24 @@ class Reserva(models.Model):
     def cancelavel(self):
         return (self.status in self.ATIVAS and self.carona.aberta
                 and self.carona.data_hora > timezone.now())
+
+
+def carona_em_conflito(usuario, saida, duracao_segundos, ignorar=None):
+    """Carona aberta do usuário, como motorista ou com reserva ativa, que ocupa o mesmo horário."""
+    chegada = saida + timedelta(seconds=duracao_segundos or Carona.DURACAO_PADRAO)
+    caronas = (Carona.objects
+               .filter(status__in=['publicada', 'lotada', 'em_andamento'],
+                       data_hora__lt=chegada, data_hora__gt=saida - timedelta(days=1))
+               .filter(Q(motorista=usuario)
+                       | Q(reservas__passageiro=usuario, reservas__status__in=Reserva.ATIVAS))
+               .exclude(pk=ignorar.pk if ignorar else None)
+               .distinct())
+    return next((carona for carona in caronas if carona.chegada > saida), None)
+
+
+def mensagem_de_conflito(carona):
+    return (f'Você já tem a carona {carona.origem} → {carona.destino} nesse horário '
+            f'({timezone.localtime(carona.data_hora):%d/%m %H:%M} às {timezone.localtime(carona.chegada):%H:%M}).')
 
 
 def caronas_concluidas(usuario):

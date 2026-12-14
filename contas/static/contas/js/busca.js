@@ -1,0 +1,62 @@
+// Sugestões do Google Maps na origem e no destino da busca. Escolher uma guarda as coordenadas,
+// e a busca passa a achar também as caronas perto do lugar.
+const configuracao = JSON.parse(document.getElementById('maps-config').textContent);
+
+function iniciarBusca() {
+  for (const nome of ['origem', 'destino']) {
+    const campo = document.getElementById('id_' + nome);
+    const lat = document.getElementById('id_' + nome + '_lat');
+    const lng = document.getElementById('id_' + nome + '_lng');
+    const lista = document.createElement('ul');
+    lista.className = 'sugestoes';
+    lista.hidden = true;
+    campo.closest('.local-busca').append(lista);
+
+    let espera = null;
+    campo.addEventListener('input', function () {
+      lat.value = lng.value = '';
+      lista.hidden = true;
+      clearTimeout(espera);
+      if (campo.value.trim().length >= 3) {
+        espera = setTimeout(() => sugerir(campo, lat, lng, lista), 400);
+      }
+    });
+    document.addEventListener('click', (evento) => {
+      if (evento.target !== campo) lista.hidden = true;
+    });
+  }
+}
+
+async function sugerir(campo, lat, lng, lista) {
+  const graus = configuracao.raio / 111000;
+  const { suggestions } = await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+    input: campo.value.trim(),
+    language: 'pt-BR',
+    region: 'br',
+    locationRestriction: {
+      north: configuracao.centro_lat + graus, south: configuracao.centro_lat - graus,
+      east: configuracao.centro_lng + graus, west: configuracao.centro_lng - graus,
+    },
+  });
+
+  const lugares = suggestions.map((sugestao) => sugestao.placePrediction).filter(Boolean).slice(0, 5);
+  lista.innerHTML = '';
+  for (const lugar of lugares) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.innerHTML = '<strong></strong><span></span>';
+    botao.firstChild.textContent = lugar.mainText.text;
+    botao.lastChild.textContent = lugar.secondaryText ? lugar.secondaryText.text : '';
+    botao.addEventListener('click', async function () {
+      campo.value = lugar.mainText.text;
+      const local = lugar.toPlace();
+      await local.fetchFields({ fields: ['location'] });
+      lat.value = local.location.lat().toFixed(6);
+      lng.value = local.location.lng().toFixed(6);
+    });
+    const item = document.createElement('li');
+    item.append(botao);
+    lista.append(item);
+  }
+  lista.hidden = lugares.length === 0;
+}
