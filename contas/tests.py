@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
-from suapy import SuapError
+from suapy import SuapAuthError, SuapError
 
 from avaliacoes.models import Avaliacao
 from caronas.models import Carona
@@ -444,3 +444,26 @@ class IntegracaoSuapyTests(TestCase):
         self.assertIn('_auth_user_id', self.client.session)
         for segredo in ('token-teste', 'refresh-teste', dados['code_verifier']):
             self.assertNotIn(segredo, str(dict(self.client.session)))
+
+
+class LoginPorSenhaTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.aluno = User.objects.create_user('20231014040009', password='senha-local')
+        cls.admin = User.objects.create_superuser('admin', password='senha-admin')
+
+    @override_settings(SUAP_CLIENT_ID='', SUAP_CLIENT_SECRET='')
+    def test_tela_de_estudantes_nao_aceita_senha_local(self):
+        with mock.patch('contas.backends.suapy.autenticar', side_effect=SuapAuthError('recusado')):
+            for usuario, senha in ((self.aluno.username, 'senha-local'), ('admin', 'senha-admin')):
+                with self.subTest(usuario=usuario):
+                    self.client.post(reverse('contas:entrar'), {'username': usuario, 'password': senha})
+                    self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_admin_continua_entrando_com_senha(self):
+        resposta = self.client.post(reverse('admin:login'), {
+            'username': 'admin', 'password': 'senha-admin', 'next': reverse('admin:index'),
+        })
+        self.assertRedirects(resposta, reverse('admin:index'))
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.admin.pk))
