@@ -10,6 +10,7 @@ from django.utils import timezone
 from avaliacoes.models import Avaliacao
 from caronas.forms import BuscaForm
 from caronas.models import Carona, Reserva, caronas_concluidas
+from notificacoes.lembretes import enviar_lembretes
 
 from .forms import EditarPerfilForm, EntrarForm
 from .models import Perfil
@@ -32,9 +33,10 @@ def saudacao(agora):
 @login_required
 def inicio(request):
     """Tela inicial: dados do perfil, busca e lista das caronas disponíveis (UC04)."""
+    enviar_lembretes(usuario=request.user)
     busca = BuscaForm(request.GET or None)
     caronas = (Carona.objects.disponiveis()
-               .exclude(motorista=request.user)  # RN09
+               .exclude(motorista=request.user)
                .com_reputacao_do_motorista()
                .select_related('motorista__perfil')
                .defer('motorista__perfil__foto'))

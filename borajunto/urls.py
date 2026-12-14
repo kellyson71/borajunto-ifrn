@@ -18,7 +18,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+from notificacoes.cron import lembretes
+
 urlpatterns = [
+    path("interno/lembretes/", lembretes, name="cron_lembretes"),
     path("admin/", admin.site.urls),
     path("", include("contas.urls")),
     path("caronas/", include("caronas.urls")),
