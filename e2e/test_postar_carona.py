@@ -10,7 +10,7 @@ from conftest import MOTORISTA, mensagem
 def preencher_trajeto(page, origem, destino, data, horario='08:00'):
     page.get_by_label('De onde você sai?').fill(origem)
     page.get_by_label('Para onde vai?').fill(destino)
-    page.get_by_label('Ponto de encontro').fill('Portão principal')
+    page.get_by_label('Ponto de encontro', exact=True).fill('Portão principal')
     page.get_by_label('Data').fill(data.strftime('%Y-%m-%d'))
     page.get_by_label('Horário').fill(horario)
 
