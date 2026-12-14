@@ -90,6 +90,7 @@ class PerfilPublicoTests(TestCase):
         origens = [c.origem for c in resposta.context['proximas']]
         self.assertEqual(origens, ['Próxima'])
         self.assertContains(resposta, 'Denunciar usuário')
+        self.assertContains(resposta, reverse('denuncias:usuario', args=[self.lucas.pk]))
 
     def test_nao_mostra_email_nem_matricula(self):
         resposta = self.client.get(self.url(self.lucas))
