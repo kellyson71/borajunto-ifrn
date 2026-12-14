@@ -1,255 +1,182 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from avaliacoes.models import Avaliacao
 from caronas.models import Carona, Reserva
-from contas.backends import SuapBackend
-from contas.forms import EntrarForm
-from contas.models import Perfil, conta_suspensa
 from notificacoes.models import Notificacao
 
-from .models import DecisaoModeracao, Denuncia
+from .models import Denuncia
 
-Acao = DecisaoModeracao.Acao
+User = get_user_model()
 
 
-class ModeracaoTests(TestCase):
+class RegistrarDenunciaTests(TestCase):
+    """UC09 - Registrar denúncia (RF26, RN22, RNF06)."""
+
     @classmethod
     def setUpTestData(cls):
-        User = get_user_model()
-        cls.admin = User.objects.create_superuser('admin')
-        cls.ana = User.objects.create_user('ana', first_name='Ana')
-        cls.lucas = User.objects.create_user('lucas', first_name='Lucas')
-        cls.bruno = User.objects.create_user('bruno', first_name='Bruno')
-        for usuario in (cls.ana, cls.lucas, cls.bruno):
-            Perfil.objects.create(usuario=usuario, matricula=usuario.username)
+        cls.eu = User.objects.create_user('eu', first_name='Mateus', last_name='Silva')
+        cls.bruno = User.objects.create_user('bruno', first_name='Bruno', last_name='Tavares')
+        cls.ana = User.objects.create_user('ana', first_name='Ana', last_name='Lima')
+        cls.carona = Carona.objects.create(
+            motorista=cls.bruno, origem='Umarizal', destino='Mossoró',
+            ponto_encontro='Praça da matriz', data_hora=timezone.now() - timedelta(days=1),
+            vagas=3, status=Carona.Status.CONCLUIDA)
+        Reserva.objects.create(carona=cls.carona, passageiro=cls.eu, status=Reserva.Status.ACEITA)
+        cls.minha_carona = Carona.objects.create(
+            motorista=cls.eu, origem='Pau dos Ferros', destino='Mossoró',
+            ponto_encontro='IFRN', data_hora=timezone.now() + timedelta(days=1), vagas=2)
+        cls.recebida = Avaliacao.objects.create(
+            carona=cls.carona, avaliador=cls.bruno, avaliado=cls.eu, nota=1)
+        cls.de_outro = Avaliacao.objects.create(
+            carona=cls.carona, avaliador=cls.eu, avaliado=cls.bruno, nota=5)
 
     def setUp(self):
-        agora = timezone.now()
-        self.carona = self.criar_carona(self.lucas, agora + timedelta(days=2))
-        Reserva.objects.create(carona=self.carona, passageiro=self.ana, status=Reserva.Status.ACEITA)
+        self.client.force_login(self.eu)
 
-    def criar_carona(self, motorista, data_hora, vagas=1):
-        return Carona.objects.create(motorista=motorista, origem='Natal', destino='Parnamirim',
-                                     ponto_encontro='Portão', data_hora=data_hora, vagas=vagas)
+    def enviar(self, url, motivo='ausencia', descricao='Não apareceu nem avisou.', follow=False,
+               **extra):
+        return self.client.post(url, {'motivo': motivo, 'descricao': descricao, **extra},
+                                follow=follow)
 
-    def denunciar(self, **alvo):
-        return Denuncia.objects.create(denunciante=self.ana, motivo=Denuncia.Motivo.CONDUTA,
-                                       descricao='Foi grosseiro.', **alvo)
-
-    def decidir(self, denuncia, acao=Acao.NENHUMA, resultado=Denuncia.Status.PROCEDENTE, dias=None):
-        decisao = DecisaoModeracao(denuncia=denuncia, administrador=self.admin, resultado=resultado,
-                                   acao=acao, dias_suspensao=dias, justificativa='Analisado.')
-        decisao.full_clean()
-        decisao.save()
-        return decisao
-
-    def avisos(self, usuario, tipo=Notificacao.Tipo.MODERACAO):
-        return list(Notificacao.objects.filter(destinatario=usuario, tipo=tipo)
-                    .values_list('mensagem', flat=True))
-
-    def test_status_segue_a_decisao(self):
-        denuncia = self.denunciar(usuario=self.lucas)
-        self.decidir(denuncia, resultado=Denuncia.Status.IMPROCEDENTE)
-        denuncia.refresh_from_db()
-        self.assertEqual(denuncia.status, Denuncia.Status.IMPROCEDENTE)
-        self.decidir(denuncia, resultado=Denuncia.Status.PROCEDENTE)
-        denuncia.refresh_from_db()
-        self.assertEqual(denuncia.status, Denuncia.Status.PROCEDENTE)
-
-    def test_improcedente_avisa_so_o_denunciante(self):
-        self.decidir(self.denunciar(usuario=self.lucas), resultado=Denuncia.Status.IMPROCEDENTE)
-        self.assertEqual(self.avisos(self.ana),
-                         ['Sua denúncia por "Conduta inadequada" foi analisada e considerada improcedente.'])
-        self.assertEqual(self.avisos(self.lucas), [])
-        self.lucas.refresh_from_db()
-        self.assertTrue(self.lucas.is_active)
-
-    def test_cancelar_carona(self):
-        self.decidir(self.denunciar(carona=self.carona), Acao.CANCELAR_CARONA)
-        self.carona.refresh_from_db()
-        self.assertEqual(self.carona.status, Carona.Status.CANCELADA)
-        self.assertEqual(self.carona.motivo_cancelamento, 'Cancelada pela moderação.')
-        self.assertFalse(self.carona.reservas.filter(status__in=Reserva.ATIVAS).exists())
-        self.assertEqual(self.avisos(self.ana, Notificacao.Tipo.CANCELAMENTO),
-                         ['A carona Natal → Parnamirim foi cancelada pela moderação.'])
-        self.assertIn('Sua carona Natal → Parnamirim foi cancelada pela moderação',
-                      self.avisos(self.lucas)[0])
-        self.lucas.refresh_from_db()
-        self.assertTrue(self.lucas.is_active)
-
-    def test_nao_cancela_carona_ja_iniciada(self):
-        self.carona.status = Carona.Status.EM_ANDAMENTO
-        self.carona.save()
-        with self.assertRaises(ValidationError):
-            self.decidir(self.denunciar(carona=self.carona), Acao.CANCELAR_CARONA)
-
-    def test_remover_avaliacao(self):
-        avaliacao = Avaliacao.objects.create(carona=self.carona, avaliador=self.ana,
-                                             avaliado=self.lucas, nota=1)
-        denuncia = Denuncia.objects.create(denunciante=self.lucas, motivo=Denuncia.Motivo.OUTRO,
-                                           descricao='Nota injusta.', avaliacao=avaliacao)
-        self.decidir(denuncia, Acao.REMOVER_AVALIACAO)
-        avaliacao.refresh_from_db()
-        self.assertTrue(avaliacao.removida)
-        self.assertEqual(Avaliacao.objects.reputacao(self.lucas)['quantidade'], 0)
-        self.assertIn('Uma avaliação sua foi removida', self.avisos(self.ana)[0])
-
-    def test_suspensao_sem_prazo(self):
-        carona_bruno = self.criar_carona(self.bruno, timezone.now() + timedelta(days=30))
-        Reserva.objects.create(carona=carona_bruno, passageiro=self.lucas, status=Reserva.Status.ACEITA)
-        carona_bruno.atualizar_lotacao()
-
-        self.decidir(self.denunciar(usuario=self.lucas), Acao.SUSPENDER_CONTA)
-        self.lucas.refresh_from_db()
-        self.assertFalse(self.lucas.is_active)
-        self.assertIsNone(SuapBackend().get_user(self.lucas.pk))
-        self.carona.refresh_from_db()
-        self.assertEqual(self.carona.status, Carona.Status.CANCELADA)
-        self.assertEqual(len(self.avisos(self.ana, Notificacao.Tipo.CANCELAMENTO)), 1)
-        carona_bruno.refresh_from_db()
-        self.assertEqual(carona_bruno.status, Carona.Status.PUBLICADA)
-        self.assertFalse(carona_bruno.reservas.filter(status__in=Reserva.ATIVAS).exists())
-        self.assertEqual(self.avisos(self.bruno, Notificacao.Tipo.CANCELAMENTO),
-                         ['A reserva de Lucas em Natal → Parnamirim foi cancelada pela moderação.'])
-        self.assertEqual(self.avisos(self.lucas), [])
-
-    def test_suspensao_com_prazo(self):
-        depois = self.criar_carona(self.lucas, timezone.now() + timedelta(days=10))
-        self.decidir(self.denunciar(usuario=self.lucas), Acao.SUSPENDER_CONTA, dias=7)
-
-        self.lucas.refresh_from_db()
-        self.assertTrue(self.lucas.is_active)
-        fim = self.lucas.perfil.suspensa_ate
-        self.assertAlmostEqual(fim, timezone.now() + timedelta(days=7), delta=timedelta(minutes=1))
-        self.assertTrue(conta_suspensa(self.lucas))
-        self.assertIsNone(SuapBackend().get_user(self.lucas.pk))
-
-        self.carona.refresh_from_db()
-        depois.refresh_from_db()
-        self.assertEqual(self.carona.status, Carona.Status.CANCELADA)
-        self.assertEqual(depois.status, Carona.Status.PUBLICADA)
-        self.assertEqual(self.avisos(self.lucas), [])
-
-        Perfil.objects.filter(usuario=self.lucas).update(suspensa_ate=timezone.now() - timedelta(minutes=1))
-        self.assertEqual(SuapBackend().get_user(self.lucas.pk), self.lucas)
-
-    def test_suspender_motorista_pela_denuncia_da_carona(self):
-        self.decidir(self.denunciar(carona=self.carona), Acao.SUSPENDER_CONTA)
-        self.lucas.refresh_from_db()
-        self.assertFalse(self.lucas.is_active)
-
-    def test_reverte_suspensao_sem_prazo_e_preserva_cancelamento(self):
-        denuncia = self.denunciar(usuario=self.lucas)
-        self.decidir(denuncia, Acao.SUSPENDER_CONTA)
-        self.decidir(denuncia, resultado=Denuncia.Status.IMPROCEDENTE)
-
-        self.lucas.refresh_from_db()
-        self.carona.refresh_from_db()
-        self.assertTrue(self.lucas.is_active)
-        self.assertEqual(self.carona.status, Carona.Status.CANCELADA)
-
-    def test_reversao_preserva_desativacao_anterior(self):
-        self.lucas.is_active = False
-        self.lucas.save(update_fields=['is_active'])
-        denuncia = self.denunciar(usuario=self.lucas)
-        self.decidir(denuncia, Acao.SUSPENDER_CONTA)
-        self.decidir(denuncia, resultado=Denuncia.Status.IMPROCEDENTE)
-
-        self.lucas.refresh_from_db()
-        self.assertFalse(self.lucas.is_active)
-
-    def test_reversao_preserva_prazo_ajustado_no_admin(self):
-        denuncia = self.denunciar(usuario=self.lucas)
-        self.decidir(denuncia, Acao.SUSPENDER_CONTA, dias=30)
-        prazo_manual = timezone.now() + timedelta(days=5)
-        Perfil.objects.filter(usuario=self.lucas).update(suspensa_ate=prazo_manual)
-        self.decidir(denuncia, resultado=Denuncia.Status.IMPROCEDENTE)
-        self.assertEqual(Perfil.objects.get(usuario=self.lucas).suspensa_ate, prazo_manual)
-
-    def test_suspensao_menor_preserva_prazo_e_sobrevive_a_reversao_da_maior(self):
-        maior = self.denunciar(usuario=self.lucas)
-        menor = self.denunciar(usuario=self.lucas)
-        primeira = self.decidir(maior, Acao.SUSPENDER_CONTA, dias=30)
-        segunda = self.decidir(menor, Acao.SUSPENDER_CONTA, dias=1)
-        self.assertEqual(Perfil.objects.get(usuario=self.lucas).suspensa_ate,
-                         primeira.decidida_em + timedelta(days=30))
-
-        self.decidir(maior, resultado=Denuncia.Status.IMPROCEDENTE)
-        self.assertEqual(Perfil.objects.get(usuario=self.lucas).suspensa_ate,
-                         segunda.decidida_em + timedelta(days=1))
-        self.decidir(menor, resultado=Denuncia.Status.IMPROCEDENTE)
-        self.assertIsNone(Perfil.objects.get(usuario=self.lucas).suspensa_ate)
-
-    def test_restaura_avaliacao_apos_a_ultima_reversao(self):
-        avaliacao = Avaliacao.objects.create(carona=self.carona, avaliador=self.ana,
-                                             avaliado=self.lucas, nota=1)
-        primeira = self.denunciar(avaliacao=avaliacao)
-        segunda = self.denunciar(avaliacao=avaliacao)
-        self.decidir(primeira, Acao.REMOVER_AVALIACAO)
-        self.decidir(segunda, Acao.REMOVER_AVALIACAO)
-
-        self.decidir(primeira, resultado=Denuncia.Status.IMPROCEDENTE)
-        avaliacao.refresh_from_db()
-        self.assertTrue(avaliacao.removida)
-        self.decidir(segunda, resultado=Denuncia.Status.IMPROCEDENTE)
-        avaliacao.refresh_from_db()
-        self.assertFalse(avaliacao.removida)
-
-    def test_login_barrado_com_mensagem(self):
-        form = EntrarForm()
-        self.decidir(self.denunciar(usuario=self.lucas), Acao.SUSPENDER_CONTA, dias=3)
-        self.lucas.refresh_from_db()
-        with self.assertRaisesMessage(ValidationError, 'Sua conta está suspensa até'):
-            form.confirm_login_allowed(self.lucas)
-        self.decidir(self.denunciar(usuario=self.bruno), Acao.SUSPENDER_CONTA)
-        self.bruno.refresh_from_db()
-        with self.assertRaisesMessage(ValidationError, 'Sua conta foi suspensa pela moderação.'):
-            form.confirm_login_allowed(self.bruno)
-        form.confirm_login_allowed(self.ana)
-
-    def test_validacoes(self):
-        casos = [
-            (self.denunciar(usuario=self.lucas), Acao.SUSPENDER_CONTA, Denuncia.Status.IMPROCEDENTE, None),
-            (self.denunciar(usuario=self.lucas), Acao.CANCELAR_CARONA, Denuncia.Status.PROCEDENTE, None),
-            (self.denunciar(carona=self.carona), Acao.REMOVER_AVALIACAO, Denuncia.Status.PROCEDENTE, None),
-            (self.denunciar(carona=self.carona), Acao.CANCELAR_CARONA, Denuncia.Status.PROCEDENTE, 3),
-            (self.denunciar(usuario=self.admin), Acao.SUSPENDER_CONTA, Denuncia.Status.PROCEDENTE, None),
-        ]
-        for denuncia, acao, resultado, dias in casos:
-            with self.subTest(acao=acao, resultado=resultado, dias=dias):
-                with self.assertRaises(ValidationError):
-                    self.decidir(denuncia, acao, resultado, dias)
-        self.assertFalse(DecisaoModeracao.objects.exists())
-
-    def test_decisao_pelo_admin(self):
-        denuncia = self.denunciar(usuario=self.lucas)
-        self.client.force_login(self.admin)
-        resposta = self.client.post(f'/admin/denuncias/denuncia/{denuncia.pk}/change/', {
-            'decisoes-TOTAL_FORMS': '1', 'decisoes-INITIAL_FORMS': '0',
-            'decisoes-MIN_NUM_FORMS': '0', 'decisoes-MAX_NUM_FORMS': '1000',
-            'decisoes-0-resultado': 'procedente', 'decisoes-0-acao': 'suspender_conta',
-            'decisoes-0-dias_suspensao': '', 'decisoes-0-justificativa': 'Comprovado.',
-        })
+    def test_exige_login(self):
+        self.client.logout()
+        resposta = self.client.get(reverse('denuncias:carona', args=[self.carona.pk]))
         self.assertEqual(resposta.status_code, 302)
-        decisao = denuncia.decisoes.get()
-        self.assertEqual(decisao.administrador, self.admin)
-        self.lucas.refresh_from_db()
-        self.assertFalse(self.lucas.is_active)
+        self.assertIn(reverse('contas:entrar'), resposta['Location'])
 
-    def test_admin_mostra_erro_de_validacao(self):
-        denuncia = self.denunciar(usuario=self.lucas)
-        self.client.force_login(self.admin)
-        resposta = self.client.post(f'/admin/denuncias/denuncia/{denuncia.pk}/change/', {
-            'decisoes-TOTAL_FORMS': '1', 'decisoes-INITIAL_FORMS': '0',
-            'decisoes-MIN_NUM_FORMS': '0', 'decisoes-MAX_NUM_FORMS': '1000',
-            'decisoes-0-resultado': 'procedente', 'decisoes-0-acao': 'cancelar_carona',
-            'decisoes-0-dias_suspensao': '', 'decisoes-0-justificativa': 'Comprovado.',
-        })
+    def test_tela_mostra_o_alvo_e_os_motivos_do_prototipo(self):
+        resposta = self.client.get(reverse('denuncias:carona', args=[self.carona.pk]))
+        self.assertContains(resposta, 'Denunciar um problema')
+        self.assertContains(resposta, 'Bruno Tavares · Umarizal → Mossoró')
+        for rotulo in ('Não compareceu', 'Comportamento inadequado', 'Cobrança indevida',
+                       'Perfil falso', 'Outro'):
+            self.assertContains(resposta, rotulo)
+        self.assertNotContains(resposta, 'Risco à segurança')
+
+    def test_registra_denuncia_de_carona_como_pendente(self):
+        resposta = self.enviar(reverse('denuncias:carona', args=[self.carona.pk]))
+        self.assertRedirects(resposta, reverse('contas:perfil'), fetch_redirect_response=False)
+        denuncia = Denuncia.objects.get()
+        self.assertEqual(denuncia.carona, self.carona)
+        self.assertIsNone(denuncia.usuario)
+        self.assertEqual(denuncia.denunciante, self.eu)
+        self.assertEqual(denuncia.status, Denuncia.Status.PENDENTE)
+        self.assertEqual(denuncia.motivo, Denuncia.Motivo.AUSENCIA)
+
+    def test_registra_denuncia_de_usuario(self):
+        self.enviar(reverse('denuncias:usuario', args=[self.bruno.pk]), motivo='perfil_falso')
+        self.assertEqual(Denuncia.objects.get().usuario, self.bruno)
+
+    def test_registra_denuncia_de_avaliacao_recebida(self):
+        self.enviar(reverse('denuncias:avaliacao', args=[self.recebida.pk]), motivo='outro')
+        self.assertEqual(Denuncia.objects.get().avaliacao, self.recebida)
+
+    def test_confirma_o_envio(self):
+        resposta = self.enviar(reverse('denuncias:usuario', args=[self.bruno.pk]), follow=True)
+        self.assertContains(resposta, 'Denúncia enviada')
+
+    def test_motivo_e_descricao_sao_obrigatorios(self):
+        url = reverse('denuncias:carona', args=[self.carona.pk])
+        resposta = self.enviar(url, motivo='', descricao='   ')
         self.assertEqual(resposta.status_code, 200)
-        self.assertContains(resposta, 'Só dá para cancelar carona se o alvo for uma carona.')
-        self.assertFalse(denuncia.decisoes.exists())
+        self.assertContains(resposta, 'Escolha o tipo do problema.')
+        self.assertContains(resposta, 'Descreva o problema.')
+        self.assertFalse(Denuncia.objects.exists())
+
+    def test_nao_aceita_motivo_fora_da_tela(self):
+        self.enviar(reverse('denuncias:carona', args=[self.carona.pk]), motivo='seguranca')
+        self.assertFalse(Denuncia.objects.exists())
+
+    def test_nao_denuncia_a_si_mesmo(self):
+        resposta = self.enviar(reverse('denuncias:usuario', args=[self.eu.pk]))
+        self.assertEqual(resposta.status_code, 404)
+
+    def test_nao_denuncia_a_propria_carona(self):
+        resposta = self.enviar(reverse('denuncias:carona', args=[self.minha_carona.pk]))
+        self.assertEqual(resposta.status_code, 404)
+
+    def test_so_denuncia_avaliacao_recebida(self):
+        resposta = self.enviar(reverse('denuncias:avaliacao', args=[self.de_outro.pk]))
+        self.assertEqual(resposta.status_code, 404)
+        self.assertFalse(Denuncia.objects.exists())
+
+    def test_nao_repete_denuncia_pendente_sobre_o_mesmo_alvo(self):
+        url = reverse('denuncias:usuario', args=[self.bruno.pk])
+        self.enviar(url)
+        resposta = self.enviar(url, follow=True)
+        self.assertEqual(Denuncia.objects.count(), 1)
+        self.assertContains(resposta, 'Você já denunciou isso')
+
+    def test_volta_para_o_next_interno_e_ignora_externo(self):
+        url = reverse('denuncias:usuario', args=[self.bruno.pk])
+        detalhe = reverse('caronas:detalhe', args=[self.carona.pk])
+        resposta = self.enviar(url, next=detalhe)
+        self.assertRedirects(resposta, detalhe, fetch_redirect_response=False)
+        resposta = self.enviar(reverse('denuncias:carona', args=[self.carona.pk]),
+                               next='https://exemplo.com/')
+        self.assertRedirects(resposta, reverse('contas:perfil'), fetch_redirect_response=False)
+
+    def test_denuncia_usuario_desativado(self):
+        desativado = User.objects.create_user('carlos', first_name='Carlos', is_active=False)
+        url = reverse('denuncias:usuario', args=[desativado.pk])
+        resposta = self.client.get(url)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Carlos · conta desativada')
+        self.enviar(url)
+        self.assertEqual(Denuncia.objects.get().usuario, desativado)
+
+    def test_nao_avisa_a_pessoa_denunciada(self):
+        self.enviar(reverse('denuncias:usuario', args=[self.bruno.pk]))
+        self.assertFalse(Notificacao.objects.filter(destinatario=self.bruno).exists())
+
+
+class EscolherAlvoTests(TestCase):
+    """Entrada pelo perfil: escolher a carona ou a pessoa a denunciar."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.eu = User.objects.create_user('eu', first_name='Mateus', last_name='Silva')
+        cls.bruno = User.objects.create_user('bruno', first_name='Bruno', last_name='Tavares')
+        cls.carona = Carona.objects.create(
+            motorista=cls.bruno, origem='Umarizal', destino='Mossoró',
+            ponto_encontro='Praça', data_hora=timezone.now() - timedelta(days=1),
+            vagas=3, status=Carona.Status.CONCLUIDA)
+        Reserva.objects.create(carona=cls.carona, passageiro=cls.eu, status=Reserva.Status.ACEITA)
+        cls.alheia = Carona.objects.create(
+            motorista=cls.bruno, origem='Apodi', destino='Natal', ponto_encontro='Praça',
+            data_hora=timezone.now() + timedelta(days=1), vagas=3)
+
+    def test_lista_caronas_do_estudante_e_seus_participantes(self):
+        self.client.force_login(self.eu)
+        resposta = self.client.get(reverse('denuncias:escolher'))
+        self.assertContains(resposta, reverse('denuncias:carona', args=[self.carona.pk]))
+        self.assertContains(resposta, reverse('denuncias:usuario', args=[self.bruno.pk]))
+        self.assertNotContains(resposta, reverse('denuncias:usuario', args=[self.eu.pk]))
+        self.assertNotContains(resposta, 'Apodi')
+
+    def test_participante_desativado_continua_denunciavel_pela_lista(self):
+        self.bruno.is_active = False
+        self.bruno.save()
+        self.client.force_login(self.eu)
+        resposta = self.client.get(reverse('denuncias:escolher'))
+        link = reverse('denuncias:usuario', args=[self.bruno.pk])
+        self.assertContains(resposta, link)
+        self.assertEqual(self.client.get(link).status_code, 200)
+
+    def test_perfil_leva_a_denuncia(self):
+        self.client.force_login(self.eu)
+        resposta = self.client.get(reverse('contas:perfil'))
+        self.assertContains(resposta, reverse('denuncias:escolher'))
+
+    def test_detalhe_mostra_denunciar_carona_so_para_quem_nao_e_motorista(self):
+        url = reverse('caronas:detalhe', args=[self.carona.pk])
+        link = reverse('denuncias:carona', args=[self.carona.pk])
+        self.client.force_login(self.eu)
+        self.assertContains(self.client.get(url), link)
+        self.client.force_login(self.bruno)
+        self.assertNotContains(self.client.get(url), link)

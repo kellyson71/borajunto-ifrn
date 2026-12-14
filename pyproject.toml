@@ -10,3 +10,15 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "suapy>=1.4.1",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "pytest-playwright>=0.10.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "borajunto.settings"
+testpaths = ["e2e"]
+addopts = "--tracing retain-on-failure --screenshot only-on-failure --output e2e/resultados"

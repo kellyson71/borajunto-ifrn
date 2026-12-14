@@ -48,6 +48,15 @@ Para gerar os lembretes localmente, execute `uv run python manage.py enviar_lemb
 
 O login usa a matrícula e a senha do SUAP pela biblioteca [suapy](https://pypi.org/project/suapy/). Para apontar para outra instituição, defina `SUAP_URL`.
 
+## Testes
+
+```bash
+uv run python manage.py test     # testes unitários
+uv run pytest                    # testes E2E no navegador (Playwright)
+```
+
+Os testes E2E cobrem publicar, buscar, solicitar e aceitar carona. Como preparar e rodar: [`e2e/README.md`](e2e/README.md).
+
 ## Documentação
 
 - [Documento técnico (PDF)](docs/documento-tecnico.pdf) · [DOCX](docs/documento-tecnico.docx) · [versão online](https://docs.google.com/document/d/1b8KSydmvHhX-QG3A-H45OCtBf2pQ6ZSLaj62nRPDUr4/edit?usp=sharing)
