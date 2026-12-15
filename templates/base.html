@@ -25,6 +25,7 @@
       }
       * {
         box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
       }
       .faixa-do-topo {
         display: none;
@@ -35,12 +36,13 @@
           position: fixed;
           inset: 0 0 auto;
           z-index: 1000;
-          height: 12px;
+          height: max(12px, env(safe-area-inset-top));
           pointer-events: none;
         }
       }
       body {
         margin: 0;
+        padding-top: env(safe-area-inset-top);
         background: var(--fundo);
         color: var(--texto);
         font:

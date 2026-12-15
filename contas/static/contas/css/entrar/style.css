@@ -7,7 +7,7 @@
     --icone-gap: 8px;
   }
   html body { background: var(--primaria); color: #fff; font-family: var(--fonte-texto); }
-  body > main { max-width: 480px; min-height: 100vh; padding: 72px 28px 32px; display: flex; flex-direction: column; gap: 17px; }
+  body > main { max-width: 480px; min-height: calc(100vh - env(safe-area-inset-top)); padding: 72px 28px 32px; display: flex; flex-direction: column; gap: 17px; }
   body > main :focus-visible { outline-color: var(--alerta); }
 
   .marca { margin: 0 0 6px; line-height: 0; }

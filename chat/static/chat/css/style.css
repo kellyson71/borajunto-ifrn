@@ -10,7 +10,7 @@
   font-weight: 600;
 }
 .chat {
-  height: 100dvh;
+  height: calc(100dvh - env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
   background: #f6f6fc;
@@ -26,6 +26,12 @@ form,
 form {
   padding: 16px;
   background: white;
+}
+form {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+html body {
+  padding-bottom: 0;
 }
 .topo a {
   color: #453be3;

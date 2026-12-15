@@ -338,6 +338,7 @@ textarea {
 }
 .atalhos button {
   background: white;
+  color: inherit;
   padding: 7px 16px;
   border: 1px solid #dcdbe8;
   border-radius: 18px;

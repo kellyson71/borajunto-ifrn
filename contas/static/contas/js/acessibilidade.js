@@ -12,7 +12,7 @@
 
   function pintarBarra() {
     var meta = document.querySelector('meta[name="theme-color"]');
-    var elemento = document.elementFromPoint(innerWidth / 2, 20);
+    var elemento = document.elementFromPoint(innerWidth / 2, parseFloat(getComputedStyle(document.body).paddingTop) + 20);
     while (elemento && getComputedStyle(elemento).backgroundColor === 'rgba(0, 0, 0, 0)') {
       elemento = elemento.parentElement;
     }
