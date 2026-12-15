@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from caronas.models import Carona, Reserva
+from caronas.models import cancelar_compromissos
 from notificacoes.models import Notificacao
 
 from .models import DecisaoModeracao, Denuncia
@@ -117,32 +117,7 @@ def _suspender_conta(usuario, decisao):
         usuario.is_active = False
         usuario.save(update_fields=['is_active'])
 
-    caronas = Carona.objects.select_for_update().filter(
-        motorista=usuario, status__in=(Carona.Status.PUBLICADA, Carona.Status.LOTADA))
-    if fim:
-        caronas = caronas.filter(data_hora__lt=fim)
-    for carona in caronas:
-        carona.cancelar(
-            MOTIVO_MODERACAO,
-            f'A carona {carona.ponto_encontro} → {carona.destino} foi cancelada pela moderação.')
-
-    reservas = Reserva.objects.select_related('carona').filter(
-        passageiro=usuario, status__in=Reserva.ATIVAS,
-        carona__status__in=(Carona.Status.PUBLICADA, Carona.Status.LOTADA))
-    if fim:
-        reservas = reservas.filter(carona__data_hora__lt=fim)
-    nome = usuario.get_full_name() or usuario.username
-    for reserva in reservas:
-        reserva.status = Reserva.Status.CANCELADA
-        reserva.save(update_fields=['status', 'atualizada_em'])
-        carona = reserva.carona
-        carona.atualizar_lotacao()
-        Notificacao.objects.create(
-            destinatario=carona.motorista,
-            carona=carona,
-            tipo=Notificacao.Tipo.CANCELAMENTO,
-            mensagem=f'A reserva de {nome} em {carona.ponto_encontro} → {carona.destino} foi cancelada pela moderação.'[:255],
-        )
+    cancelar_compromissos(usuario, MOTIVO_MODERACAO, 'pela moderação', ate=fim)
 
 
 def _notificar_envolvidos(decisao):

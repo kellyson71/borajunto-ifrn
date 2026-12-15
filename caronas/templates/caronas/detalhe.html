@@ -51,11 +51,12 @@
           </ul>
         {% endif %}
         <strong class="chegada">{{ carona.destino }}</strong>
-        {% if carona.duracao_segundos is not None %}<p>chegada prevista {{ carona.chegada|time:'H:i' }}</p>{% endif %}
+        {% if mostrar_origem and carona.duracao_segundos is not None %}<p>chegada prevista {{ carona.chegada|time:'H:i' }}</p>{% endif %}
       </div>
     </div>
 
-    {% if carona.distancia_metros is not None %}
+    {# Distância e duração saem do endereço do motorista, então só quem está confirmado vê. #}
+    {% if mostrar_origem and carona.distancia_metros is not None %}
       <div class="numeros-da-rota">
         <span><strong>{{ carona.distancia_texto }}</strong></span>
         <span><strong>{{ carona.duracao_texto }}</strong></span>

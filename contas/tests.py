@@ -14,7 +14,9 @@ from suapy import SuapAuthError, SuapError
 
 from avaliacoes.models import Avaliacao
 from caronas.models import Carona, Reserva
+from notificacoes.models import Notificacao
 
+from .backends import SuapBackend
 from .models import Perfil
 
 
@@ -629,3 +631,28 @@ class AceiteDosTermosTests(TestCase):
         resposta = self.client.get(reverse('contas:entrar'))
         self.assertContains(resposta, 'name="aceite"')
         self.assertContains(resposta, reverse('contas:termos'))
+
+
+class MenorPerdeAsCaronasTests(TestCase):
+    def test_caronas_e_reservas_abertas_sao_canceladas(self):
+        usuarios = get_user_model().objects
+        menor, motorista, passageiro = [usuarios.create_user(f'2023101404000{i}') for i in range(3)]
+        Perfil.objects.create(usuario=menor)
+        amanha = timezone.now() + timedelta(days=1)
+        oferecida = Carona.objects.create(motorista=menor, origem='Rua A', destino='Campus',
+                                          ponto_encontro='Praça', data_hora=amanha, vagas=3)
+        oferecida.reservas.create(passageiro=passageiro, status=Reserva.Status.ACEITA)
+        pedida = Carona.objects.create(motorista=motorista, origem='Rua B', destino='Campus',
+                                       ponto_encontro='Praça', data_hora=amanha, vagas=3)
+        reserva = pedida.reservas.create(passageiro=menor, status=Reserva.Status.ACEITA)
+
+        SuapBackend().validar_perfil(None, SimpleNamespace(
+            matricula=menor.username, maior_de_idade=False, meses_ate_18=5))
+
+        oferecida.refresh_from_db()
+        reserva.refresh_from_db()
+        self.assertEqual(oferecida.status, Carona.Status.CANCELADA)
+        self.assertEqual(reserva.status, Reserva.Status.CANCELADA)
+        self.assertTrue(passageiro.notificacoes.filter(tipo='cancelamento').exists())
+        self.assertTrue(motorista.notificacoes.filter(tipo='cancelamento').exists())
+        self.assertNotIn('idade', ''.join(Notificacao.objects.values_list('mensagem', flat=True)))

@@ -45,7 +45,7 @@
           </span>
           <div class="conteudo">
             <p class="tipo">{{ notificacao.get_tipo_display }}</p>
-            <p class="mensagem">{{ notificacao.texto_publico }}</p>
+            <p class="mensagem">{{ notificacao.mensagem }}</p>
             <time datetime="{{ notificacao.criada_em|date:'c' }}">{{ notificacao.criada_em|timesince }} atrás</time>
             {% if notificacao.carona %}
               <a class="ver-carona" href="{% url 'caronas:detalhe' notificacao.carona.pk %}">Ver carona</a>

@@ -452,8 +452,8 @@ def viagens_motorista(caronas):
 
 def viagens_passageiro(request, pedidos):
     avisos = {}
-    for aviso in novidades_passageiro(request).select_related("carona").order_by('pk'):
-        avisos[aviso.carona_id] = aviso.texto_publico
+    for aviso in novidades_passageiro(request).order_by('pk'):
+        avisos[aviso.carona_id] = aviso.mensagem
         request.session['viagem_vista'] = aviso.pk
     pedidos = pedidos.select_related('carona__motorista__perfil').defer('carona__motorista__perfil__foto')
     for pedido in pedidos.order_by('carona__data_hora'):
@@ -632,6 +632,8 @@ def editar(request, pk):
         carona.observacoes = dados['observacoes']
         carona.save()
         carona.atualizar_lotacao()
+        if mudou_horario:
+            carona.notificacoes.filter(tipo=Notificacao.Tipo.LEMBRETE).delete()
         mensagem = 'Carona atualizada.'
         if mudou_local or mudou_horario:
             notificar_passageiros(
@@ -689,7 +691,9 @@ def iniciar(request, pk):
         carona = carona_do_motorista(request, pk)
         pessoas = participantes(carona, [Reserva.Status.ACEITA])
         bloquear_agendas(*pessoas)
-        em_curso = Carona.objects.filter(status=Carona.Status.EM_ANDAMENTO).exclude(pk=pk).filter(
+        # Uma carona esquecida em andamento só trava as outras por algumas horas.
+        recente = timezone.now() - Carona.LIMITE_EM_ANDAMENTO
+        em_curso = Carona.objects.filter(status=Carona.Status.EM_ANDAMENTO, data_hora__gt=recente).exclude(pk=pk).filter(
             Q(motorista_id__in=pessoas) | Q(reservas__passageiro_id__in=pessoas, reservas__status=Reserva.Status.ACEITA))
         if not carona.pode_iniciar:
             messages.error(request, 'A carona só pode ser iniciada perto do horário de saída.')

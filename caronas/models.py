@@ -33,6 +33,7 @@ class CaronaQuerySet(models.QuerySet):
 class Carona(models.Model):
     ANTECEDENCIA_INICIO = timedelta(minutes=30)
     DURACAO_PADRAO = 3600  # sem rota calculada, contamos uma hora de viagem
+    LIMITE_EM_ANDAMENTO = timedelta(hours=12)
 
     class Status(models.TextChoices):
         PUBLICADA = 'publicada', 'Publicada'
@@ -219,3 +220,33 @@ class PontoDeReferencia(models.Model):
 
     def __str__(self):
         return self.nome
+
+
+def cancelar_compromissos(usuario, motivo, complemento, ate=None):
+    """Cancela as caronas abertas e as reservas ativas de quem perdeu o acesso e avisa os envolvidos."""
+    from notificacoes.models import Notificacao
+
+    caronas = Carona.objects.select_for_update().filter(
+        motorista=usuario, status__in=(Carona.Status.PUBLICADA, Carona.Status.LOTADA))
+    if ate:
+        caronas = caronas.filter(data_hora__lt=ate)
+    for carona in caronas:
+        carona.cancelar(motivo, f'A carona {carona.ponto_encontro} → {carona.destino} foi cancelada {complemento}.')
+
+    reservas = Reserva.objects.select_related('carona').filter(
+        passageiro=usuario, status__in=Reserva.ATIVAS,
+        carona__status__in=(Carona.Status.PUBLICADA, Carona.Status.LOTADA))
+    if ate:
+        reservas = reservas.filter(carona__data_hora__lt=ate)
+    nome = usuario.get_full_name() or usuario.username
+    for reserva in reservas:
+        reserva.status = Reserva.Status.CANCELADA
+        reserva.save(update_fields=['status', 'atualizada_em'])
+        carona = reserva.carona
+        carona.atualizar_lotacao()
+        Notificacao.objects.create(
+            destinatario=carona.motorista,
+            carona=carona,
+            tipo=Notificacao.Tipo.CANCELAMENTO,
+            mensagem=f'A reserva de {nome} em {carona.ponto_encontro} → {carona.destino} foi cancelada {complemento}.'[:255],
+        )

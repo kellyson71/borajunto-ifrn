@@ -54,13 +54,6 @@ class Notificacao(models.Model):
             ),
         ]
 
-    @property
-    def texto_publico(self):
-        # Avisos antigos podiam conter o endereço de saída.
-        if self.carona_id and self.carona.origem:
-            return self.mensagem.replace(f'{self.carona.origem} →', f'{self.carona.ponto_encontro} →')
-        return self.mensagem
-
     def save(self, *args, **kwargs):
         nova = self._state.adding
         super().save(*args, **kwargs)
@@ -74,7 +67,7 @@ class Notificacao(models.Model):
             url = reverse('caronas:detalhe', args=[self.carona_id])
         else:
             url = reverse('notificacoes:lista')
-        aviso = {'head': self.get_tipo_display(), 'body': self.texto_publico, 'url': url}
+        aviso = {'head': self.get_tipo_display(), 'body': self.mensagem, 'url': url}
         try:
             send_user_notification(self.destinatario, aviso, ttl=86400)
         except (WebPushException, requests.RequestException):

@@ -49,7 +49,7 @@ class SuapBackend(BaseBackend):
 
     def validar_perfil(self, request, perfil_suap):
         if perfil_suap.maior_de_idade is False:
-            Perfil.objects.filter(usuario__username=perfil_suap.matricula).update(maior_de_idade=False)
+            self._bloquear_menor(perfil_suap.matricula)
             if request is not None:
                 request.meses_ate_18 = perfil_suap.meses_ate_18
             self._registrar_erro(request, ERRO_IDADE)
@@ -68,6 +68,18 @@ class SuapBackend(BaseBackend):
         if conta_suspensa(usuario) or menor_de_idade(usuario):
             return None
         return usuario
+
+    @staticmethod
+    @transaction.atomic
+    def _bloquear_menor(matricula):
+        from caronas.models import cancelar_compromissos
+
+        perfil = Perfil.objects.select_related('usuario').filter(usuario__username=matricula).first()
+        if perfil is None or perfil.maior_de_idade is False:
+            return
+        perfil.maior_de_idade = False
+        perfil.save(update_fields=['maior_de_idade'])
+        cancelar_compromissos(perfil.usuario, 'Conta desativada', 'porque a conta foi desativada')
 
     @staticmethod
     def _registrar_erro(request, mensagem):

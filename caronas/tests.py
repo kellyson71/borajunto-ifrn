@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from . import rotas
 from contas.models import Perfil
+from notificacoes.models import Notificacao
 
 from .models import Carona, Reserva
 
@@ -553,6 +554,7 @@ class DetalheComRotaTests(TestCase):
     @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
     def test_mostra_mapa_distancia_e_chegada(self):
         carona = self.carona_com_rota()
+        Reserva.objects.create(carona=carona, passageiro=self.passageiro, status=Reserva.Status.ACEITA)
 
         resposta = self.client.get(reverse('caronas:detalhe', args=[carona.pk]))
 
@@ -568,12 +570,22 @@ class DetalheComRotaTests(TestCase):
 
     def test_sem_chave_mostra_numeros_mas_nao_carrega_o_maps(self):
         carona = self.carona_com_rota()
+        Reserva.objects.create(carona=carona, passageiro=self.passageiro, status=Reserva.Status.ACEITA)
 
         resposta = self.client.get(reverse('caronas:detalhe', args=[carona.pk]))
 
         self.assertContains(resposta, '13,0 km')
         self.assertNotContains(resposta, 'id="mapa-rota"')
         self.assertNotContains(resposta, 'maps.googleapis.com')
+
+    def test_quem_nao_esta_confirmado_nao_ve_distancia_nem_chegada(self):
+        carona = self.carona_com_rota()
+
+        resposta = self.client.get(reverse('caronas:detalhe', args=[carona.pk]))
+
+        self.assertNotContains(resposta, '13,0 km')
+        self.assertNotContains(resposta, '21 min')
+        self.assertNotContains(resposta, 'chegada prevista')
 
     @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
     def test_carona_sem_rota_nao_mostra_mapa(self):
@@ -648,6 +660,19 @@ class HorariosSobrepostosTests(PublicarCaronaTestCase):
         self.assertContains(resposta, 'nesse horário')
         outra.refresh_from_db()
         self.assertEqual(outra.data_hora, self.saida + timedelta(hours=3))
+
+    def test_mudar_horario_apaga_o_lembrete_antigo(self):
+        carona = criar_carona(self.motorista, self.saida)
+        Notificacao.objects.create(destinatario=self.motorista, carona=carona,
+                                   tipo=Notificacao.Tipo.LEMBRETE, mensagem='Sua carona sai às 07:00.')
+        local = timezone.localtime(self.saida + timedelta(hours=2))
+
+        self.client.post(reverse('caronas:editar', args=[carona.pk]), {
+            **TRAJETO, 'data': local.strftime('%Y-%m-%d'), 'horario': local.strftime('%H:%M'),
+            'vagas': 3, 'observacoes': '',
+        })
+
+        self.assertFalse(carona.notificacoes.filter(tipo=Notificacao.Tipo.LEMBRETE).exists())
 
     def test_editar_sem_mudar_horario_nao_compara_com_ela_mesma(self):
         carona = criar_carona(self.motorista, self.saida)
@@ -876,6 +901,18 @@ class AgendaEPrivacidadeTests(TestCase):
             carona = self.viagem(self.motorista, minutos)
             self.client.post(reverse('caronas:iniciar', args=[carona.pk]))
         self.assertEqual(Carona.objects.get(status='em_andamento').data_hora, self.agora - timedelta(minutes=40))
+
+    def test_carona_esquecida_em_andamento_nao_trava_o_passageiro(self):
+        esquecida = self.viagem(self.motorista, -20 * 60, status=Carona.Status.EM_ANDAMENTO)
+        esquecida.reservas.create(passageiro=self.pessoa, status=Reserva.Status.ACEITA)
+        proxima = self.viagem(self.outro, 10)
+        proxima.reservas.create(passageiro=self.pessoa, status=Reserva.Status.ACEITA)
+        self.client.force_login(self.outro)
+
+        self.client.post(reverse('caronas:iniciar', args=[proxima.pk]))
+
+        proxima.refresh_from_db()
+        self.assertEqual(proxima.status, Carona.Status.EM_ANDAMENTO)
 
     def test_intervalo_minimo_entre_reservas_curtas(self):
         self.viagem(self.motorista, 120).reservas.create(passageiro=self.pessoa)

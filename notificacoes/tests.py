@@ -78,3 +78,29 @@ class PushTests(TestCase):
 
         self.assertEqual([chamada.args[1]['body'] for chamada in enviar.call_args_list], ['Aviso', 'Outro aviso'])
         self.assertEqual(enviar.call_args.args[1]['url'], '/notificacoes/')
+
+
+class AvisosAntigosTests(TestCase):
+    def test_migracao_troca_o_endereco_pelo_ponto_de_encontro(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        trocar = import_module('notificacoes.migrations.0003_tirar_endereco_dos_avisos').trocar_endereco
+        ana = get_user_model().objects.create_user('ana')
+        carona = Carona.objects.create(motorista=ana, origem='Rua Particular, 123', destino='Campus',
+                                       ponto_encontro='Praça', data_hora=timezone.now(), vagas=3)
+        com_carona = Notificacao.objects.create(destinatario=ana, carona=carona, tipo=Notificacao.Tipo.DECISAO,
+                                                mensagem='Sua vaga em Rua Particular, 123 → Campus foi confirmada.')
+        sem_carona = Notificacao.objects.create(destinatario=ana, tipo=Notificacao.Tipo.CANCELAMENTO,
+                                                mensagem='A carona Rua Velha, 9 → Campus foi cancelada pelo motorista.')
+        pedido = Notificacao.objects.create(destinatario=ana, tipo=Notificacao.Tipo.SOLICITACAO,
+                                            mensagem='Bruno pediu uma vaga em Rua Velha, 9 → Campus.')
+
+        trocar(apps, None)
+
+        for aviso in (com_carona, sem_carona, pedido):
+            aviso.refresh_from_db()
+        self.assertEqual(com_carona.mensagem, 'Sua vaga em Praça → Campus foi confirmada.')
+        self.assertEqual(sem_carona.mensagem, 'A carona para Campus foi cancelada pelo motorista.')
+        self.assertEqual(pedido.mensagem, 'Bruno pediu uma vaga em uma carona para Campus.')
