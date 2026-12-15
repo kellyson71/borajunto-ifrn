@@ -429,3 +429,39 @@ textarea {
 }
 .paginacao a[rel="next"] { justify-self: end; }
 .paginacao [aria-current] { color: var(--cinza); }
+
+.tela .topo { min-height: 42px; }
+.viagens-vazias {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  min-height: clamp(0px, 100svh - 264px, 610px);
+  padding: 16px 6px;
+}
+.viagens-vazias img {
+  width: min(100%, 304px);
+  height: auto;
+  max-height: 24svh;
+  object-fit: contain;
+}
+.viagens-vazias h2 {
+  margin: 14px 0 10px;
+  font-size: clamp(20px, 5.6vw, 25px);
+  letter-spacing: -.7px;
+  text-wrap: balance;
+}
+.viagens-vazias p {
+  max-width: 34ch;
+  margin: 0 0 24px;
+  color: var(--cinza);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.viagens-vazias .botao { min-width: 196px; }
+@media (max-height: 640px) {
+  .viagens-vazias img { max-height: 20svh; }
+  .viagens-vazias h2 { margin: 6px 0; }
+  .viagens-vazias p { margin-bottom: 16px; }
+}

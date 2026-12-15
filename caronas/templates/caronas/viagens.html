@@ -3,11 +3,16 @@
 {% block titulo %}Minhas viagens · BoraJunto{% endblock %}
 {% block cabeca %}
 <script src="{% static 'vendor/htmx/htmx-2.0.11.min.js' %}" defer></script>
-{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}?v=3">{% endblock %}
+{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}?v=4">{% endblock %}
 {% block topo %}{% endblock %}
 {% block conteudo %}
 <div class="tela">
-  <div class="linha topo"><h1>Minhas viagens</h1><a class="botao nova" href="{% url 'caronas:oferecer' %}">{% icone 'mais' 16 %} Oferecer</a></div>
+  <div class="linha topo">
+    <h1>Minhas viagens</h1>
+    {% if grupos or not ofereci %}
+      <a class="botao nova" href="{% url 'caronas:oferecer' %}">{% icone 'mais' 16 %} Oferecer</a>
+    {% endif %}
+  </div>
   <nav class="abas" aria-label="Minhas viagens">
     <a href="?aba=solicitei" {% if not ofereci %}aria-current="page"{% endif %}>Solicitei {% if novidades %}<b>{{ novidades }}</b>{% endif %}</a>
     <a href="?aba=ofereci" {% if ofereci %}aria-current="page"{% endif %}>Ofereci {% if pedidos %}<b>{{ pedidos }}</b>{% endif %}</a>
@@ -97,7 +102,19 @@
       </nav>
     {% endif %}
   {% empty %}
-    <p>{% if ofereci %}Você ainda não ofereceu caronas.{% else %}Você ainda não pediu uma vaga. <a href="/">Buscar caronas</a>{% endif %}</p>
+    <section class="viagens-vazias" aria-labelledby="titulo-vazio">
+      {% if ofereci %}
+        <img src="{% static 'contas/img/carona.svg' %}" width="400" height="245" alt="">
+        <h2 id="titulo-vazio">Nenhuma carona publicada</h2>
+        <p>Tem lugar no carro? Compartilhe seu trajeto e escolha quem vai com você.</p>
+        <a class="botao" href="{% url 'caronas:oferecer' %}">{% icone 'mais' 20 %} Oferecer carona</a>
+      {% else %}
+        <img src="{% static 'caronas/img/buscar-carona.svg' %}" width="400" height="245" alt="">
+        <h2 id="titulo-vazio">Nenhuma carona solicitada</h2>
+        <p>Encontre uma carona e peça uma vaga. A resposta do motorista aparece aqui.</p>
+        <a class="botao" href="{% url 'contas:inicio' %}#id_origem">{% icone 'busca' 20 %} Buscar caronas</a>
+      {% endif %}
+    </section>
   {% endfor %}
 </div>
 <div hx-get="{% url 'chat_avisos' %}" hx-trigger="load, every 20s [!document.hidden]" hx-swap="none"></div>
