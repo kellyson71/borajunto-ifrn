@@ -44,6 +44,17 @@
           pointer-events: none;
         }
       }
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+      ::view-transition-group(root) {
+        animation-duration: 0.2s;
+      }
+      html[data-a11y-movimento] {
+        view-transition-name: none;
+      }
       body {
         margin: 0;
         padding-top: env(safe-area-inset-top);
