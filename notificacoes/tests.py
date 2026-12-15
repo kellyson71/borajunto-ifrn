@@ -95,6 +95,8 @@ class AvisoDeAlteracaoTests(TestCase):
         self.assertContains(resposta, '07:30')
         self.assertContains(resposta, reverse('caronas:cancelar', args=[self.reserva.pk]))
 
+        self.assertContains(resposta, f'data-detalhe="{reverse("caronas:detalhe", args=[self.carona.pk])}"')
+
         self.client.post(reverse('notificacoes:ciente', args=[self.carona.pk]))
         self.assertEqual(self.client.get(url).status_code, 204)
 

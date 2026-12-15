@@ -12,7 +12,7 @@
     var caixa = document.createElement('div');
     caixa.innerHTML = html.trim();
     var dialogo = caixa.querySelector('dialog');
-    if (!dialogo || aberto()) return;
+    if (!dialogo || aberto() || dialogo.dataset.detalhe === location.pathname) return;
     document.body.appendChild(dialogo);
     dialogo.addEventListener('cancel', function (evento) {
       evento.preventDefault();
