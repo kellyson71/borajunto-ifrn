@@ -20,7 +20,6 @@
     <label class="opcao"><span class="selo">{% icone 'a11y-libras' 18 %}</span><strong>Tradutor de Libras (VLibras)</strong><input type="checkbox" role="switch" name="libras" value="sim"></label>
   </section>
 
-  <button type="button" class="botao contorno" id="restaurar">Voltar ao padrão</button>
   <p class="salvo" role="status" aria-live="polite"></p>
 </form>
 <noscript><p>Para mudar essas opções, ative o JavaScript do navegador.</p></noscript>
@@ -55,12 +54,6 @@
       var tirouLibras = acessibilidade.ler().libras && !opcoes.libras;
       acessibilidade.salvar(opcoes);
       aviso.textContent = tirouLibras ? 'Salvo. O VLibras some ao recarregar a página.' : 'Salvo.';
-    });
-
-    document.getElementById('restaurar').addEventListener('click', function () {
-      acessibilidade.limpar();
-      mostrar({});
-      aviso.textContent = 'Tudo voltou ao padrão.';
     });
 
     mostrar(acessibilidade.ler());
