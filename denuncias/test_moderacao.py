@@ -76,8 +76,8 @@ class ModeracaoTests(TestCase):
         self.assertEqual(self.carona.motivo_cancelamento, 'Cancelada pela moderação.')
         self.assertFalse(self.carona.reservas.filter(status__in=Reserva.ATIVAS).exists())
         self.assertEqual(self.avisos(self.ana, Notificacao.Tipo.CANCELAMENTO),
-                         ['A carona Natal → Parnamirim foi cancelada pela moderação.'])
-        self.assertIn('Sua carona Natal → Parnamirim foi cancelada pela moderação',
+                         ['A carona Portão → Parnamirim foi cancelada pela moderação.'])
+        self.assertIn('Sua carona Portão → Parnamirim foi cancelada pela moderação',
                       self.avisos(self.lucas)[0])
         self.lucas.refresh_from_db()
         self.assertTrue(self.lucas.is_active)
@@ -115,7 +115,7 @@ class ModeracaoTests(TestCase):
         self.assertEqual(carona_bruno.status, Carona.Status.PUBLICADA)
         self.assertFalse(carona_bruno.reservas.filter(status__in=Reserva.ATIVAS).exists())
         self.assertEqual(self.avisos(self.bruno, Notificacao.Tipo.CANCELAMENTO),
-                         ['A reserva de Lucas em Natal → Parnamirim foi cancelada pela moderação.'])
+                         ['A reserva de Lucas em Portão → Parnamirim foi cancelada pela moderação.'])
         self.assertEqual(self.avisos(self.lucas), [])
 
     def test_suspensao_com_prazo(self):

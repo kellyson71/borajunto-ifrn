@@ -1,0 +1,12 @@
+{% load icones %}
+{% if pagina.has_other_pages %}
+  <nav class="paginacao" aria-label="Páginas de caronas">
+    {% if pagina.has_previous %}
+      <a rel="prev" aria-label="Página anterior" href="{% querystring pagina=pagina.previous_page_number %}#resultados">{% icone 'seta-direita' 16 %}</a>
+    {% endif %}
+    <span aria-current="page">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}
+      <a rel="next" aria-label="Próxima página" href="{% querystring pagina=pagina.next_page_number %}#resultados">{% icone 'seta-direita' 16 %}</a>
+    {% endif %}
+  </nav>
+{% endif %}

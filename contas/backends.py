@@ -12,8 +12,14 @@ from .models import Perfil, conta_suspensa
 
 logger = logging.getLogger(__name__)
 
+ERRO_IDADE = 'O BoraJunto é para estudantes a partir de 18 anos.'
 ERRO_VINCULO = 'Sua matrícula não tem vínculo de aluno ativo no SUAP.'
 ERRO_SUAP = 'Não foi possível falar com o SUAP agora. Tente novamente em alguns minutos.'
+
+
+def menor_de_idade(usuario):
+    perfil = getattr(usuario, 'perfil', None)
+    return perfil is not None and perfil.maior_de_idade is False
 
 
 def motivo_bloqueio(usuario):
@@ -42,6 +48,12 @@ class SuapBackend(BaseBackend):
         return self.validar_perfil(request, perfil_suap)
 
     def validar_perfil(self, request, perfil_suap):
+        if perfil_suap.maior_de_idade is False:
+            self._bloquear_menor(perfil_suap.matricula)
+            if request is not None:
+                request.meses_ate_18 = perfil_suap.meses_ate_18
+            self._registrar_erro(request, ERRO_IDADE)
+            return None
         if not perfil_suap.aluno_ativo:
             self._registrar_erro(request, ERRO_VINCULO)
             return None
@@ -53,7 +65,21 @@ class SuapBackend(BaseBackend):
             usuario = User.objects.select_related('perfil').get(pk=user_id)
         except User.DoesNotExist:
             return None
-        return None if conta_suspensa(usuario) else usuario
+        if conta_suspensa(usuario) or menor_de_idade(usuario):
+            return None
+        return usuario
+
+    @staticmethod
+    @transaction.atomic
+    def _bloquear_menor(matricula):
+        from caronas.models import cancelar_compromissos
+
+        perfil = Perfil.objects.select_related('usuario').filter(usuario__username=matricula).first()
+        if perfil is None or perfil.maior_de_idade is False:
+            return
+        perfil.maior_de_idade = False
+        perfil.save(update_fields=['maior_de_idade'])
+        cancelar_compromissos(perfil.usuario, 'Conta desativada', 'porque a conta foi desativada')
 
     @staticmethod
     def _registrar_erro(request, mensagem):
@@ -81,6 +107,7 @@ class SuapBackend(BaseBackend):
                 'curso': perfil_suap.vinculo_aluno_ativo.curso or '',
                 'campus': perfil_suap.campus,
                 'foto_url': perfil_suap.foto,
+                'maior_de_idade': perfil_suap.maior_de_idade,
             },
         )
         return user

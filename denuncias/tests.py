@@ -52,7 +52,7 @@ class RegistrarDenunciaTests(TestCase):
     def test_tela_mostra_o_alvo_e_os_motivos_do_prototipo(self):
         resposta = self.client.get(reverse('denuncias:carona', args=[self.carona.pk]))
         self.assertContains(resposta, 'Denunciar um problema')
-        self.assertContains(resposta, 'Bruno Tavares · Umarizal → Mossoró')
+        self.assertContains(resposta, 'Bruno Tavares · Praça da matriz → Mossoró')
         for rotulo in ('Não compareceu', 'Comportamento inadequado', 'Cobrança indevida',
                        'Perfil falso', 'Outro'):
             self.assertContains(resposta, rotulo)
@@ -225,8 +225,8 @@ class MinhasDenunciasTests(TestCase):
         self.assertContains(resposta, 'Pessoa ·')
         self.assertContains(resposta, 'Carona ·')
         self.assertContains(resposta, 'Avaliação ·')
-        self.assertContains(resposta, 'Bruno Tavares · Umarizal → Mossoró')
-        self.assertContains(resposta, 'De Bruno Tavares · Umarizal → Mossoró')
+        self.assertContains(resposta, 'Bruno Tavares · Praça da matriz → Mossoró')
+        self.assertContains(resposta, 'De Bruno Tavares · Praça da matriz → Mossoró')
         self.assertContains(resposta, 'Não compareceu: Não apareceu nem avisou.')
 
     def test_mostra_a_situacao_sem_a_justificativa_da_moderacao(self):

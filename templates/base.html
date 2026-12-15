@@ -6,6 +6,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="format-detection" content="telephone=no" />
+    <meta name="color-scheme" content="light only" />
     {# Cor da barra de status (Android e iPhone): acompanha o topo de cada tela. Vem antes do meta do PWA porque vale o primeiro. #}
     <meta name="theme-color" content="{% block cor_do_topo %}#f7f6fb{% endblock %}" />
     <title>{% block titulo %}BoraJunto{% endblock %}</title>
@@ -24,6 +25,19 @@
       }
       * {
         box-sizing: border-box;
+      }
+      .faixa-do-topo {
+        display: none;
+      }
+      @supports (-webkit-touch-callout: none) {
+        .faixa-do-topo {
+          display: block;
+          position: fixed;
+          inset: 0 0 auto;
+          z-index: 1000;
+          height: 12px;
+          pointer-events: none;
+        }
       }
       body {
         margin: 0;
@@ -90,6 +104,20 @@
       <li class="{{ mensagem.tags }}">{{ mensagem }}</li>
       {% endfor %}
     </ul>
+    {% endif %}
+    {% if user.is_authenticated and chave_push %}
+    <dialog class="modal pedir-push" id="pedir-push">
+      <h2 tabindex="-1" autofocus>Ativar notificações?</h2>
+      <p>Receba no celular os pedidos de vaga, as confirmações e as mudanças nas suas caronas.</p>
+      <form method="dialog">
+        <div class="acoes">
+          <button class="botao secundario" value="agora">Agora não</button>
+          <button class="botao" value="ativar">Ativar</button>
+        </div>
+        <button class="sem-borda" value="nunca">Não perguntar de novo</button>
+      </form>
+    </dialog>
+    <script src="{% static 'notificacoes/js/push.js' %}" data-chave="{{ chave_push }}" data-url="{% url 'save_webpush_info' %}"></script>
     {% endif %}
   </body>
 </html>

@@ -14,7 +14,9 @@ from suapy import SuapAuthError, SuapError
 
 from avaliacoes.models import Avaliacao
 from caronas.models import Carona, Reserva
+from notificacoes.models import Notificacao
 
+from .backends import SuapBackend
 from .models import Perfil
 
 
@@ -255,16 +257,20 @@ class EditarPerfilTests(TestCase):
             self.assertContains(self.client.get(url), self.ana.perfil.foto_enviada_url)
         self.assertContains(self.client.get(f'/caronas/{carona.pk}/'), 'Saio sempre pontualmente.')
 
-    def test_explica_quem_ve_a_foto_do_suap(self):
+    def test_previa_da_edicao_respeita_a_preferencia_do_suap(self):
         resposta = self.client.get('/perfil/editar/')
-        self.assertContains(resposta, 'Sua foto do SUAP aparece para os outros.')
-
+        self.assertContains(resposta, 'src="https://suap/ana.jpg"')
+        self.assertNotContains(resposta, 'Remover foto personalizada')
         self.salvar(mostrar_foto_suap='')
-        self.assertContains(self.client.get('/perfil/editar/'), 'A foto do SUAP está desligada.')
+        self.assertNotContains(self.client.get('/perfil/editar/'), 'src="https://suap/ana.jpg"')
 
-        self.client.force_login(self.lucas)
+    def test_edicao_prioriza_foto_enviada_e_oferece_remocao(self):
+        self.salvar(foto=self.imagem())
+        self.ana.perfil.refresh_from_db()
         resposta = self.client.get('/perfil/editar/')
-        self.assertNotContains(resposta, 'dica-foto')
+        self.assertContains(resposta, f'src="{self.ana.perfil.foto_enviada_url}"')
+        self.assertContains(resposta, 'Remover foto personalizada')
+        self.assertNotContains(resposta, 'type="checkbox" name="remover_foto"')
 
     def test_foto_exige_login(self):
         self.salvar(foto=self.imagem())
@@ -281,7 +287,8 @@ class OAuthTests(TestCase):
         self.destino = reverse('contas:perfil')
         self.aluno = SimpleNamespace(
             aluno_ativo=True, matricula='20260001', nome='Ana Silva', email='ana@example.org',
-            campus='PF', foto='', vinculo_aluno_ativo=SimpleNamespace(curso='Informática'),
+            campus='PF', foto='', maior_de_idade=True, meses_ate_18=None,
+            vinculo_aluno_ativo=SimpleNamespace(curso='Informática'),
         )
         self.login = self.enterContext(mock.patch('suapy.Suap.login_oauth'))
         self.enterContext(mock.patch('suapy.Suap.obter_perfil', return_value=self.aluno))
@@ -332,6 +339,47 @@ class OAuthTests(TestCase):
         resposta = self.client.post(self.entrada, {'aceite': 'sim'}, follow=True)
         self.assertContains(resposta, 'id="id_password"')
         self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_menor_nao_cria_conta_por_oauth_nem_por_senha(self):
+        self.aluno.maior_de_idade = False
+        self.aluno.meses_ate_18 = 14
+        resposta = self.retornar(self.iniciar(), code='ok')
+        self.assertTemplateUsed(resposta, 'contas/idade.html')
+        self.assertContains(resposta, '1 ano e 2 meses')
+        self.assertEqual(resposta['Referrer-Policy'], 'no-referrer')
+        self.assertIn('no-store', resposta['Cache-Control'])
+        self.assertNotIn('meses_ate_18', self.client.session)
+        self.assertNotIn('falha_oauth', self.client.session)
+        self.aluno.meses_ate_18 = 0
+        with self.settings(SUAP_CLIENT_ID=''), mock.patch('contas.backends.suapy.autenticar', return_value=self.aluno):
+            resposta = self.client.post(self.entrada, {
+                'username': self.aluno.matricula, 'password': 'teste', 'aceite': 'sim',
+            }, follow=True)
+        self.assertContains(resposta, 'Falta menos de um mês')
+        self.assertIn('no-store', resposta['Cache-Control'])
+        self.assertNotIn('meses_ate_18', self.client.session)
+        self.assertNotContains(resposta, 'name="password"')
+        self.assertFalse(get_user_model().objects.exists())
+        self.assertFalse(Perfil.objects.exists())
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_idade_desconhecida_nao_bloqueia(self):
+        self.aluno.maior_de_idade = None
+        self.assertRedirects(self.retornar(self.iniciar(), code='ok'), self.destino)
+        self.assertIsNone(Perfil.objects.get().maior_de_idade)
+
+    def test_novo_login_atualiza_maioridade_e_bloqueia_sessao_anterior(self):
+        self.retornar(self.iniciar(), code='ok')
+        self.assertIs(Perfil.objects.get().maior_de_idade, True)
+        anterior = self.client
+        self.client = self.client_class()
+        self.aluno.maior_de_idade = False
+        self.assertTemplateUsed(self.retornar(self.iniciar(), code='ok'), 'contas/idade.html')
+        self.assertIs(Perfil.objects.get().maior_de_idade, False)
+        self.assertEqual(anterior.get(self.destino).status_code, 302)
+        self.aluno.maior_de_idade = True
+        self.assertRedirects(self.retornar(self.iniciar(), code='ok'), self.destino)
+        self.assertIs(Perfil.objects.get().maior_de_idade, True)
 
     def test_sem_vinculo(self):
         self.aluno.aluno_ativo = False
@@ -448,6 +496,32 @@ class IntegracaoSuapyTests(TestCase):
             self.assertNotIn(segredo, str(dict(self.client.session)))
 
 
+@override_settings(
+    SUAP_CLIENT_ID='', SUAP_CLIENT_SECRET='',
+    AUTHENTICATION_BACKENDS=['django.contrib.auth.backends.ModelBackend'],
+)
+class AcessoPorIdadeTests(TestCase):
+    def test_login_com_conta_temporaria_do_django(self):
+        from secrets import token_hex
+
+        senha = token_hex(16)
+        usuario = get_user_model().objects.create_user(username=token_hex(6), password=senha)
+        perfil = Perfil.objects.create(usuario=usuario, matricula=usuario.username, maior_de_idade=False)
+        dados = {'username': usuario.username, 'password': senha, 'aceite': 'sim'}
+        entrada = reverse('contas:entrar')
+        resposta = self.client.post(entrada, dados, follow=True)
+        self.assertTemplateUsed(resposta, 'contas/idade.html')
+        self.assertContains(resposta, 'Volte quando fizer 18.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+        for pagina in ('contas:inicio', 'caronas:oferecer', 'caronas:viagens'):
+            self.assertEqual(self.client.get(reverse(pagina)).status_code, 302)
+
+        perfil.maior_de_idade = True
+        perfil.save(update_fields=['maior_de_idade'])
+        self.assertRedirects(self.client.post(entrada, dados), reverse('contas:inicio'))
+        self.assertEqual(self.client.session['_auth_user_id'], str(usuario.pk))
+
+
 class LoginPorSenhaTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -557,3 +631,28 @@ class AceiteDosTermosTests(TestCase):
         resposta = self.client.get(reverse('contas:entrar'))
         self.assertContains(resposta, 'name="aceite"')
         self.assertContains(resposta, reverse('contas:termos'))
+
+
+class MenorPerdeAsCaronasTests(TestCase):
+    def test_caronas_e_reservas_abertas_sao_canceladas(self):
+        usuarios = get_user_model().objects
+        menor, motorista, passageiro = [usuarios.create_user(f'2023101404000{i}') for i in range(3)]
+        Perfil.objects.create(usuario=menor)
+        amanha = timezone.now() + timedelta(days=1)
+        oferecida = Carona.objects.create(motorista=menor, origem='Rua A', destino='Campus',
+                                          ponto_encontro='Praça', data_hora=amanha, vagas=3)
+        oferecida.reservas.create(passageiro=passageiro, status=Reserva.Status.ACEITA)
+        pedida = Carona.objects.create(motorista=motorista, origem='Rua B', destino='Campus',
+                                       ponto_encontro='Praça', data_hora=amanha, vagas=3)
+        reserva = pedida.reservas.create(passageiro=menor, status=Reserva.Status.ACEITA)
+
+        SuapBackend().validar_perfil(None, SimpleNamespace(
+            matricula=menor.username, maior_de_idade=False, meses_ate_18=5))
+
+        oferecida.refresh_from_db()
+        reserva.refresh_from_db()
+        self.assertEqual(oferecida.status, Carona.Status.CANCELADA)
+        self.assertEqual(reserva.status, Reserva.Status.CANCELADA)
+        self.assertTrue(passageiro.notificacoes.filter(tipo='cancelamento').exists())
+        self.assertTrue(motorista.notificacoes.filter(tipo='cancelamento').exists())
+        self.assertNotIn('idade', ''.join(Notificacao.objects.values_list('mensagem', flat=True)))

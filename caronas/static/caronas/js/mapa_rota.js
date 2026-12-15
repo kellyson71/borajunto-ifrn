@@ -8,7 +8,8 @@ function mostrarMapaDaRota() {
     clickableIcons: false,
   });
 
-  const caminho = google.maps.geometry.encoding.decodePath(dadosDoMapa.polyline);
+  const trechos = dadosDoMapa.trechos || [dadosDoMapa.polyline];
+  const caminho = trechos.flatMap(trecho => google.maps.geometry.encoding.decodePath(trecho));
 
   new google.maps.Polyline({
     map: mapa,
@@ -17,7 +18,9 @@ function mostrarMapaDaRota() {
     strokeWeight: 5,
   });
 
-  colocarMarcador(mapa, dadosDoMapa.origem, ICONE_CARRO, 'Saída', '#4c47ed', '#2d1cb6');
+  if (dadosDoMapa.origem) {
+    colocarMarcador(mapa, dadosDoMapa.origem, ICONE_CARRO, 'Saída', '#4c47ed', '#2d1cb6');
+  }
   colocarMarcador(mapa, dadosDoMapa.ponto_encontro, ICONE_PESSOA, 'Ponto de encontro', '#ffffff', '#4c47ed');
   colocarMarcador(mapa, dadosDoMapa.destino, ICONE_BANDEIRA, 'Chegada', '#e8552b', '#b8401c');
 
@@ -33,6 +36,9 @@ function mostrarMapaDaRota() {
   }
 
   const limites = new google.maps.LatLngBounds();
+  limites.extend(dadosDoMapa.ponto_encontro);
+  limites.extend(dadosDoMapa.destino);
+  for (const ponto of dadosDoMapa.pontos_no_caminho) limites.extend({lat: ponto.lat, lng: ponto.lng});
   for (const ponto of caminho) {
     limites.extend(ponto);
   }

@@ -14,8 +14,6 @@
   .marca img { display: block; width: 220px; height: auto; }
   .intro { margin: 0; font-size: 15px; line-height: 23.25px; opacity: 0.78; }
 
-  .suap { color: #7fe0c4; font-weight: 500; text-decoration: none; }
-  .suap:hover { text-decoration: underline; }
 
   .cartao { background: var(--superficie); color: var(--tinta); border-radius: 32px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
   .cartao h2 { margin: 0 0 4px; font: 600 16px var(--fonte-titulo); }
@@ -33,9 +31,13 @@
   .aviso { margin: 0; font-size: 12px; line-height: 18px; text-align: center; opacity: 0.6; }
 
   .botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 56px; padding: 0 28px; border: 0; border-radius: 28px; background: var(--primaria); color: #fff; font: 700 16px var(--fonte-titulo); transition: transform 0.15s, filter 0.2s; }
-  body > main:has(.entrada-suap) { justify-content: center; text-align: center; padding-block: 32px; }
-  .marca:has(~ .entrada-suap) { align-self: center; }
+  body > main:has(.carona) { justify-content: center; text-align: center; padding-block: 32px; }
+  .marca:has(~ .carona) { align-self: center; }
   .carona { width: 100%; height: auto; max-height: 32svh; object-fit: contain; }
+  body > main:has(.entrada-matricula) { padding-block: 22px; gap: 12px; }
+  .carona:has(~ .entrada-matricula) { max-height: 15svh; }
+  .entrada-matricula { text-align: left; padding: 20px; }
+  .alternativa { margin: 0 0 4px; font-size: 14px; line-height: 1.4; }
   .entrada-suap { margin-bottom: 4px; }
   .entrada-suap .botao { width: 100%; background: #fff; color: var(--primaria); cursor: pointer; }
   .botao:hover { filter: brightness(1.08); }
@@ -74,9 +76,40 @@
   .aceite a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
   .cartao .aceite a { color: var(--primaria); }
   .entrada-suap .aceite { margin-bottom: 12px; color: #fff; }
+  @media (forced-colors: none) {
+    .entrada-suap .aceite input {
+      appearance: none;
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      background: #fff;
+      border: 0;
+      border-radius: 5px;
+    }
+    .entrada-suap .aceite input:checked::after {
+      content: "";
+      width: 5px;
+      height: 10px;
+      border: solid var(--primaria);
+      border-width: 0 3px 3px 0;
+      transform: translateY(-1px) rotate(45deg);
+    }
+    .entrada-suap .aceite input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  }
   .erro-aceite { margin: 0; color: #a3262f; font-size: 14px; }
   .entrada-suap .erro-aceite { margin-bottom: 12px; color: #fff; font-weight: 600; }
   .termos h2 { font-size: 22px; line-height: 1.2; }
   .termos h3 { margin: 8px 0 0; font: 700 16px var(--fonte-titulo); }
   .termos p { margin: 0; font-size: 14px; line-height: 1.5; }
   .termos .botao { text-decoration: none; margin-top: 10px; }
+
+  body > main:has(.idade) { justify-content: center; padding-block: 32px; }
+  .idade { text-align: center; }
+  .estrada { position: relative; margin: 18px auto 4px; max-width: 370px; }
+  .estrada img { display: block; width: 100%; }
+  .placa { position: absolute; top: 18%; left: 68%; width: 24%; aspect-ratio: 1; display: grid; place-items: center; color: #131938; background: white; border: 6px solid #ff7030; border-radius: 50%; box-shadow: 0 0 0 3px #181d41; font: 700 clamp(22px, 7vw, 31px) var(--fonte-titulo); transform: rotate(6deg); }
+  .idade h1 { text-wrap: balance; margin: 0; font: 700 clamp(23px, 6.35vw, 28px)/1.2 var(--fonte-titulo); letter-spacing: -0.7px; }
+  .idade p { text-wrap: balance; margin: 14px auto 28px; max-width: 34ch; font-size: 16px; line-height: 1.5; }
+  .idade .botao { background: #fff; color: var(--primaria); text-decoration: none; }
+  .idade .ic { transform: rotate(180deg); }

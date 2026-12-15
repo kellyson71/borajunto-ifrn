@@ -60,7 +60,7 @@
       <ul>
         {% for carona in proximas %}
           <li><a href="{% url 'caronas:detalhe' carona.pk %}">
-            <strong>{{ carona.origem }} → {{ carona.destino }}</strong>
+            <strong>{{ carona.ponto_encontro }} → {{ carona.destino }}</strong>
             <span>{{ carona.data_hora|date:'d/m' }} · saída {{ carona.data_hora|time:'H:i' }} · {{ carona.vagas_restantes }} vaga{{ carona.vagas_restantes|pluralize }}</span>
           </a></li>
         {% endfor %}

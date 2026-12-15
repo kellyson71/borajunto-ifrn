@@ -16,7 +16,7 @@ def nome(usuario):
 
 def trajeto(carona):
     data = formatar_data(timezone.localtime(carona.data_hora), 'j b')  # "30 ago", como no protótipo
-    return f'{carona.origem} → {carona.destino}, {data}'
+    return f'{carona.ponto_encontro} → {carona.destino}, {data}'
 
 
 def descrever(denuncia):

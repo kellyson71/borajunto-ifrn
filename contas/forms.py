@@ -5,7 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.utils import timezone
 from PIL import Image, ImageOps
 
-from .backends import motivo_bloqueio
+from .backends import ERRO_IDADE, menor_de_idade, motivo_bloqueio
 from .models import Perfil
 
 TAMANHO_FOTO = 256
@@ -36,10 +36,12 @@ class EntrarForm(AuthenticationForm):
     def get_invalid_login_error(self):
         mensagem = getattr(self.request, 'erro_suap', None)
         if mensagem:
-            return forms.ValidationError(mensagem, code='erro_suap')
+            return forms.ValidationError(mensagem, code='idade' if mensagem == ERRO_IDADE else 'erro_suap')
         return super().get_invalid_login_error()
 
     def confirm_login_allowed(self, user):
+        if menor_de_idade(user):
+            raise forms.ValidationError(ERRO_IDADE, code='idade')
         motivo = motivo_bloqueio(user)
         if motivo:
             raise forms.ValidationError(motivo, code='inactive')
@@ -76,7 +78,7 @@ class EditarPerfilForm(forms.ModelForm):
             }),
         }
         labels = {
-            'receber_lembretes': 'Lembrete antes da carona',
+            'receber_lembretes': 'Lembrete diário',
             'mostrar_foto_suap': 'Foto do SUAP',
         }
 

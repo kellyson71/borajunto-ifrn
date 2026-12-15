@@ -51,8 +51,6 @@
   .abrir-mapa.marcado .com-marcacao { display: grid; }
   .abrir-mapa span { display: grid; }
 
-  .modal-mapa { width: min(440px, calc(100% - 32px)); padding: 18px; border: 0; border-radius: 24px; background: #fff; color: var(--tinta); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
-  .modal-mapa::backdrop { background: rgba(20, 18, 40, 0.45); }
   .modal-mapa .topo-modal { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .modal-mapa h2 { margin: 0; font: 700 19px var(--fonte-titulo); }
   .modal-mapa .fechar-modal { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 18px; background: var(--superficie); color: var(--tinta); cursor: pointer; }

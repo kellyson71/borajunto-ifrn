@@ -1,11 +1,12 @@
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 
 import requests
 from django.conf import settings
 from haversine import Unit, haversine
 
 URL_DA_ROUTES_API = 'https://routes.googleapis.com/directions/v2:computeRoutes'
-CAMPOS_QUE_QUEREMOS = 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline'
+CAMPOS_QUE_QUEREMOS = 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline,routes.legs.polyline.encodedPolyline'
 
 
 class ErroRota(Exception):
@@ -21,10 +22,11 @@ class MapsIndisponivel(ErroRota):
 
 
 class Rota:
-    def __init__(self, distancia_metros, duracao_segundos, polyline):
+    def __init__(self, distancia_metros, duracao_segundos, polyline, trechos_publicos=None):
         self.distancia_metros = distancia_metros
         self.duracao_segundos = duracao_segundos
         self.polyline = polyline
+        self.trechos_publicos = trechos_publicos or []
 
 
 def maps_configurado():
@@ -100,10 +102,23 @@ def calcular(origem, destino, parada, pontos_no_caminho=()):
         if not duracao.is_finite() or duracao < 0 or duracao > 2147483647:
             raise ValueError('Duração inválida.')
         duracao_segundos = int(duracao)
+        # O primeiro trecho liga a origem privada ao ponto de encontro.
+        trechos = [leg['polyline']['encodedPolyline'] for leg in primeira_rota.get('legs', [])[1:]]
     except (requests.RequestException, InvalidOperation, ValueError, KeyError, TypeError) as erro:
         raise MapsIndisponivel(indisponivel) from erro
 
-    return Rota(distancia_metros, duracao_segundos, polyline)
+    return Rota(distancia_metros, duracao_segundos, polyline, trechos)
+
+
+def link_publico(carona):
+    def local(nome):
+        lat, lng = getattr(carona, nome + '_lat'), getattr(carona, nome + '_lng')
+        return f'{lat},{lng}' if None not in (lat, lng) else getattr(carona, nome)
+
+    dados = {'api': 1, 'origin': local('ponto_encontro'), 'destination': local('destino'), 'travelmode': 'driving'}
+    if carona.pontos_no_caminho:
+        dados['waypoints'] = '|'.join(f"{p['lat']},{p['lng']}" for p in carona.pontos_no_caminho)
+    return 'https://www.google.com/maps/dir/?' + urlencode(dados)
 
 
 def distancia_em_metros(ponto_a, ponto_b):

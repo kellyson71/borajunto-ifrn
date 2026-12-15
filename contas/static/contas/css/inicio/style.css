@@ -35,7 +35,7 @@
   .sugestoes span { font-size: 12.5px; opacity: 0.55; }
 
   .principal { padding: 22px 22px 118px; display: flex; flex-direction: column; gap: 14px; }
-  .titulo-lista { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .titulo-lista { display: flex; flex-wrap: wrap; scroll-margin-top: 12px; justify-content: space-between; align-items: center; gap: 12px; }
   .titulo-lista h2 { margin: 0; font: 600 16px var(--fonte-titulo); }
   .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 
@@ -47,19 +47,17 @@
 
   .card { background: #fff; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 14px; color: inherit; text-decoration: none; transition: box-shadow 0.2s; }
   .card:hover { box-shadow: 0 6px 16px rgba(19, 18, 40, 0.08); }
-  .trajeto { display: flex; gap: 14px; }
-  .linha-tempo { display: flex; flex-direction: column; align-items: center; padding-top: 5px; }
-  .linha-tempo .inicio { width: 9px; height: 9px; border: 2px solid var(--primaria); border-radius: 5px; }
-  .linha-tempo .trilho { flex: 1; min-height: 26px; width: 2px; margin: 3px 0; background: linear-gradient(var(--violeta), var(--acento)); }
-  .linha-tempo .fim { width: 9px; height: 9px; border-radius: 5px; background: var(--acento); }
-  .paradas { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .paginacao { display: flex; gap: 8px; align-items: center; align-self: center; font-size: 13px; }
+  .paginacao a { display: grid; place-items: center; width: 38px; height: 38px; background: white; color: var(--primaria); border-radius: 50%; }
+  .paginacao [rel="prev"] svg { transform: rotate(180deg); }
+  .trajeto { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 3px 12px; }
+  .trajeto strong { font: 600 16px var(--fonte-titulo); overflow-wrap: anywhere; }
+  .trajeto .trilho { justify-self: center; align-self: stretch; width: 2px; min-height: 22px; background: linear-gradient(var(--primaria), var(--acento)); }
+  .trajeto .apoio { margin: 0; font-size: 12px; opacity: 0.65; }
   .parada { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .parada strong { font: 600 16px var(--fonte-titulo); }
   .parada time { font-weight: 500; font-size: 14px; }
-  .paradas .apoio { margin: 0; font-size: 12px; opacity: 0.45; }
-  .paradas .chegada { padding-top: 12px; }
   .motorista { display: flex; align-items: center; gap: 10px; padding-top: 13px; border-top: 1px solid var(--linha); font-size: 13px; }
   .motorista .nome { flex: 1; min-width: 0; font-weight: 500; margin-right: 10px; }
-  .motorista .nota { margin-left: 5px; font-weight: 400; color: rgba(26, 17, 40, 0.45); }
+  .motorista .nota { display: block; font-weight: 400; color: rgba(26, 17, 40, 0.45); }
   .vagas { display: inline-flex; align-items: center; gap: var(--icone-gap-selo); padding: 6px 12px; border-radius: 14px; background: var(--superficie); color: var(--primaria); font: 700 12px var(--fonte-titulo); white-space: nowrap; }
   .vagas .ic { stroke-width: 1.5px; }

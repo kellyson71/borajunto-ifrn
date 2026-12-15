@@ -28,6 +28,26 @@
     document.body.appendChild(script);
   }
 
+  function pintarBarra() {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var elemento = document.elementFromPoint(innerWidth / 2, 20);
+    while (elemento && getComputedStyle(elemento).backgroundColor === 'rgba(0, 0, 0, 0)') {
+      elemento = elemento.parentElement;
+    }
+    if (!meta || !elemento || elemento.closest('dialog') || getComputedStyle(elemento).backgroundColor === meta.content) {
+      return;
+    }
+    meta.content = getComputedStyle(elemento).backgroundColor;
+    var antiga = document.querySelector('.faixa-do-topo');
+    if (antiga) {
+      antiga.remove();
+    }
+    var faixa = document.createElement('div');
+    faixa.className = 'faixa-do-topo';
+    faixa.style.background = meta.content;
+    document.body.appendChild(faixa);
+  }
+
   function aplicar(opcoes) {
     var nomes = ['texto', 'contraste', 'movimento', 'links', 'foco', 'espacamento', 'fonte'];
     nomes.forEach(function (nome) {
@@ -37,6 +57,9 @@
         raiz.removeAttribute('data-a11y-' + nome);
       }
     });
+    if (document.body) {
+      pintarBarra();
+    }
     if (opcoes.libras && document.body) {
       carregarVlibras();
     }
@@ -59,4 +82,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     aplicar(ler());
   });
+  addEventListener('load', pintarBarra);
+  addEventListener('scroll', pintarBarra);
 })();
