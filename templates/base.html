@@ -26,6 +26,19 @@
       * {
         box-sizing: border-box;
       }
+      .faixa-do-topo {
+        display: none;
+      }
+      @supports (-webkit-touch-callout: none) {
+        .faixa-do-topo {
+          display: block;
+          position: fixed;
+          inset: 0 0 auto;
+          z-index: 1000;
+          height: 12px;
+          pointer-events: none;
+        }
+      }
       body {
         margin: 0;
         background: var(--fundo);

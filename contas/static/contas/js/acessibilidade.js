@@ -34,9 +34,18 @@
     while (elemento && getComputedStyle(elemento).backgroundColor === 'rgba(0, 0, 0, 0)') {
       elemento = elemento.parentElement;
     }
-    if (meta && elemento) {
-      meta.content = getComputedStyle(elemento).backgroundColor;
+    if (!meta || !elemento || elemento.closest('dialog') || getComputedStyle(elemento).backgroundColor === meta.content) {
+      return;
     }
+    meta.content = getComputedStyle(elemento).backgroundColor;
+    var antiga = document.querySelector('.faixa-do-topo');
+    if (antiga) {
+      antiga.remove();
+    }
+    var faixa = document.createElement('div');
+    faixa.className = 'faixa-do-topo';
+    faixa.style.background = meta.content;
+    document.body.appendChild(faixa);
   }
 
   function aplicar(opcoes) {
@@ -74,4 +83,5 @@
     aplicar(ler());
   });
   addEventListener('load', pintarBarra);
+  addEventListener('scroll', pintarBarra);
 })();
