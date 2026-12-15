@@ -13,6 +13,9 @@
     {% load pwa %}
     {% progressive_web_app_meta %}
     <script src="{% static 'contas/js/acessibilidade.js' %}"></script>
+    <script type="speculationrules">
+      {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/chat/*", "/notificacoes/*", "/entrar/*", "/sair/*", "/admin/*"]}}]}, "eagerness": "conservative"}]}
+    </script>
     {% block cabeca %}{% endblock %}
     <style>
       :root {

@@ -59,5 +59,7 @@ DATABASES = {
             'prepare_threshold': None,
         },
         'DISABLE_SERVER_SIDE_CURSORS': True,
+        'CONN_MAX_AGE': 60,
+        'CONN_HEALTH_CHECKS': True,
     }
 }
