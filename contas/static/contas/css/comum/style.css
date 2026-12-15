@@ -13,6 +13,8 @@
 
   .botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 50px; padding: 0 24px; border: 0; border-radius: 25px; background: var(--primaria); color: #fff; font: 700 15px var(--fonte-titulo); text-decoration: none; transition: transform 0.15s, filter 0.2s; }
   .botao:hover { filter: brightness(1.08); }
+  input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; }
+  ::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; }
   .botao:active, .botao.pressionado { transform: scale(0.98); filter: brightness(0.92); }
   .botao.contorno { background: none; border: 1px solid var(--borda); color: var(--tinta); }
   .botao.contorno span, .botao.contorno .ic { opacity: 0.6; }
