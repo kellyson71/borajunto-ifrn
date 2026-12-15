@@ -24,10 +24,11 @@
 
   <div class="formulario">
     <fieldset class="campo avaliado">
-      <legend>
+      <legend class="oculto">Nota para {{ motorista.get_full_name|default:motorista.username }}, motorista</legend>
+      <div class="quem" aria-hidden="true">
         <strong>{{ motorista.get_full_name|default:motorista.username }}</strong>
         <span>Motorista</span>
-      </legend>
+      </div>
       <div class="estrelas">
         {% for nota in notas reversed %}
           <input type="radio" id="nota-{{ nota }}" name="nota" value="{{ nota }}"{% if anterior == nota %} checked{% endif %}>
