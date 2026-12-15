@@ -1,7 +1,7 @@
 
   .cabecalho { display: flex; align-items: center; gap: 16px; padding: 30px 22px 30px; border-radius: 0 0 30px 30px; background: var(--primaria); color: #fff; }
-  .cabecalho .foto { display: grid; place-items: center; width: 74px; height: 74px; flex: none; border: 2px dashed rgba(255, 255, 255, 0.45); border-radius: 37px; background: rgba(255, 255, 255, 0.2); font: 700 24px var(--fonte-titulo); overflow: hidden; }
-  .cabecalho .foto img { width: 100%; height: 100%; object-fit: cover; }
+  .cabecalho .foto { position: relative; display: grid; place-items: center; width: 74px; height: 74px; flex: none; border: 2px dashed rgba(255, 255, 255, 0.45); border-radius: 37px; background: rgba(255, 255, 255, 0.2); font: 700 24px var(--fonte-titulo); overflow: hidden; }
+  .cabecalho .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .cabecalho .dados { display: flex; flex-direction: column; align-items: flex-start; gap: 3.3px; min-width: 0; }
   .cabecalho h1 { margin: 0; font: 700 22px var(--fonte-titulo); letter-spacing: -0.4px; }
   .cabecalho p { margin: 0; font-size: 12.5px; line-height: 17.5px; opacity: 0.75; }

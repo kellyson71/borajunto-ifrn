@@ -108,14 +108,18 @@ class PerfilPublicoTests(TestCase):
         self.assertContains(resposta, 'nenhuma ainda')
         self.assertNotContains(resposta, 'Próximas caronas')  # sem caronas, a seção some
 
-    def test_foto_do_suap_nao_aparece_para_os_outros(self):
+    def test_foto_do_suap_segue_a_preferencia(self):
         perfil = self.lucas.perfil
         perfil.foto_url = 'https://suap/lucas.jpg'
         perfil.apresentacao = 'Saio sempre pontualmente.'
         perfil.save()
         resposta = self.client.get(self.url(self.lucas))
-        self.assertNotContains(resposta, 'https://suap/lucas.jpg')
+        self.assertContains(resposta, 'https://suap/lucas.jpg')
         self.assertContains(resposta, 'Saio sempre pontualmente.')
+
+        perfil.mostrar_foto_suap = False
+        perfil.save()
+        self.assertNotContains(self.client.get(self.url(self.lucas)), 'https://suap/lucas.jpg')
 
         perfil.foto = b'jpeg'
         perfil.foto_atualizada_em = timezone.now()

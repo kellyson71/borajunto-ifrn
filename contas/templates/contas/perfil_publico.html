@@ -23,7 +23,7 @@
         <img src="{% static 'contas/img/voltar-claro.svg' %}" width="18" height="18" alt="">
     </a>
   <div class="identidade">
-    {% include 'contas/_cabecalho.html' with pessoa=pessoa foto=pessoa.perfil.foto_enviada_url %}
+    {% include 'contas/_cabecalho.html' with pessoa=pessoa foto=pessoa.perfil.foto_exibida_url %}
   </div>
 </section>
 
