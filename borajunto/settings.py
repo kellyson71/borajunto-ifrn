@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "avaliacoes",
     "denuncias",
     "pwa",
+    "webpush",
 ]
 
 MIDDLEWARE = [
@@ -209,3 +210,9 @@ GOOGLE_MAPS_RAIO_METROS = 50000
 GOOGLE_MAPS_ESTADOS = ["RN", "CE", "PB"]
 
 CRON_SECRET = os.getenv("CRON_SECRET")
+
+WEBPUSH_SETTINGS = {
+    "VAPID_PUBLIC_KEY": os.environ.get("VAPID_PUBLIC_KEY", ""),
+    "VAPID_PRIVATE_KEY": os.environ.get("VAPID_PRIVATE_KEY", ""),
+    "VAPID_ADMIN_EMAIL": os.environ.get("VAPID_ADMIN_EMAIL", ""),
+}

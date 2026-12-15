@@ -31,5 +31,6 @@ urlpatterns = [
     path("notificacoes/", include("notificacoes.urls")),
     path("avaliacoes/", include("avaliacoes.urls")),
     path("", include("pwa.urls")),
+    path("webpush/", include("webpush.urls")),
     path("denuncias/", include("denuncias.urls")),
 ]

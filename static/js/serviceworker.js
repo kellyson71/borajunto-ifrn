@@ -1,4 +1,4 @@
-var CACHE = "borajunto-v3";
+var CACHE = "borajunto-v4";
 var OFFLINE_URL = "/offline/";
 var PRECACHE = [
     OFFLINE_URL,
@@ -75,4 +75,20 @@ self.addEventListener("fetch", function (event) {
             }),
         );
     }
+});
+
+self.addEventListener("push", function (event) {
+    var aviso = event.data.json();
+    event.waitUntil(
+        self.registration.showNotification(aviso.head, {
+            body: aviso.body,
+            icon: "/static/images/icons/icon-192.png",
+            data: aviso.url,
+        }),
+    );
+});
+
+self.addEventListener("notificationclick", function (event) {
+    event.notification.close();
+    event.waitUntil(self.clients.openWindow(event.notification.data));
 });

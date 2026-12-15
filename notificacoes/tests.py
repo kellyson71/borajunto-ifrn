@@ -1,7 +1,8 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from caronas.models import Carona, Reserva
@@ -62,3 +63,18 @@ class LembreteTests(TestCase):
         self.assertEqual(enviar_lembretes(agora, usuario=motorista), 0)
         self.assertEqual(enviar_lembretes(agora), 2)
         self.assertEqual(enviar_lembretes(agora + timedelta(days=1)), 1)
+
+
+@override_settings(WEBPUSH_SETTINGS={'VAPID_PUBLIC_KEY': 'a', 'VAPID_PRIVATE_KEY': 'b', 'VAPID_ADMIN_EMAIL': ''})
+class PushTests(TestCase):
+    @patch('notificacoes.models.send_user_notification')
+    def test_envia_push_ao_criar_notificacoes(self, enviar):
+        ana = get_user_model().objects.create_user('ana')
+        with self.captureOnCommitCallbacks(execute=True):
+            Notificacao.objects.create(destinatario=ana, tipo=Notificacao.Tipo.MODERACAO, mensagem='Aviso')
+            Notificacao.objects.bulk_create([
+                Notificacao(destinatario=ana, tipo=Notificacao.Tipo.MODERACAO, mensagem='Outro aviso'),
+            ])
+
+        self.assertEqual([chamada.args[1]['body'] for chamada in enviar.call_args_list], ['Aviso', 'Outro aviso'])
+        self.assertEqual(enviar.call_args.args[1]['url'], '/notificacoes/')

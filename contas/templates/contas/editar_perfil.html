@@ -54,6 +54,13 @@
       {{ form.receber_lembretes }}
     </label>
 
+    {% if chave_push %}
+    <label class="campo interruptor" for="push">
+      <strong>Notificações no celular</strong>
+      <input type="checkbox" role="switch" id="push" data-chave="{{ chave_push }}" data-url="{% url 'save_webpush_info' %}">
+    </label>
+    {% endif %}
+
     <label class="campo interruptor" for="{{ form.mostrar_foto_suap.id_for_label }}">
       <strong>{{ form.mostrar_foto_suap.label }}</strong>
       {{ form.mostrar_foto_suap }}
@@ -65,6 +72,7 @@
   </div>
 </form>
 
+<script src="{% static 'notificacoes/js/push.js' %}"></script>
 <script>
   const previa = document.getElementById('previa');
   const imagem = previa.querySelector('img');
