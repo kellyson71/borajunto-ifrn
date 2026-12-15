@@ -800,6 +800,21 @@ class VagasNoDetalheTests(TestCase):
         self.assertContains(resposta, 'Vaga ocupada por Rui')
         self.assertNotContains(resposta, 'https://suap/rui.jpg')
 
+    def test_aviso_de_contato_so_para_quem_ainda_nao_foi_confirmado(self):
+        aviso = 'O contato do motorista é liberado só depois'
+        self.assertContains(self.detalhe(), aviso)
+
+        reserva = Reserva.objects.create(carona=self.carona, passageiro=self.rui, status=Reserva.Status.PENDENTE)
+        self.assertContains(self.detalhe(), aviso)
+
+        reserva.status = Reserva.Status.ACEITA
+        reserva.save()
+        self.assertNotContains(self.detalhe(), aviso)
+        self.assertContains(self.detalhe(), 'não é responsável pelo transporte')
+
+        self.client.force_login(self.motorista)
+        self.assertNotContains(self.detalhe(), aviso)
+
 
 class PaginacaoDoHistoricoTests(TestCase):
     def setUp(self):
