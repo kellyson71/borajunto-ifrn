@@ -129,3 +129,15 @@ class AvisoDeAlteracaoTests(TestCase):
         self.client.force_login(self.motorista)
 
         self.assertEqual(self.client.get(reverse('notificacoes:alteracao_pendente')).status_code, 204)
+
+
+class TempoDaNotificacaoTests(TestCase):
+    def test_mostra_agora_no_primeiro_minuto(self):
+        usuario = get_user_model().objects.create_user('ana')
+        aviso = Notificacao.objects.create(destinatario=usuario, tipo=Notificacao.Tipo.LEMBRETE, mensagem='Oi')
+        self.client.force_login(usuario)
+
+        self.assertContains(self.client.get(reverse('notificacoes:lista')), '>agora<')
+
+        Notificacao.objects.filter(pk=aviso.pk).update(criada_em=timezone.now() - timedelta(minutes=5))
+        self.assertContains(self.client.get(reverse('notificacoes:lista')), '5\xa0minutos atrás')
