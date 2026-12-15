@@ -26,17 +26,17 @@ def test_publicar_buscar_solicitar_e_aceitar_carona(entrar_como):
 
     # 2. Passageiro busca e abre a carona
     passageiro.goto('/')
-    passageiro.get_by_role('textbox', name='Origem').fill('Zona Norte')
+    passageiro.get_by_role('textbox', name='Origem').fill('Posto da Bernardo Vieira')
     passageiro.get_by_role('textbox', name='Destino').fill('IFRN')
     passageiro.get_by_label('Data').fill(amanha.strftime('%Y-%m-%d'))
     passageiro.get_by_role('button', name='Buscar caronas').click()
-    card = passageiro.locator('.lista .card').filter(has_text='Zona Norte')
+    card = passageiro.locator('.lista .card').filter(has_text='Posto da Bernardo Vieira')
     expect(card).to_contain_text('07:10')
-    expect(card).to_contain_text('encontro em Posto da Bernardo Vieira')
+    expect(card).not_to_contain_text('Zona Norte')
     card.click()
 
     # 3. Passageiro pede a vaga
-    expect(passageiro.get_by_role('heading', name='Zona Norte → IFRN Central')).to_be_visible()
+    expect(passageiro.get_by_role('heading', name='Posto da Bernardo Vieira → IFRN Central')).to_be_visible()
     passageiro.get_by_role('button', name='Solicitar vaga').click()
     expect(mensagem(passageiro)).to_contain_text('Vaga solicitada.')
 
@@ -53,4 +53,4 @@ def test_publicar_buscar_solicitar_e_aceitar_carona(entrar_como):
     passageiro.goto('/caronas/viagens/?aba=solicitei')
     expect(passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')).to_contain_text('Confirmada')
     passageiro.goto('/notificacoes/')
-    expect(passageiro.get_by_text('Sua vaga em Zona Norte → IFRN Central foi confirmada.')).to_be_visible()
+    expect(passageiro.get_by_text('Sua vaga em Posto da Bernardo Vieira → IFRN Central foi confirmada.')).to_be_visible()

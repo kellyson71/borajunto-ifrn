@@ -16,5 +16,5 @@
   {{ maps|json_script:'maps-config' }}
   <script src="{% static 'js/regiao.js' %}"></script>
   <script src="{% static 'caronas/js/locais.js' %}"></script>
-  <script src="https://maps.googleapis.com/maps/api/js?key={{ maps.chave }}&libraries=places,marker&language=pt-BR&region=BR&loading=async&callback=iniciarLocais" async></script>
+  <script>iniciarLocais();</script>
 {% endif %}

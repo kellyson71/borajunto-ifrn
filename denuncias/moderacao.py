@@ -25,7 +25,7 @@ def aplicar_decisao(decisao, responsavel):
         carona = denuncia.carona
         carona.cancelar(
             MOTIVO_MODERACAO,
-            f'A carona {carona.origem} → {carona.destino} foi cancelada pela moderação.')
+            f'A carona {carona.ponto_encontro} → {carona.destino} foi cancelada pela moderação.')
     elif decisao.acao == Acao.REMOVER_AVALIACAO:
         denuncia.avaliacao.removida = True
         denuncia.avaliacao.save(update_fields=['removida'])
@@ -124,7 +124,7 @@ def _suspender_conta(usuario, decisao):
     for carona in caronas:
         carona.cancelar(
             MOTIVO_MODERACAO,
-            f'A carona {carona.origem} → {carona.destino} foi cancelada pela moderação.')
+            f'A carona {carona.ponto_encontro} → {carona.destino} foi cancelada pela moderação.')
 
     reservas = Reserva.objects.select_related('carona').filter(
         passageiro=usuario, status__in=Reserva.ATIVAS,
@@ -141,7 +141,7 @@ def _suspender_conta(usuario, decisao):
             destinatario=carona.motorista,
             carona=carona,
             tipo=Notificacao.Tipo.CANCELAMENTO,
-            mensagem=f'A reserva de {nome} em {carona.origem} → {carona.destino} foi cancelada pela moderação.'[:255],
+            mensagem=f'A reserva de {nome} em {carona.ponto_encontro} → {carona.destino} foi cancelada pela moderação.'[:255],
         )
 
 
@@ -159,7 +159,7 @@ def _notificar_envolvidos(decisao):
     carona = None
     if decisao.acao == Acao.CANCELAR_CARONA:
         carona = denuncia.carona
-        efeito = f'Sua carona {carona.origem} → {carona.destino} foi cancelada pela moderação'
+        efeito = f'Sua carona {carona.ponto_encontro} → {carona.destino} foi cancelada pela moderação'
     elif decisao.acao == Acao.REMOVER_AVALIACAO:
         efeito = 'Uma avaliação sua foi removida pela moderação'
     else:

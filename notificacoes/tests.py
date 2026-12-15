@@ -52,3 +52,13 @@ class LembreteTests(TestCase):
         aviso = Notificacao.objects.get()
         self.assertEqual(aviso.destinatario, pessoa)
         self.assertLessEqual(len(aviso.mensagem), 255)
+
+    def test_cron_cobre_ate_seis_da_manha_seguinte_sem_duplicar(self):
+        motorista = get_user_model().objects.create_user('motorista')
+        agora = timezone.localtime().replace(hour=5, minute=15, second=0, microsecond=0)
+        for minutos in (-1, 800, 1484, 1486):
+            Carona.objects.create(motorista=motorista, origem='Casa', ponto_encontro='Praça',
+                                  destino='IFRN', vagas=2, data_hora=agora + timedelta(minutes=minutos))
+        self.assertEqual(enviar_lembretes(agora, usuario=motorista), 0)
+        self.assertEqual(enviar_lembretes(agora), 2)
+        self.assertEqual(enviar_lembretes(agora + timedelta(days=1)), 1)

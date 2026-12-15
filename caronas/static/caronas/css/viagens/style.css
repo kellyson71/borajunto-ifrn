@@ -1,5 +1,4 @@
 body > main {
-  max-width: 940px;
   --cinza: #64647a;
   --linha: #e7e6f0;
 }
@@ -8,8 +7,10 @@ body > main {
   padding: 30px 18px 118px;
   font-size: 15px;
 }
-.publicar {
+body > main:has(> .publicar) {
   max-width: 570px;
+}
+.publicar {
   margin: auto;
   padding-bottom: 24px;
 }
@@ -106,7 +107,7 @@ h3 {
   display: grid;
   gap: 16px;
   align-items: start;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 article {
   background: white;

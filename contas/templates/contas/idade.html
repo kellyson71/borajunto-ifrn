@@ -1,0 +1,15 @@
+{% extends 'contas/entrar.html' %}
+{% load static icones %}
+{% block titulo %}Acesso restrito · BoraJunto{% endblock %}
+{% block conteudo %}
+<section class="idade">
+  <img src="{% static 'contas/img/logo.svg' %}" alt="BoraJunto" width="190">
+  <div class="estrada" aria-hidden="true">
+    <img src="{% static 'contas/img/carona.svg' %}" alt="">
+    <span class="placa">18+</span>
+  </div>
+  <h1>Que pena! Só a partir dos 18.</h1>
+  <p role="alert">{{ aviso }}</p>
+  <a class="botao" href="{% url 'contas:entrar' %}">{% icone 'seta-direita' %} Voltar ao login</a>
+</section>
+{% endblock %}

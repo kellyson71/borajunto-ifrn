@@ -42,7 +42,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "requests", specifier = ">=2.34.2" },
-    { name = "suapy", specifier = ">=1.7.0" },
+    { name = "suapy", specifier = ">=1.9.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -520,15 +520,15 @@ wheels = [
 
 [[package]]
 name = "suapy"
-version = "1.7.0"
+version = "1.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/22/68/b38820757b498d4f242faf3342240855f3878d4a1ecb52090a08eeb110ca/suapy-1.7.0.tar.gz", hash = "sha256:2832edf5c5ef6f0a8fc405b938e80a25e3517e661a1f6dac1fc8edc5f40a62fe", size = 1268605, upload-time = "2026-12-13T08:35:19.373Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1a/2d/ad8dac6d51b3d3c6b735e21b07826fb474a73dbb173ddaa984d515e3bd31/suapy-1.9.0.tar.gz", hash = "sha256:b6662a3200d052660755b917a65c91b19ca2a13bac4b0924637844cfbce52c12", size = 1273371, upload-time = "2026-12-15T18:55:13.069Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/52/c4/d9bd740a0ee08ece159c0f4ca82ba736af77c3121802341608d4be402953/suapy-1.7.0-py3-none-any.whl", hash = "sha256:8c81c07a33a87d3696f25f5e18fcbd8c4c2564f9eb65428a4ead7fb9ba585f40", size = 31341, upload-time = "2026-12-13T08:35:17.774Z" },
+    { url = "https://files.pythonhosted.org/packages/80/91/0206b4bc197ab65254b90eaa27a1a716af691f8628a6736d0589de754a7c/suapy-1.9.0-py3-none-any.whl", hash = "sha256:484a4592632f4720348c4eac913dc6a7d23308f56f33099ca640996dfb10666d", size = 31993, upload-time = "2026-12-15T18:55:11.606Z" },
 ]
 
 [[package]]

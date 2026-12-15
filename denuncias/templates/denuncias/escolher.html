@@ -26,7 +26,7 @@
       {% for carona in caronas %}
         <li class="campo">
           <span class="rotulo">{{ carona.data_hora|date:'j b' }} · {{ carona.get_status_display|lower }}</span>
-          <p class="valor">{{ carona.origem }} → {{ carona.destino }}</p>
+          <p class="valor">{{ carona.ponto_encontro }} → {{ carona.destino }}</p>
           <div class="chips">
             {% if carona.denunciavel %}
               <a href="{% url 'denuncias:carona' carona.pk %}?next={{ request.path|urlencode }}">A carona</a>

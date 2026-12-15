@@ -10,7 +10,7 @@ dependencies = [
     "requests>=2.34.2",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.2,<4",
-    "suapy>=1.7.0",
+    "suapy>=1.9.0",
 ]
 
 [dependency-groups]

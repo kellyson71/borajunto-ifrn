@@ -40,7 +40,7 @@
     <div class="local-busca">
       <label class="local">
         {% include 'caronas/_marco.html' with tipo='saida' %}
-        <input type="text" name="origem" id="id_origem" data-local="origem" value="{{ busca.origem.value|default:'' }}" placeholder="De onde você sai?" aria-label="Origem" maxlength="255" autocomplete="off">
+        <input type="text" name="origem" id="id_origem" data-local="origem" value="{{ busca.origem.value|default:'' }}" placeholder="Onde quer embarcar?" aria-label="Origem" maxlength="255" autocomplete="off">
       </label>
     </div>
     <div class="local-busca">
@@ -61,23 +61,23 @@
   <a class="botao" href="{% url 'caronas:oferecer' %}">{% icone 'mais' %}Oferecer carona</a>
 
   {% if caronas %}
-    <div class="titulo-lista">
-      <h2 id="titulo-lista">{{ caronas|length }} carona{{ caronas|length|pluralize }} encontrada{{ caronas|length|pluralize }}</h2>
+    <div class="titulo-lista" id="resultados">
+      <h2 id="titulo-lista">{{ pagina.paginator.count }} carona{{ pagina.paginator.count|pluralize }} encontrada{{ pagina.paginator.count|pluralize }}</h2>
+      {% include 'contas/_paginacao.html' %}
     </div>
     <ul class="lista">
       {% for carona in caronas %}
         <li><a class="card" href="{% url 'caronas:detalhe' carona.pk %}">
           <div class="trajeto">
-            <div class="linha-tempo" aria-hidden="true"><span class="inicio"></span><span class="trilho"></span><span class="fim"></span></div>
-            <div class="paradas">
-              <div class="parada">
-                <strong>{{ carona.origem }}</strong>
-                <time datetime="{{ carona.data_hora|date:'c' }}">{{ carona.data_hora|time:'H:i' }}</time>
-              </div>
-              <p class="apoio">{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }}</p>
-              <div class="parada chegada"><strong>{{ carona.destino }}</strong></div>
-              <p class="apoio">encontro em {{ carona.ponto_encontro }}</p>
+            {% include 'caronas/_marco.html' with tipo='saida' %}
+            <div class="parada">
+              <strong>{{ carona.ponto_encontro }}</strong>
+              <time datetime="{{ carona.data_hora|date:'c' }}">{{ carona.data_hora|time:'H:i' }}</time>
             </div>
+            <span class="trilho" aria-hidden="true"></span>
+            <p class="apoio">{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }}</p>
+            {% include 'caronas/_marco.html' with tipo='chegada' %}
+            <strong>{{ carona.destino }}</strong>
           </div>
           <div class="motorista">
             {% include 'contas/_avatar.html' with usuario=carona.motorista %}
@@ -90,6 +90,7 @@
         </a></li>
       {% endfor %}
     </ul>
+    {% include 'contas/_paginacao.html' %}
   {% else %}
     <div class="vazio">
       <span class="icone" aria-hidden="true"><img src="{% static 'contas/img/viagens.svg' %}" width="24" height="24" alt=""></span>
@@ -118,6 +119,6 @@
   {{ maps|json_script:'maps-config' }}
   <script src="{% static 'js/regiao.js' %}"></script>
   <script src="{% static 'contas/js/busca.js' %}"></script>
-  <script src="https://maps.googleapis.com/maps/api/js?key={{ maps.chave }}&libraries=places&language=pt-BR&region=BR&loading=async&callback=iniciarBusca" async></script>
+  <script>iniciarBusca();</script>
 {% endif %}
 {% endblock %}

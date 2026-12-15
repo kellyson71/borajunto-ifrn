@@ -3,7 +3,7 @@
 {% block titulo %}Minhas viagens · BoraJunto{% endblock %}
 {% block cabeca %}
 <script src="{% static 'vendor/htmx/htmx-2.0.11.min.js' %}" defer></script>
-{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}?v=4">{% endblock %}
+{% include 'fontes.html' %}<link rel="stylesheet" href="{% static 'caronas/css/viagens/style.css' %}?v=5">{% endblock %}
 {% block topo %}{% endblock %}
 {% block conteudo %}
 <div class="tela">
@@ -21,7 +21,7 @@
     <h2 id="grupo-{{ forloop.counter }}">{{ titulo }} <span>{% if ofereci and forloop.first and pedidos %}{{ pedidos }}{% else %}{{ total }}{% endif %}</span></h2>
     <div class="grade">
     {% for c in lista %}
-      <article aria-label="Carona {{ c.origem }} para {{ c.destino }}" id="carona-{{ c.pk }}{% if not ofereci %}-{{ c.pedido.pk }}{% endif %}">
+      <article aria-label="Carona {{ c.saida }} para {{ c.destino }}" id="carona-{{ c.pk }}{% if not ofereci %}-{{ c.pedido.pk }}{% endif %}">
         <div class="linha data">
           <time>{{ c.data_hora|date:"d M" }} · {{ c.data_hora|time:"H:i" }}</time>
           {% if c.status == 'cancelada' or c.status == 'concluida' or ofereci %}
@@ -33,7 +33,7 @@
             </span>
           {% endif %}
         </div>
-        <div class="rota"><div>{% include 'caronas/_marco.html' with tipo='saida' %}<span class="visualmente-oculto">Saída: </span>{{ c.origem }}</div><div>{% include 'caronas/_marco.html' with tipo='chegada' %}<span class="visualmente-oculto">Chegada: </span>{{ c.destino }}</div></div>
+        <div class="rota"><div>{% include 'caronas/_marco.html' with tipo='saida' %}<span class="visualmente-oculto">Saída: </span>{{ c.saida }}</div><div>{% include 'caronas/_marco.html' with tipo='chegada' %}<span class="visualmente-oculto">Chegada: </span>{{ c.destino }}</div></div>
         {% if c.aviso %}<div class="aviso {{ c.pedido.status }}">{{ c.aviso }}</div>{% endif %}
         {% if ofereci %}
           <div class="vagas">{{ c.confirmadas|length }} de {{ c.vagas }} vaga{{ c.vagas|pluralize }} ocupada{{ c.vagas|pluralize }}</div>
@@ -56,11 +56,16 @@
           <h3>Motorista</h3>
           {% include 'caronas/_pessoa.html' with pessoa=c.motorista %}
         {% endif %}
-        {% if c.status != 'concluida' and c.status != 'cancelada' %}
+        {% if c.status != 'cancelada' %}
           {% if ofereci and c.confirmadas or c.pedido.status == 'aceita' %}
             <a class="botao conversa" href="{% url 'chat' c.pk %}">
-              {% icone 'chat' 19 %} Chat da carona
-              <span id="aviso-chat-{{ c.pk }}" class="indicador"></span>
+              {% icone 'chat' 19 %}
+              {% if c.status == 'concluida' %}
+                Ver conversa
+              {% else %}
+                Chat da carona
+                <span id="aviso-chat-{{ c.pk }}" class="indicador"></span>
+              {% endif %}
             </a>
           {% endif %}
         {% endif %}

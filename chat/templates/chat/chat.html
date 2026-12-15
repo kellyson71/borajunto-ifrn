@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static icones %}
 {% block titulo %}Chat da carona · BoraJunto{% endblock %}
 {% block topo %}{% endblock %}
 {% block cabeca %}
@@ -16,21 +16,26 @@
   </div>
   <div class="rota"><b>{{ c.origem }} → {{ c.destino }}</b><small>{{ c.data_hora|date:"d M" }} · {{ c.data_hora|time:"H:i" }} · {{ c.ponto_encontro }}</small></div>
   <div id="lista" role="log" aria-label="Mensagens"
-       hx-get="." hx-trigger="every 2s [!document.hidden], enviada from:body, visibilitychange [!document.hidden] from:document"
-       hx-vals="js:{apos:this.lastElementChild?.dataset.id || 0}" hx-swap="beforeend">
+       {% if not somente_leitura %}hx-get="." hx-trigger="every 2s [!document.hidden], enviada from:body, visibilitychange [!document.hidden] from:document"
+       hx-vals="js:{apos:this.lastElementChild?.dataset.id || 0}" hx-swap="beforeend"{% endif %}>
     {% include 'chat/falas.html' %}
   </div>
+  {% if somente_leitura %}
+    <div class="leitura">{% icone 'confirmado' 18 %} Carona concluída · Somente leitura</div>
+  {% else %}
   <form method="post" hx-post="." hx-swap="none" hx-disabled-elt="find button, find input[name=texto]">
     {% csrf_token %}
     <input name="texto" required maxlength="500" pattern=".*\S.*" autocomplete="off" placeholder="Escreva uma mensagem" aria-label="Mensagem">
     <button type="submit" class="botao" aria-label="Enviar mensagem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 3 22 12 3 21 6 12Z M6 12H22"/></svg></button>
   </form>
   <div role="alert"></div>
+  {% endif %}
 </div>
 <script>
 const lista = document.querySelector('#lista'), form = document.querySelector('form')
-let acompanhar = true
 lista.scrollTop = lista.scrollHeight
+{% if not somente_leitura %}
+let acompanhar = true
 lista.addEventListener('htmx:beforeSwap', () => {
   acompanhar = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 70
 })
@@ -42,5 +47,6 @@ form.addEventListener('htmx:afterRequest', e => {
   document.querySelector('[role=alert]').textContent = e.detail.successful ? '' : 'Falha no envio. Tente novamente.'
   form.elements.texto.focus()
 })
+{% endif %}
 </script>
 {% endblock %}

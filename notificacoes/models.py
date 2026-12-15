@@ -40,5 +40,12 @@ class Notificacao(models.Model):
             ),
         ]
 
+    @property
+    def texto_publico(self):
+        # Avisos antigos podiam conter o endereço de saída.
+        if self.carona_id and self.carona.origem:
+            return self.mensagem.replace(f'{self.carona.origem} →', f'{self.carona.ponto_encontro} →')
+        return self.mensagem
+
     def __str__(self):
         return f'{self.get_tipo_display()} para {self.destinatario}'

@@ -1,5 +1,13 @@
-body > main {
-  max-width: 580px;
+.leitura {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 12px calc(18px + env(safe-area-inset-bottom));
+  background: white;
+  color: #393570;
+  font-size: 14px;
+  font-weight: 600;
 }
 .chat {
   height: 100dvh;

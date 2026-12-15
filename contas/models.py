@@ -13,6 +13,7 @@ class Perfil(models.Model):
     matricula = models.CharField(max_length=30, unique=True)
     curso = models.CharField(max_length=255, blank=True)
     campus = models.CharField(max_length=50, blank=True)
+    maior_de_idade = models.BooleanField('maior de idade', null=True, editable=False)
     foto_url = models.CharField(max_length=500, blank=True)
     foto = models.BinaryField(null=True, editable=False)
     foto_atualizada_em = models.DateTimeField(null=True, editable=False)

@@ -49,6 +49,15 @@ class PublicarCaronaTestCase(TestCase):
 
 @override_settings(GOOGLE_MAPS_BROWSER_KEY='chave-de-teste', GOOGLE_MAPS_SERVER_KEY='chave-do-servidor')
 class PublicarComRotaTests(PublicarCaronaTestCase):
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_reutiliza_rascunho_so_com_as_mesmas_coordenadas(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+        self.enviar_passo_1(TRAJETO | COORDENADAS | {'horario': '08:20'})
+        self.assertEqual(calcular.call_count, 1)
+        self.enviar_passo_1(TRAJETO | COORDENADAS | {'ponto_encontro_lat': '-6.113000'})
+        self.assertEqual(calcular.call_count, 2)
+
+
     @mock.patch('caronas.rotas.calcular')
     def test_rejeita_coordenadas_fora_do_intervalo(self, calcular):
         resposta = self.enviar_passo_1(TRAJETO | COORDENADAS | {
@@ -174,7 +183,8 @@ class PublicarComRotaTests(PublicarCaronaTestCase):
     def test_carrega_o_google_maps_com_a_chave(self):
         resposta = self.client.get(reverse('caronas:oferecer'))
 
-        self.assertContains(resposta, 'key=chave-de-teste')
+        self.assertEqual(resposta.context['maps']['chave'], 'chave-de-teste')
+        self.assertNotContains(resposta, 'maps.googleapis.com')
         self.assertContains(resposta, 'caronas/js/locais.js')
         self.assertContains(resposta, 'data-local="ponto_encontro"')
         self.assertContains(resposta, 'id="modal-mapa"')
@@ -471,6 +481,7 @@ class CalcularRotaTests(TestCase):
                 'distanceMeters': 13039,
                 'duration': '1282s',
                 'polyline': {'encodedPolyline': 'abc123'},
+                'legs': [{'polyline': {'encodedPolyline': trecho}} for trecho in ('privado', 'ida', 'fim')],
             }]
         })
 
@@ -479,6 +490,7 @@ class CalcularRotaTests(TestCase):
         self.assertEqual(rota.distancia_metros, 13039)
         self.assertEqual(rota.duracao_segundos, 1282)
         self.assertEqual(rota.polyline, 'abc123')
+        self.assertEqual(rota.trechos_publicos, ['ida', 'fim'])
 
         corpo = post.call_args.kwargs['json']
         cabecalhos = post.call_args.kwargs['headers']
@@ -693,11 +705,11 @@ class HorariosSobrepostosTests(PublicarCaronaTestCase):
 
         self.assertFalse(depois.reservas.exists())
 
-    def test_passageiro_reserva_carona_que_sai_depois_da_chegada(self):
+    def test_passageiro_reserva_apos_chegada_e_intervalo_de_60_minutos(self):
         terceiro = get_user_model().objects.create_user('20231014040003')
         curta = criar_carona(terceiro, self.saida, duracao_segundos=1200)
         curta.reservas.create(passageiro=self.motorista, status='aceita')
-        depois = criar_carona(self.outro, self.saida + timedelta(minutes=30))
+        depois = criar_carona(self.outro, self.saida + timedelta(minutes=60))
 
         self.client.post(reverse('caronas:solicitar', args=[depois.pk]))
 
@@ -720,6 +732,14 @@ class BuscaPeloMapsTests(TestCase):
     def carona(self, destino, lat, lng, **extra):
         return criar_carona(self.motorista, self.amanha, destino=destino,
                             destino_lat=Decimal(lat), destino_lng=Decimal(lng), **extra)
+
+    def test_paginacao_mantem_filtros_e_desempata_por_id(self):
+        ids = [criar_carona(self.motorista, self.amanha, destino='IFRN').pk for _ in range(11)]
+        criar_carona(self.motorista, self.amanha, destino='Centro')
+        resposta = self.client.get('/', {'destino': 'IFRN', 'pagina': 2})
+        self.assertContains(resposta, '11 caronas encontradas')
+        self.assertContains(resposta, 'destino=IFRN&amp;pagina=1#resultados')
+        self.assertEqual([c.pk for c in resposta.context['caronas']], ids[10:])
 
     def test_acha_destino_perto_mesmo_com_outro_nome(self):
         perto = self.carona('Praça de Encanto', '-6.110000', '-38.300000')
@@ -828,3 +848,67 @@ class PaginacaoDoHistoricoTests(TestCase):
     def test_pagina_invalida_volta_para_a_ultima_existente(self):
         resposta = self.client.get(self.url, {'aba': 'ofereci', 'pagina': 99})
         self.assertContains(resposta, 'Página 2 de 2')
+
+
+class AgendaEPrivacidadeTests(TestCase):
+    def setUp(self):
+        usuarios = get_user_model().objects
+        self.motorista, self.outro, self.pessoa = [usuarios.create_user(str(i)) for i in range(3)]
+        self.client.force_login(self.pessoa)
+        self.agora = timezone.now()
+
+    def viagem(self, motorista, minutos, **dados):
+        return Carona.objects.create(
+            motorista=motorista, origem='Rua Particular, 123', destino='Campus', ponto_encontro='Praça',
+            data_hora=self.agora + timedelta(minutes=minutos), duracao_segundos=600, vagas=3, **dados)
+
+    def test_link_sem_tracado_usa_apenas_encontro_paradas_e_destino(self):
+        carona = self.viagem(self.motorista, 120, pontos_no_caminho=[{'lat': -6.12, 'lng': -38.22}])
+        resposta = self.client.get(reverse('caronas:detalhe', args=[carona.pk]))
+        link = resposta.context['link_mapa']
+        self.assertIn('origin=Pra%C3%A7a', link)
+        self.assertIn('waypoints=-6.12%2C-38.22', link)
+        self.assertNotIn('Particular', link)
+
+    def test_nao_inicia_duas_mesmo_se_a_previsao_passou(self):
+        self.client.force_login(self.motorista)
+        for minutos in (-40, 5):
+            carona = self.viagem(self.motorista, minutos)
+            self.client.post(reverse('caronas:iniciar', args=[carona.pk]))
+        self.assertEqual(Carona.objects.get(status='em_andamento').data_hora, self.agora - timedelta(minutes=40))
+
+    def test_intervalo_minimo_entre_reservas_curtas(self):
+        self.viagem(self.motorista, 120).reservas.create(passageiro=self.pessoa)
+        outra = self.viagem(self.outro, 145)
+        self.client.post(reverse('caronas:solicitar', args=[outra.pk]))
+        self.assertFalse(outra.reservas.exists())
+
+    def test_apenas_um_aceite_em_pedidos_antigos_conflitantes(self):
+        pedidos = [self.viagem(m, 150).reservas.create(passageiro=self.pessoa)
+                   for m in (self.motorista, self.outro)]
+        for pedido in pedidos:
+            self.client.force_login(pedido.carona.motorista)
+            self.client.post(reverse('caronas:aceitar', args=[pedido.pk]))
+        self.assertEqual(Reserva.objects.get(status='aceita'), pedidos[0])
+
+    @override_settings(GOOGLE_MAPS_BROWSER_KEY='teste', GOOGLE_MAPS_SERVER_KEY='teste')
+    def test_origem_e_rota_so_apos_confirmacao(self):
+        carona = self.viagem(self.motorista, 120, origem_lat=-6.12, origem_lng=-38.22,
+                             destino_lat=-6.23, destino_lng=-38.29, ponto_encontro_lat=-6.10,
+                             ponto_encontro_lng=-38.20, rota_polyline='rota-privada', trechos_publicos=['encontro-parada', 'parada-destino'])
+        detalhe = reverse('caronas:detalhe', args=[carona.pk])
+        self.assertNotContains(self.client.get(detalhe), carona.origem)
+        pedido = carona.reservas.create(passageiro=self.pessoa)
+        for url in ('/', detalhe, reverse('caronas:viagens'), reverse('contas:perfil_publico', args=[self.motorista.pk])):
+            resposta = self.client.get(url)
+            self.assertNotContains(resposta, carona.origem)
+            self.assertNotContains(resposta, carona.rota_polyline)
+            self.assertNotContains(resposta, '-38.220000')
+        mapa = self.client.get(detalhe).context['mapa']
+        self.assertIsNone(mapa['origem'])
+        self.assertEqual(mapa['trechos'], ['encontro-parada', 'parada-destino'])
+        self.assertFalse(self.client.get('/', {'origem': 'Particular'}).context['caronas'].exists())
+        pedido.status = Reserva.Status.ACEITA
+        pedido.save()
+        self.assertContains(self.client.get(detalhe), carona.rota_polyline)
+        self.assertContains(self.client.get(detalhe), carona.origem)
