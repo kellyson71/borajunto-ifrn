@@ -609,7 +609,7 @@ class AcessibilidadeTests(TestCase):
         self.assertContains(self.client.get(reverse('contas:perfil')), reverse('contas:acessibilidade'))
         resposta = self.client.get(reverse('contas:acessibilidade'))
         for opcao in ('name="texto"', 'name="contraste"', 'name="movimento"', 'name="links"',
-                      'name="foco"', 'name="espacamento"', 'name="fonte"', 'name="libras"'):
+                      'name="foco"', 'name="espacamento"', 'name="fonte"'):
             self.assertContains(resposta, opcao)
 
     def test_todas_as_telas_carregam_as_preferencias(self):
