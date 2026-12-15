@@ -1,0 +1,62 @@
+(function () {
+  var CHAVE = 'borajunto-acessibilidade';
+  var raiz = document.documentElement;
+
+  function ler() {
+    try {
+      return JSON.parse(localStorage.getItem(CHAVE)) || {};
+    } catch (erro) {
+      return {};
+    }
+  }
+
+  function carregarVlibras() {
+    if (document.getElementById('vlibras-script')) {
+      return;
+    }
+    var caixa = document.createElement('div');
+    caixa.setAttribute('vw', '');
+    caixa.className = 'enabled';
+    caixa.innerHTML = '<div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>';
+    document.body.appendChild(caixa);
+    var script = document.createElement('script');
+    script.id = 'vlibras-script';
+    script.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
+    script.onload = function () {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    };
+    document.body.appendChild(script);
+  }
+
+  function aplicar(opcoes) {
+    var nomes = ['texto', 'contraste', 'movimento', 'links', 'foco', 'espacamento', 'fonte'];
+    nomes.forEach(function (nome) {
+      if (opcoes[nome]) {
+        raiz.setAttribute('data-a11y-' + nome, opcoes[nome]);
+      } else {
+        raiz.removeAttribute('data-a11y-' + nome);
+      }
+    });
+    if (opcoes.libras && document.body) {
+      carregarVlibras();
+    }
+  }
+
+  window.acessibilidade = {
+    ler: ler,
+    aplicar: aplicar,
+    salvar: function (opcoes) {
+      localStorage.setItem(CHAVE, JSON.stringify(opcoes));
+      aplicar(opcoes);
+    },
+    limpar: function () {
+      localStorage.removeItem(CHAVE);
+      aplicar({});
+    },
+  };
+
+  aplicar(ler());
+  document.addEventListener('DOMContentLoaded', function () {
+    aplicar(ler());
+  });
+})();

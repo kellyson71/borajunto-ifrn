@@ -5,12 +5,12 @@
 <h1>Privacidade e contato</h1>
 <section>
   <h2>{% icone 'pessoa' %} Perfil público</h2>
-  <p>Outros estudantes podem ver seu nome, curso, campus, apresentação, foto enviada pelo app, avaliações e caronas oferecidas.</p>
+  <p>Outros estudantes podem ver seu nome, curso, campus, apresentação, foto, avaliações e caronas oferecidas.</p>
   {% if user.perfil %}<a class="acao" href="{% url 'contas:editar_perfil' %}">Editar foto e apresentação {% icone 'seta-direita' %}</a>{% endif %}
 </section>
 <section>
   <h2>{% icone 'escudo' %} Dados privados</h2>
-  <p>A matrícula, o e-mail e a foto do SUAP ficam fora do perfil público. Evite colocar telefone ou endereço na apresentação.</p>
+  <p>O e-mail fica fora do perfil público e a matrícula aparece só pelos quatro primeiros dígitos. A foto do SUAP aparece por padrão e pode ser desligada em Editar perfil. Evite colocar telefone ou endereço na apresentação.</p>
   <a class="acao" href="{% url 'contas:dados_suap' %}">Conferir dados do SUAP {% icone 'seta-direita' %}</a>
 </section>
 <section>

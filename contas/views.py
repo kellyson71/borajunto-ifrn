@@ -35,6 +35,10 @@ class EntrarView(auth_views.LoginView):
         return configurado and not alternativa
 
     def post(self, request, *args, **kwargs):
+        if request.POST.get('aceite') != 'sim':
+            form = self.form_class(request, initial={'username': request.POST.get('username', '')})
+            contexto = self.get_context_data(form=form, erro_aceite=True)
+            return self.render_to_response(contexto)
         if not self.usar_oauth():
             return super().post(request, *args, **kwargs)
 

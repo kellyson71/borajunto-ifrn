@@ -38,8 +38,9 @@
 
   <section class="card" aria-label="Trajeto">
     <div class="trajeto">
-      <div class="linha-tempo" aria-hidden="true"><span class="inicio"></span><span class="trilho"></span><span class="fim"></span></div>
+      <div class="linha-tempo" aria-hidden="true">{% include 'caronas/_marco.html' with tipo='saida' %}<span class="trilho"></span>{% include 'caronas/_marco.html' with tipo='chegada' %}</div>
       <div class="paradas">
+        <span class="visualmente-oculto">Saída: </span>
         <strong>{{ carona.origem }}</strong>
         <p>saída {{ carona.data_hora|time:'H:i' }} · encontro em {{ carona.ponto_encontro }}</p>
         {% if carona.pontos_no_caminho %}

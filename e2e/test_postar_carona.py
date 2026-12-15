@@ -75,5 +75,8 @@ def test_publica_apos_revisar_rota(entrar_como, settings, monkeypatch):
     page.get_by_role('button', name='Revisar rota').click()
     expect(page.locator('#mapa-rota')).to_be_visible()
     expect(page.locator('#id_vagas')).to_have_value('4')
+    expect(page.locator('.resumo-vagas')).to_contain_text('4 vagas')
+    page.evaluate('scrollTo(0, document.documentElement.scrollHeight)')
+    expect(page.get_by_role('button', name='Publicar carona')).not_to_have_class('botao aguardando')
     page.get_by_role('button', name='Publicar carona').click()
     expect(page.get_by_role('article', name='Carona Centro para IFRN')).to_contain_text('0 de 4 vagas ocupadas')

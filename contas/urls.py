@@ -11,6 +11,7 @@ urlpatterns = [
     path('perfil/', views.perfil, name='perfil'),
     path('perfil/suap/', privacidade.dados_suap, name='dados_suap'),
     path('perfil/privacidade/', privacidade.privacidade, name='privacidade'),
+    path('perfil/acessibilidade/', privacidade.acessibilidade, name='acessibilidade'),
     path('perfil/editar/', views.editar_perfil, name='editar_perfil'),
     path('perfil/foto/<int:usuario_id>/', views.foto, name='foto'),
     path('perfil/<int:pk>/', views.perfil_publico, name='perfil_publico'),

@@ -287,7 +287,7 @@ class OAuthTests(TestCase):
         self.enterContext(mock.patch('suapy.Suap.obter_perfil', return_value=self.aluno))
 
     def iniciar(self, destino=None):
-        resposta = self.client.post(self.entrada, {'next': destino or self.destino})
+        resposta = self.client.post(self.entrada, {'next': destino or self.destino, 'aceite': 'sim'})
         url = urlsplit(resposta.url)
         self.assertEqual(url.path, '/o/authorize/')
         parametros = parse_qs(url.query)
@@ -321,6 +321,7 @@ class OAuthTests(TestCase):
         self.assertNotIn('oauth', self.client.session)
         with mock.patch('contas.backends.suapy.autenticar', return_value=self.aluno):
             resposta = self.client.post(url, {
+                'aceite': 'sim',
                 'username': self.aluno.matricula, 'password': 'teste', 'next': self.destino,
             })
         self.assertRedirects(resposta, self.destino)
@@ -328,7 +329,7 @@ class OAuthTests(TestCase):
 
     @override_settings(SUAP_REDIRECT_URI='invalido')
     def test_falha_ao_iniciar_libera_formulario(self):
-        resposta = self.client.post(self.entrada, follow=True)
+        resposta = self.client.post(self.entrada, {'aceite': 'sim'}, follow=True)
         self.assertContains(resposta, 'id="id_password"')
         self.assertNotIn('_auth_user_id', self.client.session)
 
@@ -359,6 +360,7 @@ class OAuthTests(TestCase):
                     'contas.backends.suapy.autenticar', return_value=self.aluno
                 ):
                     resposta = self.client.post(self.entrada, {
+                        'aceite': 'sim',
                         'username': usuario.username, 'password': 'teste',
                     })
                 self.assertContains(resposta, motivo)
@@ -390,7 +392,7 @@ class OAuthTests(TestCase):
 
     @override_settings(SUAP_REDIRECT_URI=None)
     def test_retorno_https_do_proprio_site(self):
-        resposta = self.client.post(self.entrada, secure=True)
+        resposta = self.client.post(self.entrada, {'aceite': 'sim'}, secure=True)
         params = parse_qs(urlsplit(resposta.url).query)
         self.assertEqual(params['redirect_uri'], ['https://testserver/entrar/suap/retorno/'])
         self.assertNotIn('client_secret', params)
@@ -427,7 +429,7 @@ class IntegracaoSuapyTests(TestCase):
             resposta([{'tipo': 'Aluno', 'detalhamento': {
                 'ativo': True, 'curso': 'Informática'}}]),
         ]
-        inicio = self.client.post('/entrar/', {'next': '/perfil/'})
+        inicio = self.client.post('/entrar/', {'next': '/perfil/', 'aceite': 'sim'})
         params = parse_qs(urlsplit(inicio.url).query)
         retorno = self.client.get(reverse('contas:retorno'), {'state': params['state'][0], 'code': 'codigo'})
         self.assertEqual(retorno.url, '/perfil/')
@@ -458,7 +460,7 @@ class LoginPorSenhaTests(TestCase):
         with mock.patch('contas.backends.suapy.autenticar', side_effect=SuapAuthError('recusado')):
             for usuario, senha in ((self.aluno.username, 'senha-local'), ('admin', 'senha-admin')):
                 with self.subTest(usuario=usuario):
-                    self.client.post(reverse('contas:entrar'), {'username': usuario, 'password': senha})
+                    self.client.post(reverse('contas:entrar'), {'username': usuario, 'password': senha, 'aceite': 'sim'})
                     self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_admin_continua_entrando_com_senha(self):
@@ -520,3 +522,38 @@ class DadosDaContaTests(TestCase):
             carona.status = status
             carona.save()
             self.assertNotContains(self.client.get(url), 'Rodoviária')
+
+
+class AcessibilidadeTests(TestCase):
+    def test_exige_login(self):
+        url = reverse('contas:acessibilidade')
+        self.assertRedirects(self.client.get(url), reverse('contas:entrar') + '?next=' + url)
+
+    def test_perfil_leva_para_as_opcoes_de_acessibilidade(self):
+        usuario = get_user_model().objects.create_user('20260009')
+        self.client.force_login(usuario)
+        self.assertContains(self.client.get(reverse('contas:perfil')), reverse('contas:acessibilidade'))
+        resposta = self.client.get(reverse('contas:acessibilidade'))
+        for opcao in ('name="texto"', 'name="contraste"', 'name="movimento"', 'name="links"',
+                      'name="foco"', 'name="espacamento"', 'name="fonte"', 'name="libras"'):
+            self.assertContains(resposta, opcao)
+
+    def test_todas_as_telas_carregam_as_preferencias(self):
+        resposta = self.client.get(reverse('contas:entrar'))
+        self.assertContains(resposta, 'contas/js/acessibilidade.js')
+        self.assertContains(resposta, 'contas/css/acessibilidade.css')
+
+
+class AceiteDosTermosTests(TestCase):
+    def test_login_exige_aceitar_os_termos(self):
+        with mock.patch('contas.backends.suapy.autenticar') as autenticar:
+            resposta = self.client.post(reverse('contas:entrar'), {'username': '20260001', 'password': 'x'})
+        autenticar.assert_not_called()
+        self.assertContains(resposta, 'Aceite os termos para entrar.')
+        self.assertContains(resposta, 'value="20260001"')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_tela_de_entrar_tem_a_caixa_e_o_link_dos_termos(self):
+        resposta = self.client.get(reverse('contas:entrar'))
+        self.assertContains(resposta, 'name="aceite"')
+        self.assertContains(resposta, reverse('contas:termos'))

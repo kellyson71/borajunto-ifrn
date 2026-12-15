@@ -92,6 +92,16 @@ class PublicarComRotaTests(PublicarCaronaTestCase):
         self.assertFalse(Carona.objects.exists())
 
     @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
+    def test_passo_2_so_resume_as_vagas_escolhidas_no_passo_1(self, calcular):
+        self.enviar_passo_1(TRAJETO | COORDENADAS)
+
+        resposta = self.client.get(reverse('caronas:oferecer_vagas'))
+
+        self.assertNotContains(resposta, 'Uma vaga a mais')
+        self.assertContains(resposta, 'type="hidden" name="vagas"')
+        self.assertContains(resposta, 'class="alterar"')
+
+    @mock.patch('caronas.rotas.calcular', return_value=ROTA_DE_EXEMPLO)
     def test_passo_2_mostra_o_mapa_da_rota(self, calcular):
         self.enviar_passo_1(TRAJETO | COORDENADAS)
 
@@ -789,3 +799,32 @@ class VagasNoDetalheTests(TestCase):
         self.assertNotContains(resposta, 'class="livre"')
         self.assertContains(resposta, 'Vaga ocupada por Rui')
         self.assertNotContains(resposta, 'https://suap/rui.jpg')
+
+
+class PaginacaoDoHistoricoTests(TestCase):
+    def setUp(self):
+        self.motorista = get_user_model().objects.create_user('motorista')
+        inicio = timezone.now() - timedelta(days=40)
+        for dia in range(13):
+            criar_carona(self.motorista, inicio + timedelta(days=dia), destino=f'Destino {dia:02d}',
+                         status=Carona.Status.CONCLUIDA)
+        self.client.force_login(self.motorista)
+        self.url = reverse('caronas:viagens')
+
+    def test_historico_mostra_dez_por_pagina_e_conta_todas(self):
+        resposta = self.client.get(self.url, {'aba': 'ofereci'})
+        self.assertContains(resposta, 'Destino 12')
+        self.assertNotContains(resposta, 'Destino 02')
+        self.assertContains(resposta, 'Histórico <span>13</span>')
+        self.assertContains(resposta, 'Página 1 de 2')
+        self.assertContains(resposta, '?aba=ofereci&amp;pagina=2')
+
+    def test_segunda_pagina_tem_as_mais_antigas(self):
+        resposta = self.client.get(self.url, {'aba': 'ofereci', 'pagina': 2})
+        self.assertContains(resposta, 'Destino 00')
+        self.assertNotContains(resposta, 'Destino 12')
+        self.assertContains(resposta, 'Página 2 de 2')
+
+    def test_pagina_invalida_volta_para_a_ultima_existente(self):
+        resposta = self.client.get(self.url, {'aba': 'ofereci', 'pagina': 99})
+        self.assertContains(resposta, 'Página 2 de 2')

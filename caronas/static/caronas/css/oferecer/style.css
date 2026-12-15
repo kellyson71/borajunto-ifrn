@@ -74,11 +74,14 @@
   .resumo .fonte { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; opacity: 0.55; }
   .resumo .alterar { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -8px -6px 0; border-radius: 16px; background: var(--superficie); color: var(--primaria); }
   .linha-do-tempo { position: relative; display: flex; flex-direction: column; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
-  .linha-do-tempo::before { content: ''; position: absolute; top: 12px; bottom: 12px; left: 11px; width: 2px; background: var(--linha); }
+  .linha-do-tempo::before { content: ''; position: absolute; top: 14px; bottom: 14px; left: 12px; border-left: 2px dashed var(--primaria-clara); }
   .linha-do-tempo li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 24px; }
+  .linha-do-tempo .ponto-extra .marca { margin: 0 1px; }
   .linha-do-tempo .marca { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 12px; background: var(--primaria); color: #fff; font: 700 11px var(--fonte-texto); }
   .linha-do-tempo .ponto-extra .marca { background: #fff; color: var(--primaria); box-shadow: inset 0 0 0 2px var(--primaria); }
   .linha-do-tempo .nome { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; line-height: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .campo label.com-marco { display: flex; align-items: center; gap: 8px; opacity: 1; color: #6b6880; }
+  .com-marco .marco { width: 22px; height: 22px; }
   .linha-do-tempo small { margin-left: 6px; font-size: 12px; font-weight: 400; opacity: 0.55; }
   .linha-do-tempo .remover { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 0; border-radius: 13px; background: var(--superficie); color: var(--tinta); cursor: pointer; }
   .numeros-da-rota { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -86,6 +89,10 @@
   .resumo .dica { margin: 8px 2px 0; font-size: 12.5px; text-align: center; opacity: 0.55; }
   .resumo .mapa { height: 220px; margin-top: 10px; border-radius: 16px; overflow: hidden; background: var(--superficie); }
 
+  .resumo-vagas { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; padding: 18px; }
+  .resumo-vagas h2 { margin: 0; font: 600 16px var(--fonte-titulo); }
+  .resumo-vagas p { margin: 4px 0 0; font-size: 13.5px; line-height: 20px; opacity: 0.7; white-space: pre-line; }
+  .resumo-vagas .alterar { flex: none; font-weight: 600; color: var(--primaria); text-underline-offset: 3px; }
   .vagas { gap: 14px; padding: 18px; }
   .vagas h2 { margin: 0; font: 600 14px var(--fonte-titulo); }
   .vagas h2 label { font: inherit; opacity: 1; }

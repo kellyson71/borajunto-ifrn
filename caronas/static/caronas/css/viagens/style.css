@@ -161,35 +161,25 @@ article:target {
 }
 .rota div {
   position: relative;
-  padding-left: 24px;
+  padding-left: 34px;
 }
 .rota div:first-child {
-  padding-bottom: 12px;
+  padding-bottom: 14px;
 }
-.rota div:before {
-  content: "";
+.rota .marco {
   position: absolute;
-  left: 1px;
-  top: 6px;
-  width: 10px;
-  height: 10px;
-  box-sizing: border-box;
-  background: white;
-  border: 3px solid var(--primaria);
-  border-radius: 50%;
+  left: 0;
+  top: -1px;
+  width: 24px;
+  height: 24px;
 }
 .rota div:first-child:after {
   content: "";
-  border-left: 2px dotted #c5c3de;
+  border-left: 2px dashed var(--primaria-clara);
   position: absolute;
-  left: 5px;
-  top: 18px;
-  bottom: -4px;
-}
-.rota div:last-child:before {
-  background: #e8552b;
-  border: 0;
-  border-radius: 3px;
+  left: 11px;
+  top: 26px;
+  bottom: 0;
 }
 .pessoa {
   padding: 10px 0;
@@ -416,3 +406,26 @@ textarea {
 .conversa { position: relative; margin: 10px 0 14px; border-radius: 13px; height: 44px; }
 .indicador { position: absolute; right: 16px; }
 .indicador span { display: block; border: 2px solid white; border-radius: 50%; background: #d52244; width: 12px; height: 12px; }
+
+.paginacao {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+.paginacao a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--primaria);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.paginacao a[rel="next"] { justify-self: end; }
+.paginacao [aria-current] { color: var(--cinza); }
