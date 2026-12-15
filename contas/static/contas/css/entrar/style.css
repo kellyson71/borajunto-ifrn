@@ -41,7 +41,7 @@
   .entrada-suap { margin-bottom: 4px; }
   .entrada-suap .botao { width: 100%; background: #fff; color: var(--primaria); cursor: pointer; }
   .botao:hover { filter: brightness(1.08); }
-  .botao:active { transform: scale(0.98); }
+  .botao:active, .botao.pressionado { transform: scale(0.98); filter: brightness(0.92); }
   .cartao .botao:focus-visible { outline-color: var(--primaria); }
   .giro { display: none; width: 18px; height: 18px; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%; animation: girar 0.8s linear infinite; }
   .enviando .botao { cursor: progress; filter: none; transform: none; }

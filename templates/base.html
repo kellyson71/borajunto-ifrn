@@ -13,6 +13,7 @@
     {% load pwa %}
     {% progressive_web_app_meta %}
     <script src="{% static 'contas/js/acessibilidade.js' %}"></script>
+    <script src="{% static 'contas/js/toque.js' %}" defer></script>
     <script type="speculationrules">
       {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/chat/*", "/notificacoes/*", "/entrar/*", "/sair/*", "/admin/*"]}}]}, "eagerness": "conservative"}]}
     </script>
@@ -76,6 +77,10 @@
       button {
         font: inherit;
         cursor: pointer;
+      }
+      :where(a[href], button:enabled, summary, label:has(input:enabled)):active,
+      .pressionado {
+        filter: brightness(0.92);
       }
       :focus-visible {
         outline: 3px solid var(--destaque);

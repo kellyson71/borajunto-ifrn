@@ -97,7 +97,7 @@
   .contador { display: flex; align-items: center; gap: 18px; }
   .contador button { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border: 0; border-radius: 23px; background: var(--superficie); color: var(--primaria); font: 600 24px/24px var(--fonte-titulo); transition: transform 0.15s, opacity 0.2s; }
   .contador button.mais { background: var(--primaria); color: #fff; }
-  .contador button:active { transform: scale(0.92); }
+  .contador button:active, .contador button.pressionado { transform: scale(0.92); }
   .contador input { flex: 1; text-align: center; font: 700 34px var(--fonte-titulo); -moz-appearance: textfield; appearance: textfield; }
   .contador input::-webkit-inner-spin-button, .contador input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
