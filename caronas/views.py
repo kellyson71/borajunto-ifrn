@@ -361,6 +361,8 @@ def cancelar(request, pk):
             reserva.status = Reserva.Status.CANCELADA
             reserva.save()
             carona.atualizar_lotacao()
+            request.user.notificacoes.filter(
+                carona=carona, tipo=Notificacao.Tipo.ALTERACAO, lida=False).update(lida=True)
             nome = request.user.get_full_name() or request.user.username
             Notificacao.objects.create(
                 destinatario=carona.motorista,
@@ -512,12 +514,26 @@ def recusar(request, pk):
     return voltar_para_carona(carona)
 
 
-def notificar_passageiros(carona, tipo, mensagem, status=(Reserva.Status.ACEITA,)):
+def notificar_passageiros(carona, tipo, mensagem, status=(Reserva.Status.ACEITA,), alteracoes=()):
     passageiros = carona.reservas.filter(status__in=status).values_list('passageiro', flat=True)
     Notificacao.objects.bulk_create(
-        Notificacao(destinatario_id=passageiro, carona=carona, tipo=tipo, mensagem=mensagem)
+        Notificacao(destinatario_id=passageiro, carona=carona, tipo=tipo, mensagem=mensagem,
+                    alteracoes=list(alteracoes))
         for passageiro in passageiros
     )
+
+
+def alteracoes_da_carona(carona, novo):
+    antes = timezone.localtime(carona.data_hora)
+    depois = timezone.localtime(novo['data_hora'])
+    pares = [
+        ('Origem', carona.origem, novo['origem']),
+        ('Destino', carona.destino, novo['destino']),
+        ('Ponto de encontro', carona.ponto_encontro, novo['ponto_encontro']),
+        ('Dia', f'{antes:%d/%m}', f'{depois:%d/%m}'),
+        ('Horário', f'{antes:%H:%M}', f'{depois:%H:%M}'),
+    ]
+    return [{'campo': campo, 'antes': de, 'depois': para} for campo, de, para in pares if de != para]
 
 
 def carona_do_motorista(request, pk):
@@ -575,6 +591,7 @@ def editar(request, pk):
                 form.add_error(None, f'{nome} já reservou vaga nessa carona e tem outra viagem nesse horário. '
                                      'Escolha outro horário.')
                 return renderizar_edicao(request, form, carona)
+        alteracoes = alteracoes_da_carona(carona, novo)
         for campo, valor in novo.items():
             setattr(carona, campo, valor)
         carona.vagas = dados['vagas']
@@ -585,7 +602,8 @@ def editar(request, pk):
         if mudou_local or mudou_horario:
             notificar_passageiros(
                 carona, Notificacao.Tipo.ALTERACAO,
-                f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.')
+                f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.',
+                alteracoes=alteracoes)
             if confirmadas:
                 mensagem += ' Os passageiros confirmados foram avisados.'
         messages.success(request, mensagem)

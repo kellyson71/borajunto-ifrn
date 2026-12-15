@@ -25,6 +25,7 @@ class Notificacao(models.Model):
     )
     tipo = models.CharField(max_length=12, choices=Tipo.choices)
     mensagem = models.CharField(max_length=255)
+    alteracoes = models.JSONField('alterações', default=list, blank=True)
     lida = models.BooleanField(default=False)
     criada_em = models.DateTimeField(auto_now_add=True)
 
