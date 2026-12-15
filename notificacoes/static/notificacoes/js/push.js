@@ -1,15 +1,16 @@
 (function () {
+  var dados = document.currentScript.dataset;
   var chave = document.getElementById('push');
-  if (!chave) {
-    return;
-  }
+  var pedido = document.getElementById('pedir-push');
   if (!('PushManager' in window) || Notification.permission === 'denied') {
-    chave.closest('label').remove();
+    if (chave) {
+      chave.closest('label').remove();
+    }
     return;
   }
 
   function salvar(tipo, inscricao) {
-    return fetch(chave.dataset.url, {
+    return fetch(dados.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -22,37 +23,58 @@
   }
 
   function chaveDoServidor() {
-    var base64 = chave.dataset.chave.replace(/-/g, '+').replace(/_/g, '/');
+    var base64 = dados.chave.replace(/-/g, '+').replace(/_/g, '/');
     return Uint8Array.from(atob(base64), function (letra) {
       return letra.charCodeAt(0);
     });
   }
 
   navigator.serviceWorker.ready.then(function (registro) {
+    function ativar() {
+      return registro.pushManager
+        .subscribe({ userVisibleOnly: true, applicationServerKey: chaveDoServidor() })
+        .then(function (inscricao) {
+          return salvar('subscribe', inscricao);
+        });
+    }
+
+    function desativar() {
+      return registro.pushManager.getSubscription().then(function (inscricao) {
+        return inscricao && salvar('unsubscribe', inscricao).then(function () {
+          return inscricao.unsubscribe();
+        });
+      });
+    }
+
     registro.pushManager.getSubscription().then(function (inscricao) {
-      chave.checked = Boolean(inscricao) && Notification.permission === 'granted';
+      var ativo = Boolean(inscricao) && Notification.permission === 'granted';
+      if (chave) {
+        chave.checked = ativo;
+      }
+      if (!ativo && !localStorage.getItem('borajunto-push') && !sessionStorage.getItem('borajunto-push')) {
+        pedido.showModal();
+      }
     });
 
-    chave.addEventListener('change', function () {
-      chave.disabled = true;
-      var pedido = chave.checked
-        ? registro.pushManager
-            .subscribe({ userVisibleOnly: true, applicationServerKey: chaveDoServidor() })
-            .then(function (inscricao) {
-              return salvar('subscribe', inscricao);
-            })
-        : registro.pushManager.getSubscription().then(function (inscricao) {
-            return inscricao && salvar('unsubscribe', inscricao).then(function () {
-              return inscricao.unsubscribe();
-            });
-          });
-      pedido
-        .catch(function () {
-          chave.checked = false;
-        })
-        .finally(function () {
-          chave.disabled = false;
-        });
+    pedido.querySelector('[value=ativar]').addEventListener('click', ativar);
+    pedido.addEventListener('close', function () {
+      if (pedido.returnValue === 'nunca') {
+        localStorage.setItem('borajunto-push', 'nunca');
+      }
+      sessionStorage.setItem('borajunto-push', 'perguntado');
     });
+
+    if (chave) {
+      chave.addEventListener('change', function () {
+        chave.disabled = true;
+        (chave.checked ? ativar() : desativar())
+          .catch(function () {
+            chave.checked = false;
+          })
+          .finally(function () {
+            chave.disabled = false;
+          });
+      });
+    }
   });
 })();

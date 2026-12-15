@@ -68,6 +68,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "caronas.views.avisos_viagens",
+                "notificacoes.context_processors.push",
             ],
         },
     },

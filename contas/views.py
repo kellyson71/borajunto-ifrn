@@ -174,11 +174,7 @@ def editar_perfil(request):
         form.save()
         messages.success(request, 'Perfil atualizado.')
         return redirect('contas:perfil')
-    return render(request, 'contas/editar_perfil.html', {
-        'form': form,
-        'perfil': perfil,
-        'chave_push': settings.WEBPUSH_SETTINGS['VAPID_PUBLIC_KEY'],
-    })
+    return render(request, 'contas/editar_perfil.html', {'form': form, 'perfil': perfil})
 
 
 @login_required
