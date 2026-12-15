@@ -1,0 +1,5 @@
+<label class="aceite">
+  <input type="checkbox" name="aceite" value="sim" required{% if request.POST.aceite == 'sim' %} checked{% endif %}>
+  <span>Li e aceito os <a href="{% url 'contas:termos' %}?next={{ next|urlencode }}" target="_blank" rel="noopener">termos de uso e privacidade</a>.</span>
+</label>
+{% if erro_aceite %}<p class="erro-aceite" role="alert">Aceite os termos para entrar.</p>{% endif %}

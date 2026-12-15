@@ -45,3 +45,9 @@
 
 .link-viagens { position: relative; }
 .alerta-viagens {position:absolute;top:5px;left:calc(50% + 5px);width:12px;height:12px;background:#e62c49;border:2px solid white;border-radius:50%}
+
+.marco { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 13px; color: #fff; }
+.marco.saida { background: var(--primaria); }
+.marco.encontro { background: #fff; color: var(--primaria); box-shadow: inset 0 0 0 2px var(--primaria); }
+.marco.chegada { background: var(--acento); }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

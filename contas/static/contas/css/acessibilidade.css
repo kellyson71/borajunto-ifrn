@@ -1,0 +1,45 @@
+html[data-a11y-texto="grande"] body { zoom: 1.15; }
+html[data-a11y-texto="maior"] body { zoom: 1.3; }
+
+html[data-a11y-contraste] {
+  --primaria: #2d1cb6;
+  --primaria-escura: #1a0f7a;
+  --tinta: #000;
+  --linha: rgba(0, 0, 0, 0.35);
+  --borda: rgba(0, 0, 0, 0.6);
+  --superficie: #fff;
+}
+html[data-a11y-contraste] body :is(p, span, small, time, label, dt, dd, li, summary, .nota, .rotulo) {
+  opacity: 1 !important;
+}
+html[data-a11y-contraste] body :is(p, dt, small, time) { color: #000 !important; }
+html[data-a11y-contraste] body :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { border: 2px solid #000 !important; }
+html[data-a11y-contraste] body input[role=switch] { box-shadow: inset 0 0 0 2px #000; }
+
+html[data-a11y-movimento] *,
+html[data-a11y-movimento] *::before,
+html[data-a11y-movimento] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-a11y-links] body a:not(.botao) { text-decoration: underline !important; text-underline-offset: 3px; }
+
+html[data-a11y-foco] body :focus-visible {
+  outline: 3px solid var(--acento) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px #fff !important;
+}
+
+html[data-a11y-espacamento] body {
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+}
+html[data-a11y-espacamento] body :is(p, li, label, dd, textarea) { line-height: 1.8 !important; }
+
+html[data-a11y-fonte] {
+  --fonte-titulo: Verdana, Tahoma, system-ui, sans-serif;
+  --fonte-texto: Verdana, Tahoma, system-ui, sans-serif;
+}

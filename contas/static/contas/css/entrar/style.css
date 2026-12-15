@@ -36,10 +36,6 @@
   body > main:has(.entrada-suap) { justify-content: center; text-align: center; padding-block: 32px; }
   .marca:has(~ .entrada-suap) { align-self: center; }
   .carona { width: 100%; height: auto; max-height: 32svh; object-fit: contain; }
-  .logo-suap {
-    width: 55px; height: 22px; transform: translateY(3px); background: currentColor;
-    mask: url("../../img/suap.svg") left center / auto 100% no-repeat;
-  }
   .entrada-suap { margin-bottom: 4px; }
   .entrada-suap .botao { width: 100%; background: #fff; color: var(--primaria); cursor: pointer; }
   .botao:hover { filter: brightness(1.08); }
@@ -73,7 +69,13 @@
   }
 
 
-  .privacidade { align-self: center; color: #fff; font-size: 14px; text-underline-offset: 3px; }
+  .aceite { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; }
+  .aceite input { flex: none; width: 19px; height: 19px; margin: 0; accent-color: var(--primaria); cursor: pointer; }
+  .aceite a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+  .cartao .aceite a { color: var(--primaria); }
+  .entrada-suap .aceite { margin-bottom: 12px; color: #fff; }
+  .erro-aceite { margin: 0; color: #a3262f; font-size: 14px; }
+  .entrada-suap .erro-aceite { margin-bottom: 12px; color: #fff; font-weight: 600; }
   .termos h2 { font-size: 22px; line-height: 1.2; }
   .termos h3 { margin: 8px 0 0; font: 700 16px var(--fonte-titulo); }
   .termos p { margin: 0; font-size: 14px; line-height: 1.5; }

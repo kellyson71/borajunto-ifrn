@@ -29,3 +29,24 @@
 .conta section .acao { margin: 10px 0 -8px; }
 .conta .viagem { display: block; line-height: 1.6; }
 .conta .viagem strong { display: block; color: var(--tinta); }
+.a11y { display: flex; flex-direction: column; gap: 16px; padding-bottom: 96px; }
+.a11y section { display: flex; flex-direction: column; gap: 4px; }
+.a11y fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 6px; padding: 0; border: 0; }
+.a11y legend { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 0; font-weight: 500; font-size: 15px; }
+.a11y .tamanhos label { position: relative; }
+.a11y .tamanhos input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.a11y .tamanhos label span { display: grid; place-items: center; min-height: 52px; border: 1px solid var(--borda); border-radius: 16px; font-size: 14px; font-weight: 600; }
+.a11y .tamanhos .maior { font-size: 16px; }
+.a11y .tamanhos .enorme { font-size: 19px; }
+.a11y .tamanhos input:checked + span { border: 2px solid var(--primaria); background: var(--primaria-clara); color: var(--primaria-escura); }
+.a11y .tamanhos input:focus-visible + span { outline: 3px solid var(--primaria); outline-offset: 2px; }
+.a11y .opcao { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 0; border-top: 1px solid var(--linha); cursor: pointer; }
+.a11y .opcao strong { flex: 1; font-size: 15px; font-weight: 500; }
+.a11y .selo { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: #eeedfd; color: var(--primaria); }
+.a11y .opcao:has(input:checked) .selo { background: var(--primaria); color: #fff; }
+.a11y .opcao input { appearance: none; position: relative; width: 48px; height: 28px; flex: none; margin: 0; border-radius: 14px; background: var(--borda); cursor: pointer; transition: background-color 0.2s; }
+.a11y .opcao input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+.a11y .opcao input:checked { background: var(--primaria); }
+.a11y .opcao input:checked::after { transform: translateX(20px); }
+.a11y .opcao input:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; }
+.a11y .salvo { min-height: 1.5em; margin: 0; text-align: center; }

@@ -11,11 +11,13 @@
   <h3>O que recebemos do SUAP</h3>
   <p>Consultamos sua identificação e seus vínculos. Guardamos nome, matrícula, e-mail, campus, curso e endereço da foto para identificar sua conta e atualizar o perfil.</p>
   <h3>Quem vê seus dados</h3>
-  <p>Outros estudantes conectados podem ver seu nome, foto, curso, campus, apresentação, avaliações e caronas oferecidas. Evite incluir dados sensíveis nos trajetos ou na apresentação.</p>
+  <p>Outros estudantes conectados veem seu nome, curso, campus, apresentação, avaliações, caronas oferecidas e os quatro primeiros dígitos da matrícula. A foto do SUAP aparece por padrão e pode ser desligada em Editar perfil. Seu e-mail não aparece para ninguém.</p>
+  <h3>Caronas, chat e mapa</h3>
+  <p>Os endereços que você digita vão para o Google Maps, para sugerir locais e calcular a rota. As mensagens do chat ficam guardadas e só o motorista e os passageiros confirmados da carona leem. Denúncias são vistas apenas pela equipe do BoraJunto.</p>
   <h3>Como funciona a entrada</h3>
   <p>Ao escolher “Entrar com o SUAP”, você informa sua senha apenas no site do IFRN. Ao entrar com matrícula e senha pelo formulário, o BoraJunto encaminha esses dados ao SUAP. Não guardamos a senha nem os tokens de acesso do SUAP.</p>
   <h3>Suas escolhas</h3>
-  <p>Para corrigir os dados institucionais, atualize o SUAP e entre novamente. Edite a foto e a apresentação no perfil. Sair encerra a sessão e mantém os dados da conta.</p>
+  <p>Para corrigir os dados institucionais, atualize o SUAP e entre novamente. Edite a foto e a apresentação no perfil. As opções de acessibilidade ficam guardadas só no seu aparelho. Sair encerra a sessão e mantém os dados da conta.</p>
   <a class="botao" href="{% url 'contas:entrar' %}?next={{ request.GET.next|urlencode }}">Voltar ao login</a>
 </article>
 {% endblock %}

@@ -39,14 +39,14 @@
     {% for campo in busca.hidden_fields %}{{ campo }}{% endfor %}
     <div class="local-busca">
       <label class="local">
-        <span class="marcador-origem" aria-hidden="true"></span>
-        <input type="text" name="origem" id="id_origem" data-local="origem" value="{{ busca.origem.value|default:'' }}" placeholder="Origem" aria-label="Origem" maxlength="255" autocomplete="off">
+        {% include 'caronas/_marco.html' with tipo='saida' %}
+        <input type="text" name="origem" id="id_origem" data-local="origem" value="{{ busca.origem.value|default:'' }}" placeholder="De onde você sai?" aria-label="Origem" maxlength="255" autocomplete="off">
       </label>
     </div>
     <div class="local-busca">
       <label class="local">
-        <img src="{% static 'contas/img/destino.svg' %}" width="12" height="14" alt="">
-        <input type="text" name="destino" id="id_destino" data-local="destino" value="{{ busca.destino.value|default:'' }}" placeholder="Destino" aria-label="Destino" maxlength="255" autocomplete="off">
+        {% include 'caronas/_marco.html' with tipo='chegada' %}
+        <input type="text" name="destino" id="id_destino" data-local="destino" value="{{ busca.destino.value|default:'' }}" placeholder="Para onde vai?" aria-label="Destino" maxlength="255" autocomplete="off">
       </label>
     </div>
     <div class="detalhes">

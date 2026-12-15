@@ -17,9 +17,9 @@ function mostrarMapaDaRota() {
     strokeWeight: 5,
   });
 
-  colocarMarcador(mapa, dadosDoMapa.origem, 'A', 'Origem');
-  colocarMarcador(mapa, dadosDoMapa.ponto_encontro, 'P', 'Ponto de encontro');
-  colocarMarcador(mapa, dadosDoMapa.destino, 'B', 'Destino');
+  colocarMarcador(mapa, dadosDoMapa.origem, ICONE_CARRO, 'Saída', '#4c47ed', '#2d1cb6');
+  colocarMarcador(mapa, dadosDoMapa.ponto_encontro, ICONE_PESSOA, 'Ponto de encontro', '#ffffff', '#4c47ed');
+  colocarMarcador(mapa, dadosDoMapa.destino, ICONE_BANDEIRA, 'Chegada', '#e8552b', '#b8401c');
 
   let numero = 1;
   for (const ponto of dadosDoMapa.pontos_no_caminho) {
@@ -39,12 +39,20 @@ function mostrarMapaDaRota() {
   mapa.fitBounds(limites, 30);
 }
 
-function colocarMarcador(mapa, posicao, letra, titulo) {
+const ICONE_CARRO = '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>';
+const ICONE_PESSOA = '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>';
+const ICONE_BANDEIRA = '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>';
+
+function colocarMarcador(mapa, posicao, desenho, titulo, fundo, borda) {
+  const cor = fundo === '#ffffff' ? borda : '#ffffff';
+  const icone = document.createElement('span');
+  icone.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + cor + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + desenho + '</svg>';
+
   const pino = new google.maps.marker.PinElement({
-    glyphText: letra,
-    glyphColor: '#ffffff',
-    background: '#4c47ed',
-    borderColor: '#2d1cb6',
+    glyph: icone,
+    background: fundo,
+    borderColor: borda,
+    scale: 1.15,
   });
 
   new google.maps.marker.AdvancedMarkerElement({

@@ -1,0 +1,62 @@
+{% extends 'contas/conta_base.html' %}
+{% load static icones %}
+{% block pagina %}Acessibilidade{% endblock %}
+{% block painel %}
+<h1>Acessibilidade</h1>
+<form class="a11y" id="acessibilidade" onsubmit="return false">
+  <section>
+    <fieldset class="tamanhos">
+      <legend><span class="selo">{% icone 'a11y-texto' 18 %}</span>Tamanho do texto</legend>
+      <label><input type="radio" name="texto" value=""> <span>Padrão</span></label>
+      <label><input type="radio" name="texto" value="grande"> <span class="maior">Grande</span></label>
+      <label><input type="radio" name="texto" value="maior"> <span class="enorme">Maior</span></label>
+    </fieldset>
+    <label class="opcao"><span class="selo">{% icone 'a11y-contraste' 18 %}</span><strong>Alto contraste</strong><input type="checkbox" role="switch" name="contraste" value="sim"></label>
+    <label class="opcao"><span class="selo">{% icone 'a11y-espaco' 18 %}</span><strong>Mais espaço no texto</strong><input type="checkbox" role="switch" name="espacamento" value="sim"></label>
+    <label class="opcao"><span class="selo">{% icone 'a11y-fonte' 18 %}</span><strong>Fonte simples</strong><input type="checkbox" role="switch" name="fonte" value="simples"></label>
+    <label class="opcao"><span class="selo">{% icone 'a11y-link' 18 %}</span><strong>Sublinhar links</strong><input type="checkbox" role="switch" name="links" value="sim"></label>
+    <label class="opcao"><span class="selo">{% icone 'a11y-foco' 18 %}</span><strong>Destacar o foco do teclado</strong><input type="checkbox" role="switch" name="foco" value="sim"></label>
+    <label class="opcao"><span class="selo">{% icone 'a11y-movimento' 18 %}</span><strong>Reduzir animações</strong><input type="checkbox" role="switch" name="movimento" value="reduzido"></label>
+    <label class="opcao"><span class="selo">{% icone 'a11y-libras' 18 %}</span><strong>Tradutor de Libras (VLibras)</strong><input type="checkbox" role="switch" name="libras" value="sim"></label>
+  </section>
+
+  <p class="salvo" role="status" aria-live="polite"></p>
+</form>
+<noscript><p>Para mudar essas opções, ative o JavaScript do navegador.</p></noscript>
+
+<script>
+  (function () {
+    var form = document.getElementById('acessibilidade');
+    var aviso = form.querySelector('.salvo');
+    var nomes = ['texto', 'contraste', 'espacamento', 'fonte', 'links', 'foco', 'movimento', 'libras'];
+
+    function mostrar(opcoes) {
+      nomes.forEach(function (nome) {
+        var campos = form.querySelectorAll('[name="' + nome + '"]');
+        campos.forEach(function (campo) {
+          if (campo.type === 'radio') {
+            campo.checked = campo.value === (opcoes[nome] || '');
+          } else {
+            campo.checked = Boolean(opcoes[nome]);
+          }
+        });
+      });
+    }
+
+    form.addEventListener('change', function () {
+      var opcoes = {};
+      nomes.forEach(function (nome) {
+        var marcado = form.querySelector('[name="' + nome + '"]:checked');
+        if (marcado && marcado.value) {
+          opcoes[nome] = marcado.value;
+        }
+      });
+      var tirouLibras = acessibilidade.ler().libras && !opcoes.libras;
+      acessibilidade.salvar(opcoes);
+      aviso.textContent = tirouLibras ? 'Salvo. O VLibras some ao recarregar a página.' : 'Salvo.';
+    });
+
+    mostrar(acessibilidade.ler());
+  })();
+</script>
+{% endblock %}

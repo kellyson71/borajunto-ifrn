@@ -81,6 +81,7 @@ def entrar(page: Page, aluno: Aluno):
     page.goto('/entrar/')
     page.get_by_label('Matrícula').fill(aluno.matricula)
     page.get_by_label('Senha', exact=True).fill(aluno.senha)
+    page.get_by_label('Li e aceito').check()
     page.get_by_role('button', name='Entrar').click()
     expect(page.get_by_role('heading', name=aluno.primeiro_nome)).to_be_visible()
 

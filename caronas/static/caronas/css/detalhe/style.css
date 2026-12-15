@@ -18,10 +18,8 @@
   .motorista .apresentacao { flex-basis: 100%; padding-top: 12px; border-top: 1px solid var(--linha); font-size: 13.5px; line-height: 20px; opacity: 0.75; white-space: pre-line; overflow-wrap: anywhere; }
 
   .trajeto { display: flex; gap: 14px; }
-  .linha-tempo { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
-  .linha-tempo .inicio { width: 10px; height: 10px; border: 2px solid var(--primaria); border-radius: 5px; }
-  .linha-tempo .trilho { flex: 1; min-height: 34px; width: 2px; margin: 4px 0; background: linear-gradient(var(--violeta), var(--acento)); }
-  .linha-tempo .fim { width: 10px; height: 10px; border-radius: 5px; background: var(--acento); }
+  .linha-tempo { display: flex; flex-direction: column; align-items: center; padding: 2px 0 18px; }
+  .linha-tempo .trilho { flex: 1; min-height: 34px; width: 0; margin: 4px 0; border-left: 2px dashed var(--primaria-clara); }
   .paradas { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .paradas strong { font: 600 15px var(--fonte-titulo); }
   .paradas p { margin: 0; font-size: 12px; opacity: 0.45; }

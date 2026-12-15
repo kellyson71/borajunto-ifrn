@@ -11,6 +11,7 @@
     <title>{% block titulo %}BoraJunto{% endblock %}</title>
     {% load pwa %}
     {% progressive_web_app_meta %}
+    <script src="{% static 'contas/js/acessibilidade.js' %}"></script>
     {% block cabeca %}{% endblock %}
     <style>
       :root {
@@ -68,6 +69,7 @@
         text-decoration: underline;
       }
     </style>
+    <link rel="stylesheet" href="{% static 'contas/css/acessibilidade.css' %}" />
   </head>
   <body>
     {% block topo %}

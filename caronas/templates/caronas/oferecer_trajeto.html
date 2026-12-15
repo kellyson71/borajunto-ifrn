@@ -21,7 +21,7 @@
       {% for campo in form.visible_fields %}
         {% if campo.name in locais %}
           <div class="{% if maps.chave %}campo{% endif %}">
-            <label for="{{ campo.id_for_label }}">{% if campo.name == 'origem' %}De onde você sai?{% elif campo.name == 'destino' %}Para onde vai?{% else %}Ponto de encontro{% endif %}</label>
+            <label for="{{ campo.id_for_label }}" class="com-marco">{% if campo.name == 'origem' %}{% include 'caronas/_marco.html' with tipo='saida' %}De onde você sai?{% elif campo.name == 'destino' %}{% include 'caronas/_marco.html' with tipo='chegada' %}Para onde vai?{% else %}{% include 'caronas/_marco.html' with tipo='encontro' %}Ponto de encontro{% endif %}</label>
             {% include 'caronas/_campo_local.html' %}
           </div>
           {{ campo.errors }}

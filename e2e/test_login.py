@@ -20,6 +20,7 @@ def test_senha_errada_mostra_erro_e_nao_entra(abrir_navegador, base_url):
 
     page.get_by_label('Matrícula').fill(MOTORISTA.matricula)
     page.get_by_label('Senha', exact=True).fill('senha-errada')
+    page.get_by_label('Li e aceito').check()
     page.get_by_role('button', name='Entrar').click()
 
     expect(page.get_by_role('alert')).to_have_text('Matrícula ou senha incorretas.')
@@ -32,6 +33,7 @@ def test_matricula_sem_vinculo_ativo_e_barrada(abrir_navegador):
 
     page.get_by_label('Matrícula').fill(SEM_VINCULO.matricula)
     page.get_by_label('Senha', exact=True).fill(SEM_VINCULO.senha)
+    page.get_by_label('Li e aceito').check()
     page.get_by_role('button', name='Entrar').click()
 
     expect(page.get_by_role('alert')).to_have_text('Sua matrícula não tem vínculo de aluno ativo no SUAP.')
@@ -56,10 +58,24 @@ def test_cancelar_oauth_libera_entrada_com_matricula(abrir_navegador, settings, 
     page.goto('/entrar/?next=/perfil/')
     expect(page.locator('#id_password')).to_have_count(0)
     with page.expect_request('https://suap.ifrn.edu.br/o/authorize/**') as autorizacao:
+        page.get_by_label('Li e aceito').check()
         page.get_by_role('button', name='Entrar com o SUAP').click()
     estado = parse_qs(urlsplit(autorizacao.value.url).query)['state'][0]
     page.goto(f'/entrar/suap/retorno/?error=access_denied&state={estado}')
     page.get_by_label('Matrícula').fill(MOTORISTA.matricula)
     page.get_by_label('Senha', exact=True).fill(MOTORISTA.senha)
+    page.get_by_label('Li e aceito').check()
     page.get_by_role('button', name='Entrar', exact=True).click()
     expect(page).to_have_url(f'{base_url}/perfil/')
+
+
+def test_sem_aceitar_os_termos_nao_entra(abrir_navegador, base_url):
+    page = abrir_navegador()
+    page.goto('/entrar/')
+
+    page.get_by_label('Matrícula').fill(MOTORISTA.matricula)
+    page.get_by_label('Senha', exact=True).fill(MOTORISTA.senha)
+    page.get_by_role('button', name='Entrar').click()
+
+    expect(page.get_by_role('alert')).to_have_text('Aceite os termos para entrar.')
+    expect(page).to_have_url(f'{base_url}/entrar/')

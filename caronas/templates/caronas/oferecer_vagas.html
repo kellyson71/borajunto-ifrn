@@ -31,8 +31,8 @@
         </div>
 
         <ol class="linha-do-tempo">
-          <li><span class="marca">A</span><span class="nome">{{ trajeto.origem }}</span></li>
-          <li><span class="marca">P</span><span class="nome">{{ trajeto.ponto_encontro }}</span></li>
+          <li>{% include 'caronas/_marco.html' with tipo='saida' %}<span class="nome"><span class="visualmente-oculto">Saída: </span>{{ trajeto.origem }}</span></li>
+          <li>{% include 'caronas/_marco.html' with tipo='encontro' %}<span class="nome"><span class="visualmente-oculto">Encontro: </span>{{ trajeto.ponto_encontro }}</span></li>
           {% for ponto in trajeto.pontos_no_caminho %}
             <li class="ponto-extra">
               <span class="marca">{{ forloop.counter }}</span>
@@ -40,7 +40,7 @@
               <button type="submit" class="remover" formaction="{% url 'caronas:mudar_caminho' %}" formnovalidate name="remover" value="{{ forloop.counter0 }}" aria-label="Remover {{ ponto.nome }}">{% icone 'fechar' 14 %}</button>
             </li>
           {% endfor %}
-          <li><span class="marca">B</span><span class="nome">{{ trajeto.destino }}</span></li>
+          <li>{% include 'caronas/_marco.html' with tipo='chegada' %}<span class="nome"><span class="visualmente-oculto">Chegada: </span>{{ trajeto.destino }}</span></li>
         </ol>
 
         <div class="numeros-da-rota">
@@ -72,20 +72,15 @@
     </div>
     {% for erro in form.observacao_caminho.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
 
-    <div class="campo vagas{% if form.vagas.errors %} invalido{% endif %}">
-      <h2><label for="{{ form.vagas.id_for_label }}">{{ form.vagas.label }}</label></h2>
-      <div class="contador">
-        <button type="button" class="menos" aria-label="Uma vaga a menos">{% icone 'menos' 22 %}</button>
-        {{ form.vagas }}
-        <button type="button" class="mais" aria-label="Uma vaga a mais">{% icone 'mais' 22 %}</button>
+    {{ form.vagas.as_hidden }}{{ form.observacoes.as_hidden }}
+    <div class="campo resumo-vagas{% if form.vagas.errors or form.observacoes.errors %} invalido{% endif %}">
+      <div>
+        <h2>{{ form.vagas.value }} vaga{{ form.vagas.value|pluralize }}</h2>
+        {% if form.observacoes.value %}<p>{{ form.observacoes.value }}</p>{% endif %}
       </div>
+      <a href="{% url 'caronas:oferecer' %}" class="alterar">Alterar</a>
     </div>
     {% for erro in form.vagas.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
-
-    <div class="campo{% if form.observacoes.errors %} invalido{% endif %}">
-      <label for="{{ form.observacoes.id_for_label }}">{{ form.observacoes.label }}</label>
-      {{ form.observacoes }}
-    </div>
     {% for erro in form.observacoes.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
 
     <p class="nota">Você confirma cada solicitação manualmente. A vaga só é reservada depois da sua confirmação.</p>
@@ -109,19 +104,6 @@
     }
   });
 
-  const vagas = document.getElementById('id_vagas');
-
-  document.querySelector('.menos').addEventListener('click', function () {
-    if (Number(vagas.value) > 1) {
-      vagas.value = Number(vagas.value) - 1;
-    }
-  });
-
-  document.querySelector('.mais').addEventListener('click', function () {
-    if (Number(vagas.value) < 6) {
-      vagas.value = Number(vagas.value) + 1;
-    }
-  });
 </script>
 
 {% if mapa %}

@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.core.paginator import Paginator
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -417,6 +418,9 @@ def viagens_passageiro(request, pedidos):
         yield carona
 
 
+HISTORICO_POR_PAGINA = 10
+
+
 @login_required
 def viagens(request):
     caronas = Carona.objects.filter(motorista=request.user)
@@ -439,10 +443,16 @@ def viagens(request):
             proximas.append(carona)
 
     titulo = 'Pedidos para responder' if ofereci else 'Novidades'
-    grupos = [(titulo, destaques), ('Próximas e em curso', proximas), ('Histórico', historico[::-1])]
+    pagina = Paginator(historico[::-1], HISTORICO_POR_PAGINA).get_page(request.GET.get('pagina'))
+    grupos = [
+        (titulo, destaques, len(destaques), None),
+        ('Próximas e em curso', proximas, len(proximas), None),
+        ('Histórico', pagina.object_list, len(historico), pagina),
+    ]
     return render(request, 'caronas/viagens.html', {
         'ofereci': ofereci,
-        'grupos': [(nome, itens) for nome, itens in grupos if itens],
+        'aba': aba,
+        'grupos': [grupo for grupo in grupos if grupo[2]],
     })
 
 

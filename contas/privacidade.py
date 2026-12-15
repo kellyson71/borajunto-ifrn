@@ -28,3 +28,9 @@ def privacidade(request):
         'confirmadas': confirmadas,
         'chat_disponivel': apps.is_installed('chat'),
     })
+
+
+@login_required
+@require_GET
+def acessibilidade(request):
+    return render(request, 'contas/acessibilidade.html')
