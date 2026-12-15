@@ -22,8 +22,8 @@
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
   {% include 'contas/_aceite.html' %}
-  <button type="submit" class="botao" aria-label="Entrar com o SUAP">
-    Entrar com o <span class="logo-suap" aria-hidden="true"></span> {% icone 'entrar' %}
+  <button type="submit" class="botao">
+    {% icone 'entrar' %}Entrar com o SUAP
   </button>
 </form>
 {% else %}

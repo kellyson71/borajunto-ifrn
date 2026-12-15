@@ -36,10 +36,6 @@
   body > main:has(.entrada-suap) { justify-content: center; text-align: center; padding-block: 32px; }
   .marca:has(~ .entrada-suap) { align-self: center; }
   .carona { width: 100%; height: auto; max-height: 32svh; object-fit: contain; }
-  .logo-suap {
-    width: 55px; height: 22px; transform: translateY(3px); background: currentColor;
-    mask: url("../../img/suap.svg") left center / auto 100% no-repeat;
-  }
   .entrada-suap { margin-bottom: 4px; }
   .entrada-suap .botao { width: 100%; background: #fff; color: var(--primaria); cursor: pointer; }
   .botao:hover { filter: brightness(1.08); }
