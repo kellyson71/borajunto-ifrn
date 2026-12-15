@@ -198,6 +198,16 @@ class EditarPerfilTests(TestCase):
         self.assertEqual(imagem.format, 'JPEG')
         self.assertContains(self.client.get('/perfil/'), url)
 
+    def test_aceita_jpg_do_iphone_com_imagens_extras(self):
+        arquivo = BytesIO()
+        foto = Image.new('RGB', (800, 600), (200, 30, 30))
+        foto.save(arquivo, 'MPO', save_all=True, append_images=[foto.resize((200, 150))])
+        resposta = self.salvar(foto=SimpleUploadedFile('IMG_1234.JPG', arquivo.getvalue(), 'image/jpeg'))
+        self.assertRedirects(resposta, '/perfil/')
+        self.ana.perfil.refresh_from_db()
+        imagem = Image.open(BytesIO(bytes(self.ana.perfil.foto)))
+        self.assertEqual((imagem.format, imagem.size), ('JPEG', (256, 256)))
+
     def test_remove_foto_e_volta_para_a_do_suap(self):
         self.salvar(foto=self.imagem())
         self.salvar(remover_foto='on')

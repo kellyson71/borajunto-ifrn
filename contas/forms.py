@@ -13,7 +13,7 @@ LIMITE_FOTO = 5 * 1024 * 1024
 # Arquivo pequeno pode virar uma imagem enorme na memória ao ser convertido,
 # então limitamos também as dimensões.
 LADO_MAXIMO_FOTO = 6000
-FORMATOS_FOTO = {'JPEG', 'PNG', 'WEBP'}
+FORMATOS_FOTO = {'JPEG', 'MPO', 'PNG', 'WEBP'}
 
 
 class EntrarForm(AuthenticationForm):
