@@ -10,18 +10,23 @@ Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integr
 ## Escopo do MVP
 
 - Login institucional via SUAP. O acesso é bloqueado quando o SUAP identifica um estudante menor de 18 anos.
-- Publicação, edição e cancelamento de caronas
+- Perfil com foto, apresentação e preferência de lembretes, e perfil público de cada estudante
+- Publicação, edição e cancelamento de caronas, com rota calculada pelo Google Maps e pontos de referência da cidade
 - Busca por origem, destino e data, e reservas que o motorista aceita ou recusa
+- Início e conclusão da carona pelo motorista. Quando a carona muda, os passageiros confirmam que viram a alteração.
 - Chat de texto entre motorista e passageiros confirmados. Após a conclusão, a conversa fica disponível para leitura. O cancelamento encerra o acesso.
-- Notificações internas, lembrete diário das 5h e histórico
-- Avaliação por estrelas a cada carona concluída, com reputação calculada pela média das avaliações
-- Denúncias, moderadas pelo Django Admin
+- Notificações internas e push, lembrete diário das 5h e histórico
+- Avaliação do motorista pelos passageiros a cada carona concluída, com reputação calculada pela média das notas
+- Denúncias de usuários, caronas e avaliações, com acompanhamento em "Minhas denúncias" e moderação pelo Django Admin (suspensão de conta, cancelamento de carona ou remoção de avaliação)
+- Preferências de acessibilidade e páginas de termos, privacidade e dados do SUAP
 
-Fora do MVP: app móvel nativo, localização em tempo real, pagamentos e notificações push.
+Fora do MVP: app móvel nativo, localização em tempo real e pagamentos.
 
 ## Casos de uso
 
 ![Diagrama de casos de uso](docs/diagrama-casos-de-uso.png)
+
+Fonte em [`docs/diagrama-casos-de-uso.drawio`](docs/diagrama-casos-de-uso.drawio) e [`docs/diagrama-casos-de-uso.puml`](docs/diagrama-casos-de-uso.puml).
 
 ## Diagrama entidade-relacionamento
 
@@ -33,7 +38,7 @@ Fonte em [`docs/diagrama-er.drawio`](docs/diagrama-er.drawio).
 
 ![Modelo lógico do banco de dados](docs/modelo-logico.png)
 
-Fonte em [`docs/modelo-logico.drawio`](docs/modelo-logico.drawio).
+Fonte em [`docs/modelo-logico.drawio`](docs/modelo-logico.drawio) e [`docs/modelo-logico.mmd`](docs/modelo-logico.mmd).
 
 ## Diagrama de classes
 

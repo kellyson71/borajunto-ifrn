@@ -29,6 +29,8 @@ erDiagram
     auth_user ||--o{ avaliacoes_avaliacao : "avalia / é avaliado"
     caronas_carona |o--o{ notificacoes_notificacao : "refere-se"
     auth_user ||--o{ notificacoes_notificacao : "recebe"
+    caronas_carona ||--o{ chat_mensagem : "contém"
+    auth_user ||--o{ chat_mensagem : "escreve"
 
     %% Moderação
     auth_user ||--o{ denuncias_denuncia : "denuncia / é alvo"
@@ -36,6 +38,9 @@ erDiagram
     avaliacoes_avaliacao |o--o{ denuncias_denuncia : "é alvo"
     denuncias_denuncia ||--o{ denuncias_decisaomoderacao : "recebe"
     auth_user ||--o{ denuncias_decisaomoderacao : "decide"
+
+    %% Lugares conhecidos de Pau dos Ferros, usados nas sugestões de endereço
+    caronas_pontodereferencia
 
     auth_user["auth_user (Usuário)"] {
         integer id PK
@@ -57,7 +62,14 @@ erDiagram
         varchar matricula UK
         varchar curso
         varchar campus
+        bool maior_de_idade "nulo"
         varchar foto_url
+        blob foto "nulo"
+        datetime foto_atualizada_em "nulo"
+        varchar apresentacao "até 280"
+        bool receber_lembretes
+        bool mostrar_foto_suap
+        datetime suspensa_ate "nulo"
         datetime atualizado_em
     }
 
@@ -65,14 +77,35 @@ erDiagram
         integer id PK
         integer motorista_id FK
         varchar origem
+        decimal origem_lat "nulo"
+        decimal origem_lng "nulo"
         varchar destino
+        decimal destino_lat "nulo"
+        decimal destino_lng "nulo"
         varchar ponto_encontro
+        decimal ponto_encontro_lat "nulo"
+        decimal ponto_encontro_lng "nulo"
         datetime data_hora
         smallint vagas "≥ 0"
+        integer distancia_metros "nulo"
+        integer duracao_segundos "nulo"
+        text rota_polyline
+        json trechos_publicos "lista"
+        json pontos_no_caminho "lista"
+        varchar observacao_caminho
         text observacoes
         text motivo_cancelamento
         varchar status "publicada · lotada · em_andamento · concluida · cancelada"
         datetime criada_em
+    }
+
+    caronas_pontodereferencia["caronas_pontodereferencia (Ponto de referência)"] {
+        integer id PK
+        varchar nome UK
+        varchar apelidos
+        varchar bairro
+        decimal lat
+        decimal lng
     }
 
     caronas_reserva["caronas_reserva (Reserva)"] {
@@ -99,10 +132,20 @@ erDiagram
         integer id PK
         integer destinatario_id FK
         bigint carona_id FK "nulo"
-        varchar tipo "solicitacao · decisao · alteracao · cancelamento · lembrete"
+        varchar tipo "solicitacao · decisao · alteracao · cancelamento · lembrete · moderacao"
         varchar mensagem
+        json alteracoes "lista"
         bool lida
+        datetime ciente_em "nulo"
         datetime criada_em
+    }
+
+    chat_mensagem["chat_mensagem (Mensagem)"] {
+        integer id PK
+        bigint carona_id FK
+        integer autor_id FK
+        varchar texto "até 500"
+        datetime criada
     }
 
     denuncias_denuncia["denuncias_denuncia (Denúncia)"] {
@@ -111,7 +154,7 @@ erDiagram
         integer usuario_id FK "nulo · alvo"
         bigint carona_id FK "nulo · alvo"
         bigint avaliacao_id FK "nulo · alvo"
-        varchar motivo "conduta · ausencia · informacao_falsa · seguranca · outro"
+        varchar motivo "ausencia · conduta · cobranca · perfil_falso · informacao_falsa · seguranca · outro"
         text descricao
         varchar status "pendente · procedente · improcedente"
         datetime criada_em
@@ -122,7 +165,9 @@ erDiagram
         bigint denuncia_id FK
         integer administrador_id FK
         varchar resultado "procedente · improcedente"
-        varchar acao "nenhuma · ocultar_conteudo · restringir_conta"
+        varchar acao "nenhuma · suspender_conta · cancelar_carona · remover_avaliacao"
+        smallint dias_suspensao "nulo · só ao suspender"
+        bool reativar_ao_reverter
         text justificativa "obrigatória"
         datetime decidida_em
     }
@@ -131,5 +176,5 @@ erDiagram
     classDef carona fill:#EEF3FF,stroke:#1D5BFF,stroke-width:2px
     classDef moderacao fill:#FFF1EA,stroke:#FF6A2B,stroke-width:2px
     class auth_user,contas_perfil usuario
-    class caronas_carona,caronas_reserva,avaliacoes_avaliacao,notificacoes_notificacao carona
+    class caronas_carona,caronas_pontodereferencia,caronas_reserva,avaliacoes_avaliacao,notificacoes_notificacao,chat_mensagem carona
     class denuncias_denuncia,denuncias_decisaomoderacao moderacao
