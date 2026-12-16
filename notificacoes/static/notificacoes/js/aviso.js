@@ -12,7 +12,7 @@
     var caixa = document.createElement('div');
     caixa.innerHTML = html.trim();
     var dialogo = caixa.querySelector('dialog');
-    if (!dialogo || aberto() || dialogo.dataset.detalhe === location.pathname) return;
+    if (!dialogo || aberto()) return;
     document.body.appendChild(dialogo);
     dialogo.addEventListener('cancel', function (evento) {
       evento.preventDefault();
@@ -20,12 +20,22 @@
     dialogo.querySelector('[data-aviso="continuar"]').addEventListener('submit', function (evento) {
       evento.preventDefault();
       var form = evento.target;
-      form.querySelector('button').disabled = true;
+      var botao = form.querySelector('button');
+      var erro = form.querySelector('.aviso-erro');
+      botao.disabled = true;
+      erro.hidden = true;
       fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
-        .finally(function () {
+        .then(function (resposta) {
+          if (!resposta.ok) throw new Error(resposta.status);
           dialogo.close();
           dialogo.remove();
-          verificar();
+          // No detalhe da própria carona, recarrega para mostrar os dados novos.
+          if (dialogo.dataset.detalhe === location.pathname) location.reload();
+          else verificar();
+        })
+        .catch(function () {
+          botao.disabled = false;
+          erro.hidden = false;
         });
     });
     dialogo.showModal();

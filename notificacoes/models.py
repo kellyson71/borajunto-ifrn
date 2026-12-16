@@ -27,6 +27,7 @@ class Notificacao(models.Model):
     mensagem = models.CharField(max_length=255)
     alteracoes = models.JSONField('alterações', default=list, blank=True)
     lida = models.BooleanField(default=False)
+    ciente_em = models.DateTimeField('ciente em', null=True, blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -523,17 +523,21 @@ def notificar_passageiros(carona, tipo, mensagem, status=(Reserva.Status.ACEITA,
     )
 
 
-def alteracoes_da_carona(carona, novo):
+def alteracoes_da_carona(carona, novo, movidos_no_mapa=()):
     antes = timezone.localtime(carona.data_hora)
     depois = timezone.localtime(novo['data_hora'])
-    pares = [
-        ('Origem', carona.origem, novo['origem']),
-        ('Destino', carona.destino, novo['destino']),
-        ('Ponto de encontro', carona.ponto_encontro, novo['ponto_encontro']),
-        ('Dia', f'{antes:%d/%m}', f'{depois:%d/%m}'),
-        ('Horário', f'{antes:%H:%M}', f'{depois:%H:%M}'),
-    ]
-    return [{'campo': campo, 'antes': de, 'depois': para} for campo, de, para in pares if de != para]
+    alteracoes = []
+    for nome, campo in (('origem', 'Origem'), ('destino', 'Destino'), ('ponto_encontro', 'Ponto de encontro')):
+        de, para = getattr(carona, nome), novo[nome]
+        if de != para:
+            alteracoes.append({'campo': campo, 'antes': de, 'depois': para})
+        elif nome in movidos_no_mapa:
+            alteracoes.append({'campo': campo, 'antes': de, 'depois': para, 'mapa': True})
+    for campo, de, para in (('Dia', f'{antes:%d/%m}', f'{depois:%d/%m}'),
+                            ('Horário', f'{antes:%H:%M}', f'{depois:%H:%M}')):
+        if de != para:
+            alteracoes.append({'campo': campo, 'antes': de, 'depois': para})
+    return alteracoes
 
 
 def carona_do_motorista(request, pk):
@@ -591,7 +595,7 @@ def editar(request, pk):
                 form.add_error(None, f'{nome} já reservou vaga nessa carona e tem outra viagem nesse horário. '
                                      'Escolha outro horário.')
                 return renderizar_edicao(request, form, carona)
-        alteracoes = alteracoes_da_carona(carona, novo)
+        alteracoes = alteracoes_da_carona(carona, novo, form.locais_movidos_no_mapa() if mudou_local else ())
         for campo, valor in novo.items():
             setattr(carona, campo, valor)
         carona.vagas = dados['vagas']

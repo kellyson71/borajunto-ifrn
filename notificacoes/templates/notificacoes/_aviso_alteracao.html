@@ -7,14 +7,20 @@
     {% for item in alteracoes %}
       <li>
         <span class="aviso-campo">{{ item.campo }}</span>
-        <span class="aviso-valores"><del>{{ item.antes }}</del> {% icone 'seta-direita' 14 %} <strong>{{ item.depois }}</strong></span>
+        {% if item.antes == item.depois %}
+          <span class="aviso-valores"><strong>{{ item.depois }}</strong> <small>novo ponto no mapa</small></span>
+        {% else %}
+          <span class="aviso-valores"><del>{{ item.antes }}</del> {% icone 'seta-direita' 14 %} <strong>{{ item.depois }}</strong></span>
+        {% endif %}
       </li>
     {% endfor %}
   </ul>
   <div class="aviso-acoes">
     <form method="post" action="{% url 'notificacoes:ciente' carona.pk %}" data-aviso="continuar">
       {% csrf_token %}
+      {% for aviso in avisos %}<input type="hidden" name="aviso" value="{{ aviso.pk }}">{% endfor %}
       <button type="submit" class="botao">Continuar com a reserva</button>
+      <p class="aviso-erro" role="alert" hidden>Não foi possível confirmar. Verifique a conexão e tente de novo.</p>
     </form>
     <form method="post" action="{% url 'caronas:cancelar' reserva.pk %}">
       {% csrf_token %}

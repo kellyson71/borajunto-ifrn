@@ -23,7 +23,7 @@ def alteracoes_pendentes(usuario):
     from caronas.models import Carona, Reserva
 
     return usuario.notificacoes.filter(
-        tipo=Notificacao.Tipo.ALTERACAO, lida=False,
+        tipo=Notificacao.Tipo.ALTERACAO, ciente_em__isnull=True,
         carona__status__in=(Carona.Status.PUBLICADA, Carona.Status.LOTADA),
         carona__data_hora__gt=timezone.now(),
         carona__reservas__passageiro=usuario, carona__reservas__status=Reserva.Status.ACEITA,
@@ -34,9 +34,10 @@ def juntar_alteracoes(avisos):
     campos = {}
     for aviso in avisos:
         for item in aviso.alteracoes:
-            anterior = campos.get(item['campo'])
-            campos[item['campo']] = {**item, 'antes': anterior['antes'] if anterior else item['antes']}
-    return [item for item in campos.values() if item['antes'] != item['depois']]
+            anterior = campos.get(item['campo'], item)
+            campos[item['campo']] = {**item, 'antes': anterior['antes'],
+                                     'mapa': bool(anterior.get('mapa') or item.get('mapa'))}
+    return [item for item in campos.values() if item['antes'] != item['depois'] or item['mapa']]
 
 
 @never_cache
@@ -50,16 +51,22 @@ def alteracao_pendente(request):
     avisos = list(alteracoes_pendentes(request.user).filter(carona=carona))
     alteracoes = juntar_alteracoes(avisos)
     if not alteracoes:
-        request.user.notificacoes.filter(pk__in=[a.pk for a in avisos]).update(lida=True)
+        marcar_ciente(request.user.notificacoes.filter(pk__in=[a.pk for a in avisos]))
         return HttpResponse(status=204)
     reserva = carona.reservas.get(passageiro=request.user, status='aceita')
     return render(request, 'notificacoes/_aviso_alteracao.html', {
-        'carona': carona, 'reserva': reserva, 'alteracoes': alteracoes})
+        'carona': carona, 'reserva': reserva, 'alteracoes': alteracoes, 'avisos': avisos})
+
+
+def marcar_ciente(notificacoes):
+    notificacoes.filter(ciente_em__isnull=True).update(ciente_em=timezone.now(), lida=True)
 
 
 @login_required
 @require_POST
 def ciente(request, carona):
-    request.user.notificacoes.filter(
-        carona_id=carona, tipo=Notificacao.Tipo.ALTERACAO, lida=False).update(lida=True)
+    """Marca como ciente só os avisos que o popup mostrou; os que chegaram depois continuam pendentes."""
+    ids = [valor for valor in request.POST.getlist('aviso') if valor.isdigit()]
+    marcar_ciente(request.user.notificacoes.filter(
+        pk__in=ids, carona_id=carona, tipo=Notificacao.Tipo.ALTERACAO))
     return HttpResponse(status=204)

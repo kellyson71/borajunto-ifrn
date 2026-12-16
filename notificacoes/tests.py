@@ -97,8 +97,31 @@ class AvisoDeAlteracaoTests(TestCase):
 
         self.assertContains(resposta, f'data-detalhe="{reverse("caronas:detalhe", args=[self.carona.pk])}"')
 
-        self.client.post(reverse('notificacoes:ciente', args=[self.carona.pk]))
+        self.continuar()
         self.assertEqual(self.client.get(url).status_code, 204)
+
+    def continuar(self, *avisos):
+        avisos = avisos or Notificacao.objects.filter(destinatario=self.passageiro)
+        return self.client.post(reverse('notificacoes:ciente', args=[self.carona.pk]),
+                                {'aviso': [aviso.pk for aviso in avisos]})
+
+    def test_continuar_nao_confirma_alteracao_que_chegou_depois(self):
+        self.editar('08:15')
+        exibido = Notificacao.objects.get(destinatario=self.passageiro)
+        self.editar('09:00')
+
+        self.continuar(exibido)
+
+        resposta = self.client.get(reverse('notificacoes:alteracao_pendente'))
+        self.assertContains(resposta, '08:15')
+        self.assertContains(resposta, '09:00')
+
+    def test_abrir_a_central_nao_descarta_o_popup(self):
+        self.editar('08:15')
+
+        self.client.get(reverse('notificacoes:lista'))
+
+        self.assertContains(self.client.get(reverse('notificacoes:alteracao_pendente')), 'Sua carona mudou')
 
     def test_duas_edicoes_mostram_do_horario_original_ao_atual(self):
         self.editar('08:15')

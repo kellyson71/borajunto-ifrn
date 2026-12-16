@@ -11,6 +11,8 @@
 .aviso-valores del { opacity: 0.45; }
 .aviso-valores strong { font-weight: 500; color: var(--primaria, #4c47ed); }
 .aviso-valores .ic { opacity: 0.4; }
+.aviso-valores small { font-size: 12px; opacity: 0.55; }
+.aviso-alteracao .aviso-erro { margin-top: 8px; font-size: 13px; color: var(--acento, #e8552b); opacity: 1; text-align: center; }
 .aviso-acoes { display: flex; flex-direction: column; gap: 8px; }
 .aviso-acoes form { margin: 0; }
 .aviso-acoes .botao { width: 100%; cursor: pointer; }
