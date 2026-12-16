@@ -37,6 +37,11 @@
   .botoes-ponto button[value=passagem] { background: #fff; color: var(--primaria); box-shadow: inset 0 0 0 1.5px var(--primaria); }
   .inverter { align-self: center; margin: -6px 0; padding: 6px 14px; border: 0; border-radius: 16px; background: var(--superficie); color: var(--primaria); font: 500 13px var(--fonte-texto); cursor: pointer; }
   .inverter:hover { background: var(--linha); }
+  .quando { display: flex; flex-direction: column; gap: 12px; margin: 10px -22px -120px; padding: 22px 22px 142px; border-radius: 28px 28px 0 0; background: #eeedf5; }
+  .publicar .confirmar { background: linear-gradient(rgba(238, 237, 245, 0), #eeedf5 32%); }
+  .atalhos { display: flex; gap: 8px; margin-top: 4px; }
+  .atalhos button { padding: 9px 18px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06); color: var(--tinta); font: 500 14px var(--fonte-texto); cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+  .atalhos [aria-pressed="true"] { background: var(--primaria); color: #fff; }
   .modal-mapa .minha-localizacao { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 14px; border: 0; border-radius: 18px; background: var(--superficie); color: var(--primaria); font: 500 13px var(--fonte-texto); cursor: pointer; }
   .repetir { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px dashed var(--borda); border-radius: 22px; color: var(--primaria); text-decoration: none; }
   .repetir > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -97,7 +102,7 @@
   .contador { display: flex; align-items: center; gap: 18px; }
   .contador button { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border: 0; border-radius: 23px; background: var(--superficie); color: var(--primaria); font: 600 24px/24px var(--fonte-titulo); transition: transform 0.15s, opacity 0.2s; }
   .contador button.mais { background: var(--primaria); color: #fff; }
-  .contador button:active { transform: scale(0.92); }
+  .contador button:active, .contador button.pressionado { transform: scale(0.92); }
   .contador input { flex: 1; text-align: center; font: 700 34px var(--fonte-titulo); -moz-appearance: textfield; appearance: textfield; }
   .contador input::-webkit-inner-spin-button, .contador input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 

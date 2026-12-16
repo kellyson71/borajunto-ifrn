@@ -2,17 +2,9 @@ body > main {
   --cinza: #64647a;
   --linha: #e7e6f0;
 }
-.tela,
-.publicar {
+.tela {
   padding: 30px 18px 118px;
   font-size: 15px;
-}
-body > main:has(> .publicar) {
-  max-width: 570px;
-}
-.publicar {
-  margin: auto;
-  padding-bottom: 24px;
 }
 button,
 summary {
@@ -54,9 +46,7 @@ h3 {
 .linha,
 .abas,
 .acoes,
-.pessoa,
-.contador,
-.atalhos {
+.pessoa {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -277,102 +267,8 @@ article > form > .botao,
 .fim button {
   width: 100%;
 }
-.publicar .topo {
-  justify-content: flex-start;
-}
-.voltar,
-.contador button {
-  display: grid;
-  place-items: center;
-  border: 0;
-  color: var(--primaria-escura);
-  background: #eeedff;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font-size: 22px;
-}
-.publicar article {
-  margin-bottom: 14px;
-  padding-bottom: 16px;
-}
-.publicar h2 {
-  margin: 0 0 14px;
-}
-label {
-  font-weight: 600;
-  font-size: 14px;
-  display: block;
-}
-input,
-textarea {
-  font: 400 16px var(--fonte-texto);
-  background: #fafafe;
-  border: 1px solid #dcdbe8;
-  border-radius: 12px;
-  padding: 11px;
-  width: 100%;
-  min-width: 0;
-  display: block;
-  color: var(--tinta);
-  margin: 5px 0 12px;
-}
-.caminho {
-  display: grid;
-  gap: 8px;
-}
-.caminho .inverter {
-  justify-self: center;
-  margin: 0;
-}
-.dupla {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 10px;
-}
-.dupla label {
-  min-width: 0;
-}
-.atalhos {
-  margin-bottom: 12px;
-}
-.atalhos button {
-  background: white;
-  padding: 7px 16px;
-  border: 1px solid #dcdbe8;
-  border-radius: 18px;
-  font-size: 14px;
-}
-.atalhos [aria-pressed="true"] {
-  background: var(--primaria);
-  color: white;
-}
-.contador input {
-  width: 28px;
-  text-align: center;
-  background: none;
-  border: 0;
-  padding: 0;
-  margin: 0;
-  font-weight: bold;
-  appearance: textfield;
-}
-.contador input::-webkit-inner-spin-button {
-  appearance: none;
-}
-.publicar details {
-  margin-top: 14px;
-  padding-bottom: 0;
-}
-.fim {
-  position: sticky;
-  bottom: 0;
-  background: var(--superficie);
-  padding: 10px 0;
-}
 @media (max-width: 370px) {
-  .tela,
-  .publicar {
+  .tela {
     padding-inline: 12px;
   }
   article {
@@ -380,9 +276,6 @@ textarea {
   }
   .nova {
     padding: 0 10px;
-  }
-  .contador {
-    gap: 3px;
   }
 }
 .comandos {

@@ -10,27 +10,9 @@
     }
   }
 
-  function carregarVlibras() {
-    if (document.getElementById('vlibras-script')) {
-      return;
-    }
-    var caixa = document.createElement('div');
-    caixa.setAttribute('vw', '');
-    caixa.className = 'enabled';
-    caixa.innerHTML = '<div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>';
-    document.body.appendChild(caixa);
-    var script = document.createElement('script');
-    script.id = 'vlibras-script';
-    script.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
-    script.onload = function () {
-      new window.VLibras.Widget('https://vlibras.gov.br/app');
-    };
-    document.body.appendChild(script);
-  }
-
   function pintarBarra() {
     var meta = document.querySelector('meta[name="theme-color"]');
-    var elemento = document.elementFromPoint(innerWidth / 2, 20);
+    var elemento = document.elementFromPoint(innerWidth / 2, parseFloat(getComputedStyle(document.body).paddingTop) + 20);
     while (elemento && getComputedStyle(elemento).backgroundColor === 'rgba(0, 0, 0, 0)') {
       elemento = elemento.parentElement;
     }
@@ -59,9 +41,6 @@
     });
     if (document.body) {
       pintarBarra();
-    }
-    if (opcoes.libras && document.body) {
-      carregarVlibras();
     }
   }
 

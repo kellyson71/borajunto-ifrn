@@ -17,7 +17,6 @@
     <label class="opcao"><span class="selo">{% icone 'a11y-link' 18 %}</span><strong>Sublinhar links</strong><input type="checkbox" role="switch" name="links" value="sim"></label>
     <label class="opcao"><span class="selo">{% icone 'a11y-foco' 18 %}</span><strong>Destacar o foco do teclado</strong><input type="checkbox" role="switch" name="foco" value="sim"></label>
     <label class="opcao"><span class="selo">{% icone 'a11y-movimento' 18 %}</span><strong>Reduzir animações</strong><input type="checkbox" role="switch" name="movimento" value="reduzido"></label>
-    <label class="opcao"><span class="selo">{% icone 'a11y-libras' 18 %}</span><strong>Tradutor de Libras (VLibras)</strong><input type="checkbox" role="switch" name="libras" value="sim"></label>
   </section>
 
   <p class="salvo" role="status" aria-live="polite"></p>
@@ -28,7 +27,7 @@
   (function () {
     var form = document.getElementById('acessibilidade');
     var aviso = form.querySelector('.salvo');
-    var nomes = ['texto', 'contraste', 'espacamento', 'fonte', 'links', 'foco', 'movimento', 'libras'];
+    var nomes = ['texto', 'contraste', 'espacamento', 'fonte', 'links', 'foco', 'movimento'];
 
     function mostrar(opcoes) {
       nomes.forEach(function (nome) {
@@ -51,9 +50,8 @@
           opcoes[nome] = marcado.value;
         }
       });
-      var tirouLibras = acessibilidade.ler().libras && !opcoes.libras;
       acessibilidade.salvar(opcoes);
-      aviso.textContent = tirouLibras ? 'Salvo. O VLibras some ao recarregar a página.' : 'Salvo.';
+      aviso.textContent = 'Salvo.';
     });
 
     mostrar(acessibilidade.ler());
