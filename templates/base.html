@@ -15,7 +15,7 @@
     <script src="{% static 'contas/js/acessibilidade.js' %}"></script>
     <script src="{% static 'contas/js/toque.js' %}" defer></script>
     <script type="speculationrules">
-      {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/chat/*", "/notificacoes/*", "/entrar/*", "/sair/*", "/admin/*"]}}]}, "eagerness": "conservative"}]}
+      {"prefetch": [{"where": {"href_matches": ["/termos/", "/perfil/privacidade/", "/perfil/acessibilidade/", "/perfil/suap/"]}, "eagerness": "conservative"}]}
     </script>
     {% block cabeca %}{% endblock %}
     <style>
