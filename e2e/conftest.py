@@ -77,8 +77,15 @@ def abrir_navegador(new_context):
     return abrir
 
 
-def entrar(page: Page, aluno: Aluno):
+def abrir_matricula(page: Page):
     page.goto('/entrar/')
+    page.get_by_label('Li e aceito').check()
+    page.get_by_role('button', name='Entrar com o SUAP').click()
+    expect(page.get_by_label('Matrícula')).to_be_visible()
+
+
+def entrar(page: Page, aluno: Aluno):
+    abrir_matricula(page)
     page.get_by_label('Matrícula').fill(aluno.matricula)
     page.get_by_label('Senha', exact=True).fill(aluno.senha)
     page.get_by_label('Li e aceito').check()

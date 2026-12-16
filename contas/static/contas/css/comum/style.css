@@ -51,3 +51,13 @@
 .marco.encontro { background: #fff; color: var(--primaria); box-shadow: inset 0 0 0 2px var(--primaria); }
 .marco.chegada { background: var(--acento); }
 .visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.modal { width: min(440px, calc(100% - 32px)); padding: 18px; border: 0; border-radius: 24px; background: #fff; color: var(--tinta); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
+.modal::backdrop { background: rgba(20, 18, 40, 0.45); }
+.modal h2:focus-visible { outline: none; }
+.pedir-push { padding: 24px; text-align: center; }
+.pedir-push h2 { margin: 0 0 8px; font: 700 20px var(--fonte-titulo); }
+.pedir-push p { margin: 0 0 20px; font-size: 14px; line-height: 20px; opacity: 0.75; }
+.pedir-push .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pedir-push .botao { padding: 0 12px; cursor: pointer; }
+.pedir-push .botao.secundario { background: var(--linha); color: var(--tinta); }
+.pedir-push .sem-borda { margin-top: 8px; padding: 10px; border: 0; background: none; color: var(--tinta); font: 400 14px var(--fonte-texto); text-decoration: none; opacity: 0.6; cursor: pointer; }

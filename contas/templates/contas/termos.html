@@ -10,6 +10,7 @@
   <p>O BoraJunto conecta estudantes com vínculo ativo no IFRN. Use sua própria conta, respeite os horários e avise se precisar cancelar uma carona.</p>
   <h3>O que recebemos do SUAP</h3>
   <p>Consultamos sua identificação e seus vínculos. Guardamos nome, matrícula, e-mail, campus, curso e endereço da foto para identificar sua conta e atualizar o perfil.</p>
+  <p>Quando o SUAP informa a data de nascimento, verificamos se você já completou 18 anos. Guardamos apenas o resultado da verificação no perfil, sem a data. Se o SUAP indicar que você tem menos de 18 anos, o acesso é bloqueado.</p>
   <h3>Quem vê seus dados</h3>
   <p>Outros estudantes conectados veem seu nome, curso, campus, apresentação, avaliações, caronas oferecidas e os quatro primeiros dígitos da matrícula. A foto do SUAP aparece por padrão e pode ser desligada em Editar perfil. Seu e-mail não aparece para ninguém.</p>
   <h3>Caronas, chat e mapa</h3>
@@ -18,6 +19,6 @@
   <p>Ao escolher “Entrar com o SUAP”, você informa sua senha apenas no site do IFRN. Ao entrar com matrícula e senha pelo formulário, o BoraJunto encaminha esses dados ao SUAP. Não guardamos a senha nem os tokens de acesso do SUAP.</p>
   <h3>Suas escolhas</h3>
   <p>Para corrigir os dados institucionais, atualize o SUAP e entre novamente. Edite a foto e a apresentação no perfil. As opções de acessibilidade ficam guardadas só no seu aparelho. Sair encerra a sessão e mantém os dados da conta.</p>
-  <a class="botao" href="{% url 'contas:entrar' %}?next={{ request.GET.next|urlencode }}">Voltar ao login</a>
+  <a class="botao" href="{% url 'contas:entrar' %}?next={{ request.GET.next|urlencode }}{% if request.GET.matricula %}&amp;matricula=1{% endif %}">Voltar ao login</a>
 </article>
 {% endblock %}

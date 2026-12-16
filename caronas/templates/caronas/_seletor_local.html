@@ -1,6 +1,6 @@
 {% load static icones %}
 {% if maps.chave %}
-  <dialog id="modal-mapa" class="modal-mapa">
+  <dialog id="modal-mapa" class="modal modal-mapa">
     <div class="topo-modal">
       <h2>Onde fica <span id="nome-do-local">a origem</span>?</h2>
       <button type="button" class="fechar-modal" id="fechar-modal" aria-label="Fechar">{% icone 'fechar' 20 %}</button>
@@ -16,5 +16,5 @@
   {{ maps|json_script:'maps-config' }}
   <script src="{% static 'js/regiao.js' %}"></script>
   <script src="{% static 'caronas/js/locais.js' %}"></script>
-  <script src="https://maps.googleapis.com/maps/api/js?key={{ maps.chave }}&libraries=places,marker&language=pt-BR&region=BR&loading=async&callback=iniciarLocais" async></script>
+  <script>iniciarLocais();</script>
 {% endif %}

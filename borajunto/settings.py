@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "avaliacoes",
     "denuncias",
     "pwa",
+    "webpush",
 ]
 
 MIDDLEWARE = [
@@ -67,6 +68,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "caronas.views.avisos_viagens",
+                "notificacoes.context_processors.push",
             ],
         },
     },
@@ -208,8 +210,10 @@ GOOGLE_MAPS_CENTRO_LNG = -38.2048
 GOOGLE_MAPS_RAIO_METROS = 50000
 GOOGLE_MAPS_ESTADOS = ["RN", "CE", "PB"]
 
-LOCAL_SUGERIDO_NOME = "IFRN Campus Pau dos Ferros"
-LOCAL_SUGERIDO_DETALHE = "BR-405, Pau dos Ferros - RN"
-LOCAL_SUGERIDO_LAT = -6.146258
-LOCAL_SUGERIDO_LNG = -38.204578
 CRON_SECRET = os.getenv("CRON_SECRET")
+
+WEBPUSH_SETTINGS = {
+    "VAPID_PUBLIC_KEY": os.environ.get("VAPID_PUBLIC_KEY", ""),
+    "VAPID_PRIVATE_KEY": os.environ.get("VAPID_PRIVATE_KEY", ""),
+    "VAPID_ADMIN_EMAIL": os.environ.get("VAPID_ADMIN_EMAIL", ""),
+}

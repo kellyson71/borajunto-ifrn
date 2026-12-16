@@ -44,3 +44,49 @@ function lugaresDaRegiao(sugestoes, estados) {
   }
   return lugares;
 }
+
+let carregamentoMaps;
+
+function carregarMaps() {
+  if (!carregamentoMaps) {
+    carregamentoMaps = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      window.mapsPronto = resolve;
+      script.onerror = () => {
+        carregamentoMaps = null;
+        script.remove();
+        reject(new Error('Google Maps indisponível'));
+      };
+      const chave = encodeURIComponent(configuracao.chave);
+      script.src = 'https://maps.googleapis.com/maps/api/js?key=' + chave +
+        '&libraries=places,marker&language=pt-BR&region=BR&loading=async&callback=mapsPronto';
+      document.head.append(script);
+    });
+  }
+  return carregamentoMaps;
+}
+
+function sugestoesLocais(texto) {
+  const busca = semAcento(texto.trim());
+  const resultados = new Map();
+  for (const ponto of [...configuracao.recentes, ...configuracao.pontos]) {
+    const termos = [ponto.nome, ponto.apelidos, ponto.bairro].filter(Boolean).map(semAcento);
+    if (busca ? !termos.some(t => t.includes(busca)) : !ponto.detalhe && !ponto.nome.startsWith('IFRN')) continue;
+    const chave = ponto.lat + ',' + ponto.lng;
+    if (!resultados.has(chave)) resultados.set(chave, ponto);
+  }
+  const prioridade = p => semAcento(p.nome) === busca ? 0 : semAcento(p.nome).startsWith(busca) ? 1 : 2;
+  return [...resultados.values()].sort((a, b) => prioridade(a) - prioridade(b)).slice(0, 5);
+}
+
+function itemLocal(ponto, selecionar) {
+  const item = document.createElement('li');
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.innerHTML = '<strong></strong><span></span>';
+  botao.firstChild.textContent = ponto.nome;
+  botao.lastChild.textContent = ponto.detalhe || (ponto.bairro || 'Pau dos Ferros') + ' · © OpenStreetMap';
+  botao.addEventListener('click', () => selecionar(ponto));
+  item.append(botao);
+  return item;
+}

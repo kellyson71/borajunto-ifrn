@@ -12,7 +12,7 @@ html[data-a11y-contraste] {
 html[data-a11y-contraste] body :is(p, span, small, time, label, dt, dd, li, summary, .nota, .rotulo) {
   opacity: 1 !important;
 }
-html[data-a11y-contraste] body :is(p, dt, small, time) { color: #000 !important; }
+html[data-a11y-contraste] body :is(p, dt, small, time):not(:is(.destaque, .cabecalho, .nao-lida, .idade) *, .intro, .rodape) { color: #000 !important; }
 html[data-a11y-contraste] body :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { border: 2px solid #000 !important; }
 html[data-a11y-contraste] body input[role=switch] { box-shadow: inset 0 0 0 2px #000; }
 

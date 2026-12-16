@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -19,7 +20,7 @@ from caronas.models import Carona, Reserva, caronas_concluidas
 from caronas.views import configuracao_do_mapa
 from notificacoes.lembretes import enviar_lembretes
 
-from .backends import SuapBackend
+from .backends import ERRO_IDADE, SuapBackend
 from .forms import EditarPerfilForm, EntrarForm
 from .models import Perfil
 
@@ -29,18 +30,25 @@ class EntrarView(auth_views.LoginView):
     template_name = 'contas/entrar.html'
     redirect_authenticated_user = True
 
-    def usar_oauth(self):
-        configurado = bool(settings.SUAP_CLIENT_ID and settings.SUAP_CLIENT_SECRET)
-        alternativa = self.request.GET.get('matricula') and self.request.session.get('falha_oauth')
-        return configurado and not alternativa
+    def mostrar_matricula(self):
+        if self.request.session.get('falha_oauth') and self.request.GET.get('matricula'):
+            return True
+        return not self.oauth_configurado() and 'username' in self.request.POST
+
+    def oauth_configurado(self):
+        return bool(settings.SUAP_CLIENT_ID and settings.SUAP_CLIENT_SECRET)
 
     def post(self, request, *args, **kwargs):
         if request.POST.get('aceite') != 'sim':
             form = self.form_class(request, initial={'username': request.POST.get('username', '')})
             contexto = self.get_context_data(form=form, erro_aceite=True)
             return self.render_to_response(contexto)
-        if not self.usar_oauth():
+        if self.mostrar_matricula():
             return super().post(request, *args, **kwargs)
+
+        request.session.pop('oauth', None)
+        if not self.oauth_configurado():
+            return entrada_alternativa(request, self.get_success_url())
 
         request.session.pop('falha_oauth', None)
         tentativa = {'destino': self.get_success_url()}
@@ -51,9 +59,33 @@ class EntrarView(auth_views.LoginView):
         request.session['oauth'] = tentativa
         return redirect(url)
 
+    def form_invalid(self, form):
+        if form.has_error('__all__', 'idade'):
+            return aviso_idade(self.request)
+        return super().form_invalid(form)
+
     def form_valid(self, form):
         self.request.session.pop('falha_oauth', None)
         return super().form_valid(form)
+
+
+def aviso_idade(request):
+    meses = getattr(request, 'meses_ate_18', None)
+    if meses is None:
+        aviso = 'Volte quando fizer 18. A gente te espera!'
+    elif meses == 0:
+        aviso = 'Falta menos de um mês. Até logo!'
+    else:
+        anos, meses = divmod(meses, 12)
+        partes = []
+        if anos:
+            partes.append('1 ano' if anos == 1 else f'{anos} anos')
+        if meses:
+            partes.append('1 mês' if meses == 1 else f'{meses} meses')
+        aviso = f"Volte em cerca de {' e '.join(partes)}!"
+    resposta = render(request, 'contas/idade.html', {'aviso': aviso})
+    resposta['Referrer-Policy'] = 'no-referrer'
+    return resposta
 
 
 def entrada_alternativa(request, destino):
@@ -86,6 +118,8 @@ def retorno(request):
 
     usuario = SuapBackend().validar_perfil(request, perfil)
     if not usuario:
+        if request.erro_suap == ERRO_IDADE:
+            return aviso_idade(request)
         messages.error(request, request.erro_suap)
         return redirect('contas:entrar')
     login(request, usuario, backend='contas.backends.SuapBackend')
@@ -112,12 +146,14 @@ def inicio(request):
                .defer('motorista__perfil__foto'))
     if busca.is_bound and busca.is_valid():
         caronas = busca.filtrar(caronas)
+    pagina = Paginator(caronas.order_by('data_hora', 'pk'), 10).get_page(request.GET.get('pagina'))
     return render(request, 'contas/inicio.html', {
         'saudacao': saudacao(timezone.localtime()),
         'busca': busca,
-        'filtrada': any(request.GET.values()),
-        'caronas': caronas,
-        'maps': configuracao_do_mapa(),
+        'filtrada': any(request.GET.get(campo) for campo in busca.fields),
+        'pagina': pagina,
+        'caronas': pagina.object_list,
+        'maps': configuracao_do_mapa(request.user),
         'notificacoes_nao_lidas': request.user.notificacoes.filter(lida=False).exists(),
     })
 

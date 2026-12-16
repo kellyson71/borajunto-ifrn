@@ -17,8 +17,18 @@ function iniciarBusca() {
       lat.value = lng.value = '';
       lista.hidden = true;
       clearTimeout(espera);
-      if (campo.value.trim().length >= 3) {
-        espera = setTimeout(() => sugerir(campo, lat, lng, lista), 400);
+      const texto = campo.value.trim();
+      const locais = texto ? sugestoesLocais(texto) : [];
+      if (locais.length) {
+        lista.replaceChildren(...locais.map(ponto => itemLocal(ponto, () => {
+          campo.value = ponto.nome;
+          lat.value = ponto.lat;
+          lng.value = ponto.lng;
+          lista.hidden = true;
+        })));
+        lista.hidden = false;
+      } else if (texto.length >= 3) {
+        espera = setTimeout(() => sugerir(campo, lat, lng, lista).catch(() => { lista.hidden = true; }), 400);
       }
     });
     document.addEventListener('click', (evento) => {
@@ -28,6 +38,9 @@ function iniciarBusca() {
 }
 
 async function sugerir(campo, lat, lng, lista) {
+  const texto = campo.value.trim();
+  await carregarMaps();
+  if (campo.value.trim() !== texto) return;
   const graus = configuracao.raio / 111000;
   const { suggestions } = await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
     input: campo.value.trim(),
@@ -39,6 +52,7 @@ async function sugerir(campo, lat, lng, lista) {
     },
   });
 
+  if (campo.value.trim() !== texto) return;
   const lugares = lugaresDaRegiao(suggestions, configuracao.estados).slice(0, 5);
   lista.innerHTML = '';
   for (const lugar of lugares) {

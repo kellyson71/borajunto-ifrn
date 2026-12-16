@@ -19,6 +19,11 @@
     <h1>Notificações</h1>
   </div>
 
+  <details class="horario">
+    <summary>Como funciona o lembrete diário?</summary>
+    <p>O lembrete chega entre 5h e 6h (horário de Fortaleza). Você pode desativá-lo em <a href="{% url 'contas:editar_perfil' %}">Editar perfil</a>.</p>
+  </details>
+
   {% if notificacoes %}
     <ul class="lista-notificacoes">
       {% for notificacao in notificacoes %}

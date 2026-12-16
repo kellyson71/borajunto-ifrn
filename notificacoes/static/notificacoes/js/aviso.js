@@ -3,6 +3,8 @@
   var url = script.dataset.url;
   var intervalo = 30000;
   var buscando = false;
+  // Carona cujo aviso a pessoa fechou no próprio detalhe: não reabre enquanto estiver nessa página.
+  var ignorar = null;
 
   function aberto() {
     return document.querySelector('dialog[open]');
@@ -13,6 +15,17 @@
     caixa.innerHTML = html.trim();
     var dialogo = caixa.querySelector('dialog');
     if (!dialogo || aberto()) return;
+    if (dialogo.dataset.detalhe === location.pathname) {
+      dialogo.querySelector('a.aviso-ver').hidden = true;
+      var fechar = dialogo.querySelector('[data-aviso="fechar"]');
+      fechar.hidden = false;
+      fechar.addEventListener('click', function () {
+        ignorar = dialogo.dataset.carona;
+        dialogo.close();
+        dialogo.remove();
+        verificar();
+      });
+    }
     document.body.appendChild(dialogo);
     dialogo.addEventListener('cancel', function (evento) {
       evento.preventDefault();
@@ -44,7 +57,8 @@
   function verificar() {
     if (buscando || document.hidden || aberto()) return;
     buscando = true;
-    fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+    var endereco = ignorar ? url + '?ignorar=' + encodeURIComponent(ignorar) : url;
+    fetch(endereco, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
       .then(function (resposta) {
         return resposta.status === 200 ? resposta.text() : '';
       })

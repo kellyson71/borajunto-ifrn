@@ -67,17 +67,35 @@ class AcessoTests(ChatTestCase):
 
 
 class EncerramentoTests(ChatTestCase):
-    def test_carona_cancelada_ou_concluida_encerra_o_chat(self):
-        for status in (Carona.Status.CANCELADA, Carona.Status.CONCLUIDA):
-            with self.subTest(status=status):
-                Carona.objects.filter(pk=self.carona.pk).update(status=status)
-                self.client.force_login(self.motorista)
-                resposta = self.client.get(self.url, follow=True)
-                self.assertRedirects(resposta, reverse('caronas:viagens'))
-                self.assertContains(resposta, 'O chat desta carona foi encerrado')
-                resposta = self.enviar(self.motorista, texto='Ainda dá?')
-                self.assertEqual(resposta.headers['HX-Redirect'], reverse('caronas:viagens'))
+    def test_cancelada_bloqueia_leitura_e_envio(self):
+        self.carona.status = Carona.Status.CANCELADA
+        self.carona.save()
+        self.client.force_login(self.motorista)
+        resposta = self.client.get(self.url, follow=True)
+        self.assertRedirects(resposta, reverse('caronas:viagens'))
+        self.assertContains(resposta, 'O chat desta carona foi encerrado')
+        self.assertEqual(self.enviar(self.motorista, texto='Oi').headers['HX-Redirect'], reverse('caronas:viagens'))
         self.assertFalse(Mensagem.objects.exists())
+
+    def test_concluida_preserva_historico_inteiro_e_bloqueia_envio(self):
+        Mensagem.objects.bulk_create([Mensagem(carona=self.carona, autor=self.motorista, texto=f'Mensagem {i}')
+                                      for i in range(51)])
+        self.carona.status = Carona.Status.CONCLUIDA
+        self.carona.save()
+        for pessoa in (self.motorista, self.confirmado):
+            self.client.force_login(pessoa)
+            resposta = self.client.get(self.url)
+            self.assertContains(resposta, 'Somente leitura')
+            self.assertContains(resposta, 'class="fala ', count=51)
+            self.assertNotContains(resposta, 'hx-post')
+            self.assertNotContains(resposta, 'every 2s')
+            self.assertContains(self.client.get(reverse('caronas:viagens')), 'Ver conversa')
+            self.assertEqual(self.client.post(self.url, {'texto': 'Oi'}).status_code, 405)
+            self.assertEqual(self.client.get(self.url, {'apos': 1}, **HTMX).headers['HX-Redirect'], self.url)
+            self.assertEqual(self.client.post(self.url, {'texto': 'Oi'}, **HTMX).headers['HX-Redirect'], self.url)
+        self.assertEqual(Mensagem.objects.count(), 51)
+        self.client.force_login(self.pendente)
+        self.assertRedirects(self.client.get(self.url), reverse('caronas:viagens'), fetch_redirect_response=False)
 
     def test_passageiro_que_cancela_a_reserva_perde_o_acesso(self):
         self.reserva.status = Reserva.Status.CANCELADA

@@ -9,14 +9,15 @@ Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integr
 
 ## Escopo do MVP
 
-- Login institucional via SUAP
+- Login institucional via SUAP. O acesso é bloqueado quando o SUAP identifica um estudante menor de 18 anos.
 - Publicação, edição e cancelamento de caronas
 - Busca por origem, destino e data, e reservas que o motorista aceita ou recusa
-- Notificações internas, lembrete 60 minutos antes da carona e histórico
+- Chat de texto entre motorista e passageiros confirmados. Após a conclusão, a conversa fica disponível para leitura. O cancelamento encerra o acesso.
+- Notificações internas, lembrete diário das 5h e histórico
 - Avaliação por estrelas a cada carona concluída, com reputação calculada pela média das avaliações
 - Denúncias, moderadas pelo Django Admin
 
-Fora do MVP: app móvel nativo, chat, localização em tempo real, pagamentos e notificações push.
+Fora do MVP: app móvel nativo, localização em tempo real, pagamentos e notificações push.
 
 ## Casos de uso
 
@@ -58,9 +59,15 @@ uv run --env-file .env python manage.py runserver
 
 No deploy, defina duas chaves nas variáveis de ambiente. Use `GOOGLE_MAPS_BROWSER_KEY` para Maps JavaScript e Places, com restrição aos domínios autorizados. Use `GOOGLE_MAPS_SERVER_KEY` para a Routes API, com restrição ao IP de saída do servidor quando disponível. O cálculo de rotas fica habilitado quando ambas as chaves estão configuradas.
 
+Na busca e na oferta, as sugestões priorizam os locais das últimas dez caronas do próprio motorista e 56 pontos de Pau dos Ferros editáveis no admin. O Google só é consultado se não houver resultado local ou se a pessoa abrir o mapa. Ao revisar o mesmo rascunho sem paradas extras, mudar apenas o horário ou as vagas reaproveita a rota. A partir da migração `caronas.0007`, o cálculo da rota também devolve os trechos posteriores ao ponto de encontro. A tela de solicitação exibe esses trechos sem recalcular a rota. Para caronas sem esses dados, há um link para consultar uma sugestão no Google Maps. O endereço de origem e a rota completa ficam disponíveis para o motorista e quem teve a vaga confirmada.
+
+A migração `caronas.0006` carrega os pontos a partir de dados dos [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright) sob a licença ODbL. O IFRN usa o ponto de entrada já cadastrado no projeto.
+
 Para gerar os lembretes localmente, execute `uv run python manage.py enviar_lembretes`.
 
-O login usa a matrícula e a senha do SUAP pela biblioteca [suapy](https://pypi.org/project/suapy/). Para apontar para outra instituição, defina `SUAP_URL`.
+O botão “Entrar com o SUAP” inicia o OAuth com `SUAP_CLIENT_ID` e `SUAP_CLIENT_SECRET`. Sem essas credenciais ou se a autorização falhar, a mesma tela exibe matrícula e senha para autenticação JWT pela biblioteca [suapy](https://pypi.org/project/suapy/). Para apontar para outra instituição, defina `SUAP_URL`.
+
+A Suapy 1.9 calcula a maioridade no login com os dados que o SUAP já envia. O prazo aproximado até os 18 anos aparece apenas na resposta de login, sem gravar o prazo ou o nascimento na sessão ou no banco. O perfil guarda somente `maior_de_idade`. O valor `False` bloqueia o acesso, inclusive em sessões SUAP existentes. `True` e `None` seguem a validação normal de vínculo e conta. Um primeiro login bloqueado por idade não cria conta. A página informativa fica em `/entrar/idade/`.
 
 ## Testes
 
@@ -101,7 +108,7 @@ incluir subdomínios ou solicitar inclusão permanente na lista dos navegadores.
 
 A Vercel chama `/interno/lembretes/` uma vez por dia, às 08h UTC (05h de
 Fortaleza), com `CRON_SECRET`. O plano Hobby pode executar em qualquer minuto
-dessa hora. O comando gera avisos para as saídas dos próximos 60 minutos.
-Ao abrir o início ou as notificações, o app também verifica as viagens do
-usuário nessa janela. Sem acesso ao app, o cron diário não garante um aviso
-para todas as saídas. Cada pessoa recebe no máximo um lembrete por carona.
+dessa hora. A rotina cobre as saídas até as 6h do dia seguinte.
+Para reservas de última hora, o app também verifica a próxima hora ao
+abrir o início ou as notificações e ao confirmar uma vaga. Cada pessoa
+recebe no máximo um lembrete por carona.

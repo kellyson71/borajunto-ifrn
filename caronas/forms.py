@@ -35,8 +35,9 @@ class BuscaForm(forms.Form):
 
     def filtrar_local(self, caronas, nome):
         """Pelo nome; se o lugar veio do Maps, também as caronas a até RAIO_METROS dele."""
-        texto = Q(**{nome + '__icontains': self.cleaned_data[nome]})
         ponto = (self.cleaned_data[nome + '_lat'], self.cleaned_data[nome + '_lng'])
+        campo = 'ponto_encontro' if nome == 'origem' else nome
+        texto = Q(**{campo + '__icontains': self.cleaned_data[nome]})
         if None in ponto:
             return caronas.filter(texto)
         # O banco já corta pelo quadrado em volta do ponto; a distância exata só é calculada para o que sobrou.
@@ -44,11 +45,11 @@ class BuscaForm(forms.Form):
         graus_lat = self.RAIO_METROS / METROS_POR_GRAU
         graus_lng = self.RAIO_METROS / (METROS_POR_GRAU * max(math.cos(math.radians(lat)), 0.01))
         candidatas = caronas.filter(**{
-            nome + '_lat__range': (lat - graus_lat, lat + graus_lat),
-            nome + '_lng__range': (lng - graus_lng, lng + graus_lng),
+            campo + '_lat__range': (lat - graus_lat, lat + graus_lat),
+            campo + '_lng__range': (lng - graus_lng, lng + graus_lng),
         })
-        perto = [carona['pk'] for carona in candidatas.values('pk', nome + '_lat', nome + '_lng')
-                 if rotas.distancia_em_metros(ponto, (carona[nome + '_lat'], carona[nome + '_lng'])) <= self.RAIO_METROS]
+        perto = [carona['pk'] for carona in candidatas.values('pk', campo + '_lat', campo + '_lng')
+                 if rotas.distancia_em_metros(ponto, (carona[campo + '_lat'], carona[campo + '_lng'])) <= self.RAIO_METROS]
         return caronas.filter(texto | Q(pk__in=perto))
 
 

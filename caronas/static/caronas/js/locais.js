@@ -121,7 +121,13 @@ function atualizarBotaoDoMapa(nome) {
   }
 }
 
-function abrirModal(nome) {
+async function abrirModal(nome) {
+  try {
+    await carregarMaps();
+  } catch {
+    alert('O mapa não carregou. Escolha um local da lista ou tente novamente.');
+    return;
+  }
   localDoModal = nome;
   document.getElementById('nome-do-local').textContent = NOMES[nome];
 
@@ -257,7 +263,7 @@ function prepararCampo(nome) {
     clearTimeout(temporizador);
 
     const texto = campo.value.trim();
-    if (texto.length < 3) {
+    if (texto.length < 3 || sugestoesLocais(texto).length) {
       mostrarSugestoes([]);
       return;
     }
@@ -282,6 +288,13 @@ function prepararCampo(nome) {
   });
 
   async function buscarSugestoes(texto) {
+    try {
+      await carregarMaps();
+    } catch {
+      mostrarSugestoes([]);
+      return;
+    }
+    if (campo.value.trim() !== texto) return;
     if (sessao === null) {
       sessao = new google.maps.places.AutocompleteSessionToken();
     }
@@ -319,25 +332,24 @@ function prepararCampo(nome) {
   function mostrarSugestoes(lugares) {
     lista.innerHTML = '';
 
-    lista.append(criarItemSugerido());
-
     const texto = campo.value.trim();
-    if (texto.length >= 3 && lugares.length === 0) {
+    const locais = sugestoesLocais(texto);
+    for (const ponto of locais) {
+      lista.append(itemLocal(ponto, () => {
+        fecharLista();
+        campo.value = ponto.nome;
+        salvarCoordenadas(nome, Number(ponto.lat), Number(ponto.lng));
+        tirarErroDoCampo(nome);
+      }));
+    }
+    if (texto.length >= 3 && !lugares.length && !locais.length) {
       const aviso = document.createElement('li');
       aviso.className = 'vazio';
       aviso.textContent = 'Não encontramos esse lugar.';
       lista.append(aviso);
     }
 
-    const outrosLugares = [];
-    for (const lugar of lugares) {
-      const nomeDoLugar = lugar.text.text.toUpperCase();
-      if (!nomeDoLugar.startsWith('IFRN')) {
-        outrosLugares.push(lugar);
-      }
-    }
-
-    for (const lugar of outrosLugares.slice(0, 4)) {
+    for (const lugar of lugares.slice(0, 4)) {
       const botao = document.createElement('button');
       botao.type = 'button';
 
@@ -359,31 +371,6 @@ function prepararCampo(nome) {
 
     lista.append(criarItemMarcarNoMapa());
     lista.hidden = false;
-  }
-
-  function criarItemSugerido() {
-    const sugerido = configuracao.sugerido;
-
-    const botao = document.createElement('button');
-    botao.type = 'button';
-
-    const nomePrincipal = document.createElement('strong');
-    nomePrincipal.textContent = sugerido.nome;
-
-    const detalhe = document.createElement('span');
-    detalhe.textContent = sugerido.detalhe;
-
-    botao.append(nomePrincipal, detalhe);
-    botao.addEventListener('click', function () {
-      fecharLista();
-      campo.value = sugerido.nome;
-      salvarCoordenadas(nome, sugerido.lat, sugerido.lng);
-      tirarErroDoCampo(nome);
-    });
-
-    const item = document.createElement('li');
-    item.append(botao);
-    return item;
   }
 
   function criarItemMarcarNoMapa() {

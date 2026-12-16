@@ -6,7 +6,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .lembretes import enviar_lembretes
-from .models import Notificacao
+from .models import Notificacao, marcar_ciente
 
 
 @login_required
@@ -44,7 +44,11 @@ def juntar_alteracoes(avisos):
 @login_required
 @require_GET
 def alteracao_pendente(request):
-    primeiro = alteracoes_pendentes(request.user).first()
+    pendentes = alteracoes_pendentes(request.user)
+    ignorar = request.GET.get('ignorar', '')
+    if ignorar.isdigit():
+        pendentes = pendentes.exclude(carona_id=ignorar)
+    primeiro = pendentes.first()
     if primeiro is None:
         return HttpResponse(status=204)
     carona = primeiro.carona
@@ -56,10 +60,6 @@ def alteracao_pendente(request):
     reserva = carona.reservas.get(passageiro=request.user, status='aceita')
     return render(request, 'notificacoes/_aviso_alteracao.html', {
         'carona': carona, 'reserva': reserva, 'alteracoes': alteracoes, 'avisos': avisos})
-
-
-def marcar_ciente(notificacoes):
-    notificacoes.filter(ciente_em__isnull=True).update(ciente_em=timezone.now(), lida=True)
 
 
 @login_required

@@ -1,7 +1,8 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -53,6 +54,57 @@ class LembreteTests(TestCase):
         aviso = Notificacao.objects.get()
         self.assertEqual(aviso.destinatario, pessoa)
         self.assertLessEqual(len(aviso.mensagem), 255)
+
+    def test_cron_cobre_ate_seis_da_manha_seguinte_sem_duplicar(self):
+        motorista = get_user_model().objects.create_user('motorista')
+        agora = timezone.localtime().replace(hour=5, minute=15, second=0, microsecond=0)
+        for minutos in (-1, 800, 1484, 1486):
+            Carona.objects.create(motorista=motorista, origem='Casa', ponto_encontro='Praça',
+                                  destino='IFRN', vagas=2, data_hora=agora + timedelta(minutes=minutos))
+        self.assertEqual(enviar_lembretes(agora, usuario=motorista), 0)
+        self.assertEqual(enviar_lembretes(agora), 2)
+        self.assertEqual(enviar_lembretes(agora + timedelta(days=1)), 1)
+
+
+@override_settings(WEBPUSH_SETTINGS={'VAPID_PUBLIC_KEY': 'a', 'VAPID_PRIVATE_KEY': 'b', 'VAPID_ADMIN_EMAIL': ''})
+class PushTests(TestCase):
+    @patch('notificacoes.models.send_user_notification')
+    def test_envia_push_ao_criar_notificacoes(self, enviar):
+        ana = get_user_model().objects.create_user('ana')
+        with self.captureOnCommitCallbacks(execute=True):
+            Notificacao.objects.create(destinatario=ana, tipo=Notificacao.Tipo.MODERACAO, mensagem='Aviso')
+            Notificacao.objects.bulk_create([
+                Notificacao(destinatario=ana, tipo=Notificacao.Tipo.MODERACAO, mensagem='Outro aviso'),
+            ])
+
+        self.assertEqual([chamada.args[1]['body'] for chamada in enviar.call_args_list], ['Aviso', 'Outro aviso'])
+        self.assertEqual(enviar.call_args.args[1]['url'], '/notificacoes/')
+
+
+class AvisosAntigosTests(TestCase):
+    def test_migracao_troca_o_endereco_pelo_ponto_de_encontro(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        trocar = import_module('notificacoes.migrations.0003_tirar_endereco_dos_avisos').trocar_endereco
+        ana = get_user_model().objects.create_user('ana')
+        carona = Carona.objects.create(motorista=ana, origem='Rua Particular, 123', destino='Campus',
+                                       ponto_encontro='Praça', data_hora=timezone.now(), vagas=3)
+        com_carona = Notificacao.objects.create(destinatario=ana, carona=carona, tipo=Notificacao.Tipo.DECISAO,
+                                                mensagem='Sua vaga em Rua Particular, 123 → Campus foi confirmada.')
+        sem_carona = Notificacao.objects.create(destinatario=ana, tipo=Notificacao.Tipo.CANCELAMENTO,
+                                                mensagem='A carona Rua Velha, 9 → Campus foi cancelada pelo motorista.')
+        pedido = Notificacao.objects.create(destinatario=ana, tipo=Notificacao.Tipo.SOLICITACAO,
+                                            mensagem='Bruno pediu uma vaga em Rua Velha, 9 → Campus.')
+
+        trocar(apps, None)
+
+        for aviso in (com_carona, sem_carona, pedido):
+            aviso.refresh_from_db()
+        self.assertEqual(com_carona.mensagem, 'Sua vaga em Praça → Campus foi confirmada.')
+        self.assertEqual(sem_carona.mensagem, 'A carona para Campus foi cancelada pelo motorista.')
+        self.assertEqual(pedido.mensagem, 'Bruno pediu uma vaga em uma carona para Campus.')
 
 
 class AvisoDeAlteracaoTests(TestCase):
@@ -139,6 +191,30 @@ class AvisoDeAlteracaoTests(TestCase):
         self.client.post(reverse('caronas:cancelar', args=[self.reserva.pk]))
 
         self.assertEqual(self.client.get(reverse('notificacoes:alteracao_pendente')).status_code, 204)
+
+    def test_aviso_antigo_nao_volta_ao_reservar_de_novo(self):
+        Notificacao.objects.update(lida=True)
+        self.editar('08:15')
+        Notificacao.objects.update(lida=True)
+        self.client.post(reverse('caronas:cancelar', args=[self.reserva.pk]))
+
+        Reserva.objects.filter(pk=self.reserva.pk).update(status=Reserva.Status.ACEITA)
+
+        self.assertEqual(self.client.get(reverse('notificacoes:alteracao_pendente')).status_code, 204)
+
+    def test_fechar_no_detalhe_passa_para_a_proxima_carona(self):
+        outra = Carona.objects.create(motorista=self.motorista, origem='Centro', destino='Campus',
+                                      ponto_encontro='Praça', vagas=3, data_hora=self.carona.data_hora + timedelta(days=1))
+        Reserva.objects.create(carona=outra, passageiro=self.passageiro, status=Reserva.Status.ACEITA)
+        self.editar('08:15')
+        Notificacao.objects.create(destinatario=self.passageiro, carona=outra, tipo=Notificacao.Tipo.ALTERACAO,
+                                   mensagem='Mudou.', alteracoes=[{'campo': 'Horário', 'antes': '10:00', 'depois': '11:00'}])
+        url = reverse('notificacoes:alteracao_pendente')
+
+        self.assertContains(self.client.get(url), f'data-carona="{self.carona.pk}"')
+        resposta = self.client.get(url, {'ignorar': self.carona.pk})
+        self.assertContains(resposta, f'data-carona="{outra.pk}"')
+        self.assertContains(resposta, 'data-aviso="fechar"')
 
     def test_aviso_sem_alteracoes_nao_abre_o_popup(self):
         Notificacao.objects.create(destinatario=self.passageiro, carona=self.carona,

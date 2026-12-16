@@ -45,7 +45,6 @@
     <li><a href="{% url 'denuncias:minhas' %}"><span>{% icone 'documento' %}Minhas denúncias</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
   </ul>
 
-  <p class="privacidade">Seu e-mail e sua foto do SUAP não aparecem no perfil público.</p>
 
   <form method="post" action="{% url 'contas:sair' %}">
     {% csrf_token %}

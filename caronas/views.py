@@ -3,19 +3,20 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from notificacoes.lembretes import lembrar, perto_do_horario
-from notificacoes.models import Notificacao
+from notificacoes.models import Notificacao, marcar_ciente
 
 from . import rotas
 from .forms import CancelarCaronaForm, EditarCaronaForm, PublicarCaronaForm, VagasForm
-from .models import Carona, Reserva, carona_em_conflito, caronas_concluidas, mensagem_de_conflito
+from .models import Carona, PontoDeReferencia, Reserva, carona_em_conflito, caronas_concluidas, mensagem_de_conflito
 
 
 @login_required
@@ -34,7 +35,7 @@ def oferecer(request):
         saida = timezone.make_aware(datetime.combine(dados['data'], dados['horario']))
         try:
             if rotas.maps_configurado():
-                adicionar_rota(trajeto, form)
+                adicionar_rota(trajeto, form, anterior=request.session.get("nova_carona"))
         except rotas.ErroRota as erro:
             form.add_error(None, str(erro))
         else:
@@ -52,7 +53,22 @@ def oferecer(request):
     return renderizar_trajeto(request, form)
 
 
+def bloquear_agendas(*ids):
+    # Reservas de caronas diferentes podem disputar o horário da mesma pessoa.
+    list(get_user_model().objects.select_for_update().filter(pk__in=ids).order_by('pk').values_list('pk', flat=True))
+
+
+def participantes(carona, status):
+    return [carona.motorista_id, *carona.reservas.filter(status__in=status).values_list('passageiro_id', flat=True)]
+
+
+@transaction.atomic
 def publicar(request, **dados):
+    bloquear_agendas(request.user.pk)
+    conflito = carona_em_conflito(request.user, dados['data_hora'], dados.get('duracao_segundos'))
+    if conflito:
+        messages.error(request, mensagem_de_conflito(conflito))
+        return redirect('caronas:oferecer')
     carona = Carona.objects.create(motorista=request.user, **dados)
     request.session.pop('nova_carona', None)
     request.session.pop('rascunho_das_vagas', None)
@@ -88,12 +104,10 @@ def saida_do_trajeto(trajeto):
         datetime.strptime(trajeto['data'] + ' ' + trajeto['horario'], '%Y-%m-%d %H:%M'))
 
 
-def adicionar_rota(nova_carona, form, pontos_no_caminho=()):
+def adicionar_rota(nova_carona, form, pontos_no_caminho=(), anterior=None):
     origem = form.coordenadas('origem')
     destino = form.coordenadas('destino')
     ponto_encontro = form.coordenadas('ponto_encontro')
-
-    rota = rotas.calcular(origem, destino, ponto_encontro, pontos_no_caminho=pontos_no_caminho)
 
     nova_carona['origem_lat'] = str(origem[0])
     nova_carona['origem_lng'] = str(origem[1])
@@ -101,24 +115,43 @@ def adicionar_rota(nova_carona, form, pontos_no_caminho=()):
     nova_carona['destino_lng'] = str(destino[1])
     nova_carona['ponto_encontro_lat'] = str(ponto_encontro[0])
     nova_carona['ponto_encontro_lng'] = str(ponto_encontro[1])
+    if anterior and anterior.get('rota_polyline') and not anterior.get('pontos_no_caminho') and not pontos_no_caminho:
+        campos = [nome + eixo for nome in form.LOCAIS for eixo in ('_lat', '_lng')]
+        if all(round(float(anterior[k]), 6) == round(float(nova_carona[k]), 6) for k in campos):
+            for k in ('distancia_metros', 'duracao_segundos', 'rota_polyline'):
+                nova_carona[k] = anterior[k]
+            nova_carona['trechos_publicos'] = anterior.get('trechos_publicos', [])
+            return
+
+    rota = rotas.calcular(origem, destino, ponto_encontro, pontos_no_caminho=pontos_no_caminho)
     nova_carona['distancia_metros'] = rota.distancia_metros
     nova_carona['duracao_segundos'] = rota.duracao_segundos
     nova_carona['rota_polyline'] = rota.polyline
+    nova_carona['trechos_publicos'] = rota.trechos_publicos
 
 
-def configuracao_do_mapa():
+def locais_recentes(usuario):
+    recentes = {}
+    for carona in Carona.objects.filter(motorista=usuario).order_by('-criada_em')[:10]:
+        for campo in ('origem', 'destino', 'ponto_encontro'):
+            nome = getattr(carona, campo)
+            lat, lng = getattr(carona, campo + '_lat'), getattr(carona, campo + '_lng')
+            if nome and lat is not None and lng is not None:
+                recentes.setdefault((lat, lng), dict(nome=nome, lat=lat, lng=lng, detalhe='Usado por você'))
+    return list(recentes.values())
+
+
+def configuracao_do_mapa(usuario):
+    if not rotas.maps_configurado():
+        return {'chave': ''}
     return {
-        'chave': settings.GOOGLE_MAPS_BROWSER_KEY if rotas.maps_configurado() else '',
+        'chave': settings.GOOGLE_MAPS_BROWSER_KEY,
         'centro_lat': settings.GOOGLE_MAPS_CENTRO_LAT,
         'centro_lng': settings.GOOGLE_MAPS_CENTRO_LNG,
         'raio': settings.GOOGLE_MAPS_RAIO_METROS,
         'estados': settings.GOOGLE_MAPS_ESTADOS,
-        'sugerido': {
-            'nome': settings.LOCAL_SUGERIDO_NOME,
-            'detalhe': settings.LOCAL_SUGERIDO_DETALHE,
-            'lat': settings.LOCAL_SUGERIDO_LAT,
-            'lng': settings.LOCAL_SUGERIDO_LNG,
-        },
+        'recentes': locais_recentes(usuario),
+        'pontos': list(PontoDeReferencia.objects.values('nome', 'apelidos', 'bairro', 'lat', 'lng')),
     }
 
 
@@ -131,7 +164,7 @@ def renderizar_trajeto(request, form):
 
     return render(request, 'caronas/oferecer_trajeto.html', {
         'form': form,
-        'maps': configuracao_do_mapa(),
+        'maps': configuracao_do_mapa(request.user),
         'locais': PublicarCaronaForm.LOCAIS,
         'ultima_carona': ultima_carona,
         'hoje': timezone.localdate(),
@@ -225,6 +258,7 @@ def mudar_caminho(request):
     trajeto['distancia_metros'] = rota.distancia_metros
     trajeto['duracao_segundos'] = rota.duracao_segundos
     trajeto['rota_polyline'] = rota.polyline
+    trajeto['trechos_publicos'] = rota.trechos_publicos
     request.session['nova_carona'] = trajeto
     return redirect('caronas:oferecer_vagas')
 
@@ -298,7 +332,15 @@ def detalhe(request, pk):
         .select_related('motorista__perfil').defer('motorista__perfil__foto'),
         pk=pk,
     )
+    reserva = carona.reservas.filter(passageiro=request.user, status__in=Reserva.ATIVAS).first()
+    privada = carona.motorista_id == request.user.pk or (reserva and reserva.status == Reserva.Status.ACEITA)
+    mapa = montar_mapa(vars(carona))
+    if mapa and not privada:
+        mapa.update(origem=None, polyline='', trechos=carona.trechos_publicos)
     return render(request, 'caronas/detalhe.html', {
+        'saida': carona.origem if privada else carona.ponto_encontro,
+        'mostrar_origem': privada,
+        'link_mapa': rotas.link_publico(carona) if not mapa or not (privada or carona.trechos_publicos) else None,
         'carona': carona,
         'caronas_do_motorista': caronas_concluidas(carona.motorista),
         'passageiros': [r.passageiro for r in carona.reservas
@@ -307,9 +349,9 @@ def detalhe(request, pk):
                         .defer('passageiro__perfil__foto')
                         .order_by('pk')],
         'livres': range(max(carona.vagas_restantes, 0)),
-        'reserva': carona.reservas.filter(passageiro=request.user, status__in=Reserva.ATIVAS).first(),
+        'reserva': reserva,
         'disponivel': Carona.objects.disponiveis().filter(pk=carona.pk).exists(),
-        'mapa': montar_mapa(vars(carona)),
+        'mapa': mapa,
     })
 
 
@@ -321,7 +363,9 @@ def solicitar(request, pk):
 
     with transaction.atomic():
         carona = get_object_or_404(Carona.objects.select_for_update(), pk=pk)
-        conflito = carona_em_conflito(request.user, carona.data_hora, carona.duracao_segundos, ignorar=carona)
+        bloquear_agendas(request.user.pk)
+        conflito = carona_em_conflito(request.user, carona.data_hora, carona.duracao_segundos,
+                                      ignorar=carona, passageiro=True)
 
         if carona.motorista_id == request.user.pk:
             messages.error(request, 'Você não pode solicitar vaga na sua própria carona.')
@@ -338,7 +382,7 @@ def solicitar(request, pk):
                 destinatario=carona.motorista,
                 carona=carona,
                 tipo='solicitacao',
-                mensagem=f'{nome} pediu uma vaga em {carona.origem} → {carona.destino}.',
+                mensagem=f'{nome} pediu uma vaga em {carona.ponto_encontro} → {carona.destino}.',
             )
             messages.success(request, 'Vaga solicitada. Avisamos quando o motorista responder.')
             return redirect(reverse('caronas:viagens') + '?aba=solicitei')
@@ -361,14 +405,13 @@ def cancelar(request, pk):
             reserva.status = Reserva.Status.CANCELADA
             reserva.save()
             carona.atualizar_lotacao()
-            request.user.notificacoes.filter(
-                carona=carona, tipo=Notificacao.Tipo.ALTERACAO, lida=False).update(lida=True)
+            marcar_ciente(request.user.notificacoes.filter(carona=carona, tipo=Notificacao.Tipo.ALTERACAO))
             nome = request.user.get_full_name() or request.user.username
             Notificacao.objects.create(
                 destinatario=carona.motorista,
                 carona=carona,
                 tipo='cancelamento',
-                mensagem=f'{nome} cancelou {"a reserva" if confirmada else "o pedido de vaga"} em {carona.origem} → {carona.destino}.',
+                mensagem=f'{nome} cancelou {"a reserva" if confirmada else "o pedido de vaga"} em {carona.ponto_encontro} → {carona.destino}.',
             )
             messages.success(request, 'Reserva cancelada.' if confirmada else 'Solicitação cancelada.')
     return redirect(reverse('caronas:viagens') + '?aba=solicitei')
@@ -396,6 +439,7 @@ def avisos_viagens(request):
 def viagens_motorista(caronas):
     reservas = Reserva.objects.select_related('passageiro__perfil').defer('passageiro__perfil__foto')
     for carona in caronas.prefetch_related(Prefetch('reservas', queryset=reservas)):
+        carona.saida = carona.origem
         carona.confirmadas = []
         carona.pendentes = []
         for reserva in carona.reservas.all():
@@ -415,6 +459,7 @@ def viagens_passageiro(request, pedidos):
     pedidos = pedidos.select_related('carona__motorista__perfil').defer('carona__motorista__perfil__foto')
     for pedido in pedidos.order_by('carona__data_hora'):
         carona = pedido.carona
+        carona.saida = carona.origem if pedido.status == Reserva.Status.ACEITA else carona.ponto_encontro
         carona.pedido = pedido
         carona.aviso = avisos.get(carona.pk)
         yield carona
@@ -466,6 +511,7 @@ def aceitar(request, pk):
 
     with transaction.atomic():
         carona = Carona.objects.select_for_update().get(pk=reserva.carona_id)
+        bloquear_agendas(reserva.passageiro_id)
         reserva.refresh_from_db()
         confirmadas = carona.reservas.filter(status=Reserva.Status.ACEITA).count()
         if reserva.status != Reserva.Status.PENDENTE:
@@ -474,6 +520,9 @@ def aceitar(request, pk):
             messages.error(request, 'Essa carona não recebe mais passageiros.')
         elif confirmadas >= carona.vagas:
             messages.error(request, 'Todas as vagas dessa carona já estão ocupadas.')
+        elif carona_em_conflito(reserva.passageiro, carona.data_hora, carona.duracao_segundos,
+                                 ignorar=carona, passageiro=True, aceitar=True):
+            messages.error(request, 'O passageiro já tem outra viagem nesse horário.')
         else:
             reserva.status = Reserva.Status.ACEITA
             reserva.save()
@@ -482,7 +531,7 @@ def aceitar(request, pk):
                 destinatario=reserva.passageiro,
                 carona=carona,
                 tipo='decisao',
-                mensagem=f'Sua vaga em {carona.origem} → {carona.destino} foi confirmada.',
+                mensagem=f'Sua vaga em {carona.ponto_encontro} → {carona.destino} foi confirmada.',
             )
             if perto_do_horario(carona):
                 lembrar(carona)
@@ -508,7 +557,7 @@ def recusar(request, pk):
                 destinatario=reserva.passageiro,
                 carona=carona,
                 tipo='decisao',
-                mensagem=f'Sua vaga em {carona.origem} → {carona.destino} foi recusada.',
+                mensagem=f'Sua vaga em {carona.ponto_encontro} → {carona.destino} foi recusada.',
             )
             messages.success(request, 'Solicitação recusada.')
     return voltar_para_carona(carona)
@@ -581,8 +630,9 @@ def editar(request, pk):
             else:
                 for nome in form.LOCAIS:
                     novo[nome + '_lat'] = novo[nome + '_lng'] = None
-                novo.update(distancia_metros=None, duracao_segundos=None, rota_polyline='',
+                novo.update(distancia_metros=None, duracao_segundos=None, rota_polyline='', trechos_publicos=[],
                             pontos_no_caminho=[])
+        bloquear_agendas(*participantes(carona, Reserva.ATIVAS))
         duracao = novo.get('duracao_segundos', carona.duracao_segundos)
         conflito = carona_em_conflito(request.user, novo['data_hora'], duracao, ignorar=carona)
         if conflito:
@@ -602,11 +652,13 @@ def editar(request, pk):
         carona.observacoes = dados['observacoes']
         carona.save()
         carona.atualizar_lotacao()
+        if mudou_horario:
+            carona.notificacoes.filter(tipo=Notificacao.Tipo.LEMBRETE).delete()
         mensagem = 'Carona atualizada.'
         if mudou_local or mudou_horario:
             notificar_passageiros(
                 carona, Notificacao.Tipo.ALTERACAO,
-                f'A carona {carona.origem} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.',
+                f'A carona {carona.ponto_encontro} → {carona.destino} mudou. Confira o novo horário e o ponto de encontro.',
                 alteracoes=alteracoes)
             if confirmadas:
                 mensagem += ' Os passageiros confirmados foram avisados.'
@@ -619,14 +671,14 @@ def passageiro_em_conflito(carona, saida, duracao_segundos):
     """Primeiro passageiro com reserva ativa que teria outra carona no novo horário."""
     reservas = carona.reservas.filter(status__in=Reserva.ATIVAS).select_related('passageiro')
     return next((reserva.passageiro for reserva in reservas
-                 if carona_em_conflito(reserva.passageiro, saida, duracao_segundos, ignorar=carona)), None)
+                 if carona_em_conflito(reserva.passageiro, saida, duracao_segundos, ignorar=carona, passageiro=True)), None)
 
 
 def renderizar_edicao(request, form, carona):
     return render(request, 'caronas/editar.html', {
         'form': form,
         'carona': carona,
-        'maps': configuracao_do_mapa(),
+        'maps': configuracao_do_mapa(request.user),
         'locais': form.LOCAIS,
     })
 
@@ -646,7 +698,7 @@ def cancelar_carona(request, pk):
                 motivo = form.cleaned_data['motivo']
                 carona.cancelar(
                     motivo,
-                    f'A carona {carona.origem} → {carona.destino} foi cancelada pelo motorista. Motivo: {motivo}')
+                    f'A carona {carona.ponto_encontro} → {carona.destino} foi cancelada pelo motorista. Motivo: {motivo}')
                 messages.success(request, 'Carona cancelada. Os passageiros foram avisados.')
         return redirect(reverse('caronas:viagens', query={'aba': 'ofereci'}))
     return render(request, 'caronas/cancelar.html', {'form': form, 'carona': carona})
@@ -658,12 +710,20 @@ def iniciar(request, pk):
         return redirect(reverse('caronas:viagens', query={'aba': 'ofereci'}))
     with transaction.atomic():
         carona = carona_do_motorista(request, pk)
+        pessoas = participantes(carona, [Reserva.Status.ACEITA])
+        bloquear_agendas(*pessoas)
+        # Uma carona esquecida em andamento só trava as outras por algumas horas.
+        recente = timezone.now() - Carona.LIMITE_EM_ANDAMENTO
+        em_curso = Carona.objects.filter(status=Carona.Status.EM_ANDAMENTO, data_hora__gt=recente).exclude(pk=pk).filter(
+            Q(motorista_id__in=pessoas) | Q(reservas__passageiro_id__in=pessoas, reservas__status=Reserva.Status.ACEITA))
         if not carona.pode_iniciar:
             messages.error(request, 'A carona só pode ser iniciada perto do horário de saída.')
+        elif em_curso.exists():
+            messages.error(request, 'Você ou um passageiro ainda está em outra carona. Aguarde a conclusão.')
         else:
             notificar_passageiros(
                 carona, Notificacao.Tipo.DECISAO,
-                f'A carona {carona.origem} → {carona.destino} já saiu e seu pedido não foi aceito.',
+                f'A carona {carona.ponto_encontro} → {carona.destino} já saiu e seu pedido não foi aceito.',
                 status=(Reserva.Status.PENDENTE,))
             carona.reservas.filter(status=Reserva.Status.PENDENTE).update(status=Reserva.Status.RECUSADA)
             carona.status = Carona.Status.EM_ANDAMENTO
@@ -685,6 +745,6 @@ def concluir(request, pk):
             carona.save()
             notificar_passageiros(
                 carona, Notificacao.Tipo.ALTERACAO,
-                f'A carona {carona.origem} → {carona.destino} foi concluída. Avalie os participantes.')
+                f'A carona {carona.ponto_encontro} → {carona.destino} foi concluída. Avalie os participantes.')
             messages.success(request, 'Carona concluída.')
     return redirect(reverse('caronas:viagens', query={'aba': 'ofereci'}))

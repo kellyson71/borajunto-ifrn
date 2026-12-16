@@ -33,6 +33,7 @@ class CaronaQuerySet(models.QuerySet):
 class Carona(models.Model):
     ANTECEDENCIA_INICIO = timedelta(minutes=30)
     DURACAO_PADRAO = 3600  # sem rota calculada, contamos uma hora de viagem
+    LIMITE_EM_ANDAMENTO = timedelta(hours=12)
 
     class Status(models.TextChoices):
         PUBLICADA = 'publicada', 'Publicada'
@@ -69,6 +70,7 @@ class Carona(models.Model):
     distancia_metros = models.PositiveIntegerField(null=True, blank=True)
     duracao_segundos = models.PositiveIntegerField(null=True, blank=True)
     rota_polyline = models.TextField(blank=True)
+    trechos_publicos = models.JSONField(default=list, blank=True)
     pontos_no_caminho = models.JSONField(default=list, blank=True)
     observacao_caminho = models.CharField(max_length=200, blank=True)
 
@@ -170,21 +172,29 @@ class Reserva(models.Model):
                 and self.carona.data_hora > timezone.now())
 
 
-def carona_em_conflito(usuario, saida, duracao_segundos, ignorar=None):
+def carona_em_conflito(usuario, saida, duracao_segundos, ignorar=None, *, passageiro=False, aceitar=False):
     """Carona aberta do usuário, como motorista ou com reserva ativa, que ocupa o mesmo horário."""
+    status = [Reserva.Status.ACEITA] if aceitar else Reserva.ATIVAS
+    intervalo = timedelta(hours=1)
     chegada = saida + timedelta(seconds=duracao_segundos or Carona.DURACAO_PADRAO)
+    limite = max(chegada, saida + intervalo) if passageiro else chegada
     caronas = (Carona.objects
                .filter(status__in=['publicada', 'lotada', 'em_andamento'],
-                       data_hora__lt=chegada, data_hora__gt=saida - timedelta(days=1))
+                       data_hora__lt=limite)
                .filter(Q(motorista=usuario)
-                       | Q(reservas__passageiro=usuario, reservas__status__in=Reserva.ATIVAS))
+                       | Q(reservas__passageiro=usuario, reservas__status__in=status))
                .exclude(pk=ignorar.pk if ignorar else None)
                .distinct())
-    return next((carona for carona in caronas if carona.chegada > saida), None)
+    for carona in caronas:
+        if passageiro and carona.motorista_id != usuario.pk and abs(carona.data_hora - saida) < intervalo:
+            return carona
+        if carona.data_hora < chegada and carona.chegada > saida:
+            return carona
+    return None
 
 
 def mensagem_de_conflito(carona):
-    return (f'Você já tem a carona {carona.origem} → {carona.destino} nesse horário '
+    return (f'Você já tem a carona {carona.ponto_encontro} → {carona.destino} nesse horário '
             f'({timezone.localtime(carona.data_hora):%d/%m %H:%M} às {timezone.localtime(carona.chegada):%H:%M}).')
 
 
@@ -194,3 +204,49 @@ def caronas_concluidas(usuario):
     como_passageiro = Reserva.objects.filter(
         passageiro=usuario, status='aceita', carona__status='concluida').count()
     return como_motorista + como_passageiro
+
+
+class PontoDeReferencia(models.Model):
+    nome = models.CharField(max_length=150, unique=True)
+    apelidos = models.CharField(max_length=250, blank=True)
+    bairro = models.CharField(max_length=100, blank=True)
+    lat = models.DecimalField(max_digits=9, decimal_places=6)
+    lng = models.DecimalField(max_digits=9, decimal_places=6)
+
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'ponto de referência'
+        verbose_name_plural = 'pontos de referência'
+
+    def __str__(self):
+        return self.nome
+
+
+def cancelar_compromissos(usuario, motivo, complemento, ate=None):
+    """Cancela as caronas abertas e as reservas ativas de quem perdeu o acesso e avisa os envolvidos."""
+    from notificacoes.models import Notificacao
+
+    caronas = Carona.objects.select_for_update().filter(
+        motorista=usuario, status__in=(Carona.Status.PUBLICADA, Carona.Status.LOTADA))
+    if ate:
+        caronas = caronas.filter(data_hora__lt=ate)
+    for carona in caronas:
+        carona.cancelar(motivo, f'A carona {carona.ponto_encontro} → {carona.destino} foi cancelada {complemento}.')
+
+    reservas = Reserva.objects.select_related('carona').filter(
+        passageiro=usuario, status__in=Reserva.ATIVAS,
+        carona__status__in=(Carona.Status.PUBLICADA, Carona.Status.LOTADA))
+    if ate:
+        reservas = reservas.filter(carona__data_hora__lt=ate)
+    nome = usuario.get_full_name() or usuario.username
+    for reserva in reservas:
+        reserva.status = Reserva.Status.CANCELADA
+        reserva.save(update_fields=['status', 'atualizada_em'])
+        carona = reserva.carona
+        carona.atualizar_lotacao()
+        Notificacao.objects.create(
+            destinatario=carona.motorista,
+            carona=carona,
+            tipo=Notificacao.Tipo.CANCELAMENTO,
+            mensagem=f'A reserva de {nome} em {carona.ponto_encontro} → {carona.destino} foi cancelada {complemento}.'[:255],
+        )

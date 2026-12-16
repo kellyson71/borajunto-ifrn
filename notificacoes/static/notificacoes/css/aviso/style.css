@@ -17,6 +17,8 @@
 .aviso-acoes form { margin: 0; }
 .aviso-acoes .botao { width: 100%; cursor: pointer; }
 .aviso-acoes .aviso-cancelar { color: var(--acento, #e8552b); border-color: rgba(232, 85, 43, 0.35); }
+button.aviso-ver { width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.aviso-ver[hidden] { display: none; }
 .aviso-ver { display: block; margin-top: 14px; text-align: center; font: 700 13px var(--fonte-titulo, system-ui, sans-serif); color: var(--primaria, #4c47ed); text-decoration: none; }
 .aviso-ver:hover { text-decoration: underline; }
 @keyframes aviso-surgir { from { opacity: 0; transform: translateY(16px) scale(0.98); } }

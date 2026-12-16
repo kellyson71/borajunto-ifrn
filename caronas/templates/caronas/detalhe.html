@@ -17,7 +17,7 @@
     <img src="{% static 'contas/img/voltar-claro.svg' %}" width="18" height="18" alt="">
   </a>
   <p>{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }} · saída {{ carona.data_hora|time:'H:i' }}</p>
-  <h1>{{ carona.origem }}<br>→ {{ carona.destino }}</h1>
+  <h1>{{ saida }}<br>→ {{ carona.destino }}</h1>
 </section>
 
 <div class="tela">
@@ -41,8 +41,8 @@
       <div class="linha-tempo" aria-hidden="true">{% include 'caronas/_marco.html' with tipo='saida' %}<span class="trilho"></span>{% include 'caronas/_marco.html' with tipo='chegada' %}</div>
       <div class="paradas">
         <span class="visualmente-oculto">Saída: </span>
-        <strong>{{ carona.origem }}</strong>
-        <p>saída {{ carona.data_hora|time:'H:i' }} · encontro em {{ carona.ponto_encontro }}</p>
+        <strong>{{ saida }}</strong>
+        <p>saída {{ carona.data_hora|time:'H:i' }}{% if mostrar_origem %} · encontro em {{ carona.ponto_encontro }}{% else %} · ponto de encontro{% endif %}</p>
         {% if carona.pontos_no_caminho %}
           <ul class="pontos-caminho" aria-label="Pontos no caminho">
             {% for ponto in carona.pontos_no_caminho %}
@@ -51,11 +51,12 @@
           </ul>
         {% endif %}
         <strong class="chegada">{{ carona.destino }}</strong>
-        {% if carona.duracao_segundos is not None %}<p>chegada prevista {{ carona.chegada|time:'H:i' }}</p>{% endif %}
+        {% if mostrar_origem and carona.duracao_segundos is not None %}<p>chegada prevista {{ carona.chegada|time:'H:i' }}</p>{% endif %}
       </div>
     </div>
 
-    {% if carona.distancia_metros is not None %}
+    {# Distância e duração saem do endereço do motorista, então só quem está confirmado vê. #}
+    {% if mostrar_origem and carona.distancia_metros is not None %}
       <div class="numeros-da-rota">
         <span><strong>{{ carona.distancia_texto }}</strong></span>
         <span><strong>{{ carona.duracao_texto }}</strong></span>
@@ -64,9 +65,15 @@
     {% endif %}
 
     {% if mapa %}
-      <div id="mapa-rota" class="mapa" role="img" aria-label="Mapa da rota de {{ carona.origem }} até {{ carona.destino }}"></div>
+      {% if not mostrar_origem and mapa.trechos %}<h2>Trajeto a partir do ponto de encontro</h2>{% endif %}
+      <div id="mapa-rota" class="mapa" role="img" aria-label="Mapa da rota de {{ saida }} até {{ carona.destino }}"></div>
     {% endif %}
 
+    {% if link_mapa %}
+      <a class="botao contorno" href="{{ link_mapa }}" target="_blank" rel="noopener noreferrer">
+        {% icone 'mapa-pin' %} Ver sugestão no Google Maps
+      </a>
+    {% endif %}
     {% if carona.observacao_caminho %}<p class="observacoes">{{ carona.observacao_caminho }}</p>{% endif %}
   </section>
 
@@ -146,6 +153,6 @@
 {% if mapa %}
   {{ mapa|json_script:'mapa-config' }}
   <script src="{% static 'caronas/js/mapa_rota.js' %}"></script>
-  <script src="https://maps.googleapis.com/maps/api/js?key={{ mapa.chave }}&libraries=geometry,marker,places&language=pt-BR&region=BR&loading=async&callback=mostrarMapaDaRota" async></script>
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ mapa.chave }}&libraries=geometry,marker&language=pt-BR&region=BR&loading=async&callback=mostrarMapaDaRota" async></script>
 {% endif %}
 {% endblock %}

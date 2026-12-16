@@ -18,18 +18,18 @@ def test_passageiro_solicita_vaga_e_motorista_e_notificado(entrar_como):
     criar_carona(MOTORISTA, 'Zona Norte', 'IFRN Central')
     passageiro = entrar_como(PASSAGEIRO)
 
-    abrir_carona(passageiro, 'Zona Norte')
+    abrir_carona(passageiro, 'Portão principal')
     expect(passageiro.get_by_role('list', name='3 de 3 vagas livres')).to_be_visible()
     passageiro.get_by_role('button', name='Solicitar vaga').click()
 
     expect(mensagem(passageiro)).to_contain_text('Vaga solicitada.')
-    pedido = passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')
+    pedido = passageiro.get_by_role('article', name='Carona Portão principal para IFRN Central')
     expect(pedido).to_contain_text('Aguardando')
     expect(pedido.get_by_role('button', name='Cancelar reserva')).to_be_visible()
 
     motorista = entrar_como(MOTORISTA)
     motorista.get_by_role('link', name='Notificações').click()
-    expect(motorista.get_by_text('Bruno Passageiro pediu uma vaga em Zona Norte → IFRN Central.')).to_be_visible()
+    expect(motorista.get_by_text('Bruno Passageiro pediu uma vaga em Portão principal → IFRN Central.')).to_be_visible()
 
 
 def test_detalhe_mostra_que_o_pedido_aguarda_resposta(entrar_como):
@@ -47,7 +47,7 @@ def test_pedido_repetido_na_mesma_carona_e_bloqueado(entrar_como):
     """Duas abas abertas no detalhe: a segunda tentativa não cria outro pedido."""
     criar_carona(MOTORISTA, 'Zona Norte', 'IFRN Central')
     aba1 = entrar_como(PASSAGEIRO)
-    abrir_carona(aba1, 'Zona Norte')
+    abrir_carona(aba1, 'Portão principal')
     aba2 = aba1.context.new_page()
     aba2.goto(aba1.url)
 
@@ -76,7 +76,7 @@ def test_motorista_aceita_e_passageiro_ve_a_vaga_confirmada(entrar_como):
     passageiro.goto('/caronas/viagens/?aba=solicitei')
     expect(passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')).to_contain_text('Confirmada')
     passageiro.goto('/notificacoes/')
-    expect(passageiro.get_by_text('Sua vaga em Zona Norte → IFRN Central foi confirmada.')).to_be_visible()
+    expect(passageiro.get_by_text('Sua vaga em Portão principal → IFRN Central foi confirmada.')).to_be_visible()
 
 
 def test_motorista_recusa_e_passageiro_e_avisado(entrar_como):
@@ -92,9 +92,9 @@ def test_motorista_recusa_e_passageiro_e_avisado(entrar_como):
 
     passageiro = entrar_como(PASSAGEIRO)
     passageiro.goto('/caronas/viagens/?aba=solicitei')
-    expect(passageiro.get_by_role('article', name='Carona Zona Norte para IFRN Central')).to_contain_text('Recusada')
+    expect(passageiro.get_by_role('article', name='Carona Portão principal para IFRN Central')).to_contain_text('Recusada')
     passageiro.goto('/notificacoes/')
-    expect(passageiro.get_by_text('Sua vaga em Zona Norte → IFRN Central foi recusada.')).to_be_visible()
+    expect(passageiro.get_by_text('Sua vaga em Portão principal → IFRN Central foi recusada.')).to_be_visible()
 
 
 def test_ultima_vaga_aceita_lota_a_carona_e_tira_ela_da_busca(entrar_como):
