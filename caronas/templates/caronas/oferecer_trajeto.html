@@ -29,7 +29,7 @@
             <label for="{{ campo.id_for_label }}" class="com-marco">{% if campo.name == 'origem' %}{% include 'caronas/_marco.html' with tipo='saida' %}De onde você sai?{% elif campo.name == 'destino' %}{% include 'caronas/_marco.html' with tipo='chegada' %}Para onde vai?{% else %}{% include 'caronas/_marco.html' with tipo='encontro' %}Ponto de encontro{% endif %}</label>
             {% include 'caronas/_campo_local.html' %}
           </div>
-          {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+          {% if campo.errors %}<div id="{{ campo.auto_id }}_error">{% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}</div>{% endif %}
         </div>
         {% if campo.name == 'origem' %}
           <button type="button" class="inverter" id="inverter" aria-label="Inverter origem e destino">⇅ Inverter ida e volta</button>
@@ -46,7 +46,7 @@
             <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
             {{ campo }}
           </div>
-          {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+          {% if campo.errors %}<div id="{{ campo.auto_id }}_error">{% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}</div>{% endif %}
         </div>
       {% endif %}{% endfor %}
     </div>
@@ -56,13 +56,13 @@
       <h2><label for="id_vagas">Vagas disponíveis</label></h2>
       <div class="contador"><button type="button" aria-label="Menos vagas" id="menos">−</button>{{ form.vagas }}<button type="button" class="mais" id="mais" aria-label="Mais vagas">+</button></div>
     </div>
-    {% for erro in form.vagas.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+    {% if form.vagas.errors %}<div id="{{ form.vagas.auto_id }}_error">{% for erro in form.vagas.errors %}<p class="erro">{{ erro }}</p>{% endfor %}</div>{% endif %}
 
     <div class="campo{% if form.observacoes.errors %} invalido{% endif %}">
       <label for="{{ form.observacoes.id_for_label }}">Observações (opcional)</label>
       {{ form.observacoes }}
     </div>
-    {% for erro in form.observacoes.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+    {% if form.observacoes.errors %}<div id="{{ form.observacoes.auto_id }}_error">{% for erro in form.observacoes.errors %}<p class="erro">{{ erro }}</p>{% endfor %}</div>{% endif %}
     </div>
   </div>
 
