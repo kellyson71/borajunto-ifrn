@@ -11,6 +11,7 @@ actor Passageiro
 actor Administrador
 actor SUAP
 actor "Google Maps" as Maps
+actor "Agendador\n(Vercel Cron)" as Agendador
 
 Motorista --|> Estudante
 Passageiro --|> Estudante
@@ -18,17 +19,24 @@ Passageiro --|> Estudante
 rectangle BoraJunto {
   usecase "Autenticar" as UC01
   usecase "Gerenciar perfil" as UC02
+  usecase "Configurar acessibilidade" as UC17
   usecase "Consultar notificações" as UC07
+  usecase "Enviar lembretes" as UC23
   usecase "Consultar histórico\nde caronas" as UC12
+  usecase "Ver perfil de estudante" as UC18
   usecase "Registrar denúncia" as UC09
+  usecase "Acompanhar denúncias" as UC19
   usecase "Publicar carona" as UC03
   usecase "Calcular rota" as UC13
   usecase "Atualizar carona" as UC06
   usecase "Recalcular rota" as UC14
   usecase "Responder solicitações" as UC11
-  usecase "Avaliar participante" as UC08
+  usecase "Iniciar e concluir carona" as UC20
+  usecase "Conversar na carona" as UC21
   usecase "Buscar carona" as UC04
   usecase "Solicitar vaga" as UC05
+  usecase "Confirmar ciência\nde alteração" as UC22
+  usecase "Avaliar motorista" as UC08
   usecase "Julgar denúncia" as UC10
   usecase "Administrar avaliações" as UC15
   usecase "Administrar contas" as UC16
@@ -36,22 +44,29 @@ rectangle BoraJunto {
 
 Estudante -- UC01
 Estudante -- UC02
+Estudante -- UC17
 Estudante -- UC07
 Estudante -- UC12
+Estudante -- UC18
 Estudante -- UC09
+Estudante -- UC19
 Motorista -- UC03
 Motorista -- UC06
 Motorista -- UC11
-Motorista -- UC08
-Passageiro -- UC08
+Motorista -- UC20
+Motorista -- UC21
+Passageiro -- UC21
 Passageiro -- UC04
 Passageiro -- UC05
+Passageiro -- UC22
+Passageiro -- UC08
 Administrador -- UC10
 Administrador -- UC15
 Administrador -- UC16
 UC01 -- SUAP
 UC13 -- Maps
 UC14 -- Maps
+UC23 -- Agendador
 
 UC03 .> UC13 : <<include>>
 UC14 .> UC06 : <<extend>>
