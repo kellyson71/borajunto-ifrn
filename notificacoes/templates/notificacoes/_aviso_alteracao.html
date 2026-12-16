@@ -1,0 +1,32 @@
+{% load icones %}
+<dialog class="aviso-alteracao" data-carona="{{ carona.pk }}" data-detalhe="{% url 'caronas:detalhe' carona.pk %}" role="alertdialog" aria-labelledby="aviso-alteracao-titulo" aria-describedby="aviso-alteracao-texto">
+  <span class="aviso-selo" aria-hidden="true">{% icone 'editar' 20 %}</span>
+  <h2 id="aviso-alteracao-titulo" tabindex="-1" autofocus>Sua carona mudou</h2>
+  <p id="aviso-alteracao-texto">{{ carona.motorista.get_full_name|default:carona.motorista.username }} alterou a carona {{ carona.origem }} → {{ carona.destino }}.</p>
+  <ul class="aviso-mudancas">
+    {% for item in alteracoes %}
+      <li>
+        <span class="aviso-campo">{{ item.campo }}</span>
+        {% if item.antes == item.depois %}
+          <span class="aviso-valores"><strong>{{ item.depois }}</strong> <small>novo ponto no mapa</small></span>
+        {% else %}
+          <span class="aviso-valores"><del>{{ item.antes }}</del> {% icone 'seta-direita' 14 %} <strong>{{ item.depois }}</strong></span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="aviso-acoes">
+    <form method="post" action="{% url 'notificacoes:ciente' carona.pk %}" data-aviso="continuar">
+      {% csrf_token %}
+      {% for aviso in avisos %}<input type="hidden" name="aviso" value="{{ aviso.pk }}">{% endfor %}
+      <button type="submit" class="botao">Continuar com a reserva</button>
+      <p class="aviso-erro" role="alert" hidden>Não foi possível confirmar. Verifique a conexão e tente de novo.</p>
+    </form>
+    <form method="post" action="{% url 'caronas:cancelar' reserva.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="botao contorno aviso-cancelar">Cancelar reserva</button>
+    </form>
+  </div>
+  <a class="aviso-ver" href="{% url 'caronas:detalhe' carona.pk %}">Ver detalhes da carona</a>
+  <button type="button" class="aviso-ver" data-aviso="fechar" hidden>Fechar</button>
+</dialog>

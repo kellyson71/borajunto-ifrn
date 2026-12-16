@@ -243,6 +243,22 @@ class EditarRotaTests(PublicarCaronaTestCase):
         self.assertEqual(self.carona.duracao_segundos, 1500)
         self.assertEqual(calcular.call_args.args[2][0], Decimal('-6.123456'))
 
+    @mock.patch('caronas.rotas.calcular', return_value=rotas.Rota(15000, 1500, 'novo'))
+    def test_mover_so_o_ponto_no_mapa_avisa_o_passageiro(self, calcular):
+        from notificacoes.models import Notificacao
+
+        passageiro = get_user_model().objects.create_user('20231014040002')
+        Reserva.objects.create(carona=self.carona, passageiro=passageiro, status=Reserva.Status.ACEITA)
+
+        self.client.post(self.url, self.dados | {'ponto_encontro_lat': '-6.123456'})
+
+        aviso = Notificacao.objects.get(destinatario=passageiro, tipo=Notificacao.Tipo.ALTERACAO)
+        self.assertEqual(aviso.alteracoes, [{'campo': 'Ponto de encontro', 'antes': 'Praça da Matriz',
+                                             'depois': 'Praça da Matriz', 'mapa': True}])
+        self.client.force_login(passageiro)
+        resposta = self.client.get(reverse('notificacoes:alteracao_pendente'))
+        self.assertContains(resposta, 'novo ponto no mapa')
+
     @mock.patch('caronas.rotas.calcular', side_effect=rotas.MapsIndisponivel('Maps indisponível.'))
     def test_falha_na_rota_preserva_carona(self, calcular):
         resposta = self.client.post(self.url, self.dados | {'destino': 'Outro destino'})
@@ -844,6 +860,21 @@ class VagasNoDetalheTests(TestCase):
         self.assertNotContains(resposta, 'class="livre"')
         self.assertContains(resposta, 'Vaga ocupada por Rui')
         self.assertNotContains(resposta, 'https://suap/rui.jpg')
+
+    def test_aviso_de_contato_so_para_quem_ainda_nao_foi_confirmado(self):
+        aviso = 'O contato do motorista é liberado só depois'
+        self.assertContains(self.detalhe(), aviso)
+
+        reserva = Reserva.objects.create(carona=self.carona, passageiro=self.rui, status=Reserva.Status.PENDENTE)
+        self.assertContains(self.detalhe(), aviso)
+
+        reserva.status = Reserva.Status.ACEITA
+        reserva.save()
+        self.assertNotContains(self.detalhe(), aviso)
+        self.assertContains(self.detalhe(), 'não é responsável pelo transporte')
+
+        self.client.force_login(self.motorista)
+        self.assertNotContains(self.detalhe(), aviso)
 
 
 class PaginacaoDoHistoricoTests(TestCase):

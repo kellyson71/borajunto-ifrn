@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static tempo %}
 
 {% block titulo %}Notificações · BoraJunto{% endblock %}
 
@@ -46,7 +46,7 @@
           <div class="conteudo">
             <p class="tipo">{{ notificacao.get_tipo_display }}</p>
             <p class="mensagem">{{ notificacao.mensagem }}</p>
-            <time datetime="{{ notificacao.criada_em|date:'c' }}">{{ notificacao.criada_em|timesince }} atrás</time>
+            <time datetime="{{ notificacao.criada_em|date:'c' }}">{{ notificacao.criada_em|ha_quanto }}</time>
             {% if notificacao.carona %}
               <a class="ver-carona" href="{% url 'caronas:detalhe' notificacao.carona.pk %}">Ver carona</a>
             {% elif notificacao.tipo != 'lembrete' and notificacao.tipo != 'moderacao' %}

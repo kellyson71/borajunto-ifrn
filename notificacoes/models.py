@@ -2,6 +2,7 @@ import requests
 from django.conf import settings
 from django.db import models, transaction
 from django.urls import reverse
+from django.utils import timezone
 from pywebpush import WebPushException
 from webpush import send_user_notification
 
@@ -37,7 +38,9 @@ class Notificacao(models.Model):
     )
     tipo = models.CharField(max_length=12, choices=Tipo.choices)
     mensagem = models.CharField(max_length=255)
+    alteracoes = models.JSONField('alterações', default=list, blank=True)
     lida = models.BooleanField(default=False)
+    ciente_em = models.DateTimeField('ciente em', null=True, blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)
 
     objects = NotificacaoQuerySet.as_manager()
@@ -75,3 +78,8 @@ class Notificacao(models.Model):
 
     def __str__(self):
         return f'{self.get_tipo_display()} para {self.destinatario}'
+
+
+def marcar_ciente(notificacoes):
+    """Encerra os avisos de alteração: some o popup e a notificação conta como lida."""
+    notificacoes.filter(ciente_em__isnull=True).update(ciente_em=timezone.now(), lida=True)

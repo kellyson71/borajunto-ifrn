@@ -84,6 +84,10 @@
       }
     </style>
     <link rel="stylesheet" href="{% static 'contas/css/acessibilidade.css' %}" />
+    {% if user.is_authenticated %}
+    <link rel="stylesheet" href="{% static 'notificacoes/css/aviso/style.css' %}" />
+    <script src="{% static 'notificacoes/js/aviso.js' %}" data-url="{% url 'notificacoes:alteracao_pendente' %}" defer></script>
+    {% endif %}
   </head>
   <body>
     {% block topo %}

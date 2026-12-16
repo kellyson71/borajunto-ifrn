@@ -100,7 +100,7 @@
 
   <p class="aviso">
     <img src="{% static 'contas/img/aviso.svg' %}" width="17" height="17" alt="">
-    <span>O contato do motorista é liberado só depois que ele confirmar sua vaga. A plataforma não é responsável pelo transporte nem por acertos financeiros.</span>
+    <span>{% if carona.motorista != user and reserva.status != 'aceita' %}O contato do motorista é liberado só depois que ele confirmar sua vaga. {% endif %}A plataforma não é responsável pelo transporte nem por acertos financeiros.</span>
   </p>
 
   {% if carona.motorista != user %}

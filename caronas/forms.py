@@ -176,15 +176,20 @@ class EditarCaronaForm(OferecerTrajetoForm):
             super().validar_locais()
 
     def mudou_local(self):
+        return any(self.cleaned_data.get(nome) != self.initial.get(nome) for nome in self.LOCAIS) \
+            or bool(self.locais_movidos_no_mapa())
+
+    def locais_movidos_no_mapa(self):
+        """Locais cujo ponto no mapa mudou, mesmo mantendo o nome."""
+        if not rotas.maps_configurado():
+            return []
+        movidos = []
         for nome in self.LOCAIS:
-            if self.cleaned_data.get(nome) != self.initial.get(nome):
-                return True
-            if rotas.maps_configurado():
-                anterior = (self.initial.get(nome + '_lat'), self.initial.get(nome + '_lng'))
-                atual = self.coordenadas(nome)
-                if atual is not None and atual != anterior:
-                    return True
-        return False
+            anterior = (self.initial.get(nome + '_lat'), self.initial.get(nome + '_lng'))
+            atual = self.coordenadas(nome)
+            if atual is not None and atual != anterior:
+                movidos.append(nome)
+        return movidos
 
     def clean_vagas(self):
         vagas = self.cleaned_data['vagas']
