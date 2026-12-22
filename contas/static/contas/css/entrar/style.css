@@ -1,25 +1,24 @@
-
   :root {
-    --primaria: #4c47ed; --acento: #e8552b; --alerta: #ffce3d;
-    --superficie: #f7f6fb; --tinta: #131228; --linha: rgba(19, 18, 40, 0.07);
-    --fonte-titulo: 'Space Grotesk', system-ui, sans-serif;
-    --fonte-texto: 'DM Sans', system-ui, sans-serif;
-    --icone-gap: 8px;
+    --verde: #2f9e41; --primaria: #1c7430; --acento: #cd191e; --alerta: #ffce3d;
+    --superficie: #f2f5f2; --tinta: #18211b; --cinza: #56635a; --linha: rgba(24, 33, 27, 0.1);
+    --fonte-titulo: 'Open Sans', system-ui, sans-serif;
+    --fonte-texto: 'Open Sans', system-ui, sans-serif;
+    --icone-gap: 8px; --raio: 12px;
   }
-  html body { background: var(--primaria); color: #fff; font-family: var(--fonte-texto); }
+  html body { background: var(--primaria) url('../../img/modulos.svg') no-repeat right -30px top -24px / auto 300px; color: #fff; font-family: var(--fonte-texto); }
   body > main { max-width: 480px; min-height: calc(100vh - env(safe-area-inset-top)); padding: 72px 28px 32px; display: flex; flex-direction: column; gap: 17px; }
   body > main :focus-visible { outline-color: var(--alerta); }
 
   .marca { margin: 0 0 6px; line-height: 0; }
   .marca img { display: block; width: 220px; height: auto; }
-  .intro { margin: 0; font-size: 15px; line-height: 23.25px; opacity: 0.78; }
+  .intro { margin: 0; font-size: 17px; line-height: 25px; }
 
 
-  .cartao { background: var(--superficie); color: var(--tinta); border-radius: 32px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+  .cartao { background: var(--superficie); color: var(--tinta); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
   .cartao h2 { margin: 0 0 4px; font: 600 16px var(--fonte-titulo); }
-  .campo { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; row-gap: 4px; padding: 16px 18px; border-radius: 22px; background: var(--linha); transition: background-color 0.2s; }
-  .campo:focus-within { outline: 3px solid var(--primaria); outline-offset: 2px; background: rgba(76, 71, 237, 0.08); }
-  .campo label { grid-column: 1; font-size: 11.5px; opacity: 0.5; }
+  .campo { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; row-gap: 4px; padding: 16px 18px; border-radius: var(--raio); background: var(--linha); transition: background-color 0.2s; }
+  .campo:focus-within { outline: 3px solid var(--primaria); outline-offset: 2px; background: rgba(47, 158, 65, 0.08); }
+  .campo label { grid-column: 1; font-size: 13px; color: var(--cinza); }
   .campo input { grid-column: 1; border: 0; padding: 0; background: none; font: 500 16px var(--fonte-texto); color: var(--tinta); width: 100%; }
   .campo input:focus { outline: none; }
   .ver-senha { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border: 0; border-radius: 20px; background: none; color: var(--tinta); opacity: 0.55; transition: opacity 0.2s, background-color 0.2s; }
@@ -28,9 +27,9 @@
   .ver-senha .olho-fechado, .ver-senha[aria-pressed="true"] .olho { display: none; }
   .ver-senha[aria-pressed="true"] .olho-fechado { display: block; }
   .erro { margin: 0; color: var(--acento); font-size: 13px; }
-  .aviso { margin: 0; font-size: 12px; line-height: 18px; text-align: center; opacity: 0.6; }
+  .aviso { margin: 0; font-size: 12px; line-height: 18px; text-align: center; color: var(--cinza); }
 
-  .botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 56px; padding: 0 28px; border: 0; border-radius: 28px; background: var(--primaria); color: #fff; font: 700 16px var(--fonte-titulo); transition: transform 0.15s, filter 0.2s; }
+  .botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 56px; padding: 0 28px; border: 0; border-radius: var(--raio); background: var(--primaria); color: #fff; font: 700 16px var(--fonte-titulo); transition: transform 0.15s, filter 0.2s; }
   body > main:has(.carona) { justify-content: center; text-align: center; padding-block: 32px; }
   .marca:has(~ .carona) { align-self: center; }
   .carona { width: 100%; height: auto; max-height: 32svh; object-fit: contain; }
@@ -50,14 +49,14 @@
   .ic { flex: none; stroke-width: 2px; }
   .ic * { vector-effect: non-scaling-stroke; }
 
-  .rodape { margin: 0; font-size: 12px; line-height: 18px; text-align: center; opacity: 0.6; }
+  .rodape { margin: 0; font-size: 14px; line-height: 20px; text-align: center; }
 
   .marca, .intro, .cartao, .rodape { animation: subir 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .intro { animation-delay: 0.08s; }
   .cartao { animation-delay: 0.16s; }
   .rodape { animation-delay: 0.24s; }
-  .intro { --opacidade: 0.78; }
-  .rodape { --opacidade: 0.6; }
+
+  .rodape { --opacidade: 1; }
   .cartao.com-erro { animation: balancar 0.4s ease-in-out 0.1s both; }
 
   @keyframes subir { from { opacity: 0; transform: translateY(16px); } to { opacity: var(--opacidade, 1); transform: none; } }
@@ -108,7 +107,7 @@
   .idade { text-align: center; }
   .estrada { position: relative; margin: 18px auto 4px; max-width: 370px; }
   .estrada img { display: block; width: 100%; }
-  .placa { position: absolute; top: 18%; left: 68%; width: 24%; aspect-ratio: 1; display: grid; place-items: center; color: #131938; background: white; border: 6px solid #ff7030; border-radius: 50%; box-shadow: 0 0 0 3px #181d41; font: 700 clamp(22px, 7vw, 31px) var(--fonte-titulo); transform: rotate(6deg); }
+  .placa { position: absolute; top: 18%; left: 68%; width: 24%; aspect-ratio: 1; display: grid; place-items: center; color: #18211b; background: white; border: 6px solid #cd191e; border-radius: 50%; box-shadow: 0 0 0 3px #16241a; font: 700 clamp(22px, 7vw, 31px) var(--fonte-titulo); transform: rotate(6deg); }
   .idade h1 { text-wrap: balance; margin: 0; font: 700 clamp(23px, 6.35vw, 28px)/1.2 var(--fonte-titulo); letter-spacing: -0.7px; }
   .idade p { text-wrap: balance; margin: 14px auto 28px; max-width: 34ch; font-size: 16px; line-height: 1.5; }
   .idade .botao { background: #fff; color: var(--primaria); text-decoration: none; }

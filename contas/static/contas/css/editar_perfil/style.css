@@ -8,7 +8,7 @@
   .acoes-foto .botao { height: 40px; padding: 0 18px; font-size: 14px; opacity: 1; cursor: pointer; }
   .acoes-foto input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .foto-campo:focus-within { box-shadow: 0 0 0 3px var(--primaria); }
-  .foto-campo .remover { border: 0; border-radius: 18px; background: #fff0ee; color: #aa3026; padding: 9px 14px; font: 600 13px var(--fonte-texto); cursor: pointer; }
+  .foto-campo .remover { border: 0; border-radius: var(--raio, 12px); background: #fff0ee; color: #aa3026; padding: 9px 14px; font: 600 13px var(--fonte-texto); cursor: pointer; }
 
   .interruptor { flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; }
   .interruptor strong { font: 600 15px var(--fonte-titulo); }
