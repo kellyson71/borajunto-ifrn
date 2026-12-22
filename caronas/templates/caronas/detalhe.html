@@ -2,7 +2,7 @@
 {% load static icones %}
 
 {% block titulo %}Detalhe da carona · BoraJunto{% endblock %}
-{% block cor_do_topo %}#4c47ed{% endblock %}
+{% block cor_do_topo %}#1c7430{% endblock %}
 
 {% block cabeca %}
 {% include 'fontes.html' %}
@@ -12,70 +12,36 @@
 {% block topo %}{% endblock %}
 
 {% block conteudo %}
-<section class="cabecalho">
-  <a class="voltar" href="{% url 'contas:inicio' %}" aria-label="Voltar para o início">
-    <img src="{% static 'contas/img/voltar-claro.svg' %}" width="18" height="18" alt="">
-  </a>
-  <p>{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }} · saída {{ carona.data_hora|time:'H:i' }}</p>
-  <h1>{{ saida }}<br>→ {{ carona.destino }}</h1>
+<section class="cabecalho faixa">
+  <div class="topo-carona">
+    <a class="voltar" href="{% url 'contas:inicio' %}" aria-label="Voltar para o início">{% icone 'voltar' 20 %}</a>
+    <p>{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }}</p>
+  </div>
+  <div class="viagem">
+    <div class="horas">
+      <time datetime="{{ carona.data_hora|date:'c' }}"><span class="sr-only">saída </span>{{ carona.data_hora|time:'H:i' }}</time>
+      {% if mostrar_origem and carona.duracao_segundos is not None %}<time class="previsao"><span class="sr-only">chegada prevista {{ carona.chegada|time:'H:i' }}</span><span aria-hidden="true">{{ carona.chegada|time:'H:i' }}</span></time>{% endif %}
+    </div>
+    <h1 class="percurso">
+      <span class="ponto">{% include 'caronas/_marco.html' with tipo='saida' %}<span class="nome">{{ saida }}</span></span>
+      <span class="visualmente-oculto"> → </span>
+      <span class="ponto">{% include 'caronas/_marco.html' with tipo='chegada' %}<span class="nome">{{ carona.destino }}</span></span>
+    </h1>
+  </div>
 </section>
 
 <div class="tela">
-  {% with motorista=carona.motorista %}
-    <a class="card motorista" href="{% url 'contas:perfil_publico' motorista.pk %}" aria-label="Ver perfil do motorista">
-      {% include 'contas/_avatar.html' with usuario=motorista %}
-      <div>
-        <strong>{{ motorista.get_full_name|default:motorista.username }}</strong>
-        {% if motorista.perfil %}<p>{{ motorista.perfil.curso|default:'Estudante' }}{% if motorista.perfil.campus %} · Campus {{ motorista.perfil.campus }}{% endif %}</p>{% endif %}
-        <p class="reputacao">
-          {% if carona.reputacao_quantidade %}★ {{ carona.reputacao_media|floatformat:1 }}{% else %}Sem avaliações{% endif %}
-          · {{ caronas_do_motorista }} carona{{ caronas_do_motorista|pluralize }}{% if motorista.perfil %} · mat. {{ motorista.perfil.matricula|slice:':4' }}****{% endif %}
-        </p>
-      </div>
-      {% if motorista.perfil.apresentacao %}<p class="apresentacao">{{ motorista.perfil.apresentacao }}</p>{% endif %}
-    </a>
-  {% endwith %}
-
-  <section class="card" aria-label="Trajeto">
-    <div class="trajeto">
-      <div class="linha-tempo" aria-hidden="true">{% include 'caronas/_marco.html' with tipo='saida' %}<span class="trilho"></span>{% include 'caronas/_marco.html' with tipo='chegada' %}</div>
-      <div class="paradas">
-        <span class="visualmente-oculto">Saída: </span>
-        <strong>{{ saida }}</strong>
-        <p>saída {{ carona.data_hora|time:'H:i' }}{% if mostrar_origem %} · encontro em {{ carona.ponto_encontro }}{% else %} · ponto de encontro{% endif %}</p>
-        {% if carona.pontos_no_caminho %}
-          <ul class="pontos-caminho" aria-label="Pontos no caminho">
-            {% for ponto in carona.pontos_no_caminho %}
-              <li><span class="numero" aria-hidden="true">{{ forloop.counter }}</span>{% if ponto.tipo == 'parada' %}Para em{% else %}Passa por{% endif %} {{ ponto.nome }}</li>
-            {% endfor %}
-          </ul>
-        {% endif %}
-        <strong class="chegada">{{ carona.destino }}</strong>
-        {% if mostrar_origem and carona.duracao_segundos is not None %}<p>chegada prevista {{ carona.chegada|time:'H:i' }}</p>{% endif %}
-      </div>
-    </div>
-
-    {# Distância e duração saem do endereço do motorista, então só quem está confirmado vê. #}
-    {% if mostrar_origem and carona.distancia_metros is not None %}
-      <div class="numeros-da-rota">
-        <span><strong>{{ carona.distancia_texto }}</strong></span>
-        <span><strong>{{ carona.duracao_texto }}</strong></span>
-        <span>{% icone 'relogio' 14 %}{{ carona.data_hora|time:'H:i' }} → <strong>{{ carona.chegada|time:'H:i' }}</strong></span>
-      </div>
-    {% endif %}
-
-    {% if mapa %}
-      {% if not mostrar_origem and mapa.trechos %}<h2>Trajeto a partir do ponto de encontro</h2>{% endif %}
-      <div id="mapa-rota" class="mapa" role="img" aria-label="Mapa da rota de {{ saida }} até {{ carona.destino }}"></div>
-    {% endif %}
-
-    {% if link_mapa %}
-      <a class="botao contorno" href="{{ link_mapa }}" target="_blank" rel="noopener noreferrer">
-        {% icone 'mapa-pin' %} Ver sugestão no Google Maps
-      </a>
-    {% endif %}
-    {% if carona.observacao_caminho %}<p class="observacoes">{{ carona.observacao_caminho }}</p>{% endif %}
-  </section>
+  {% if reserva and carona.status != 'concluida' %}
+    <p class="situacao {{ reserva.status }}">
+      {% if reserva.status == 'aceita' %}
+        {% icone 'confirmado' 20 %}<span>Sua vaga está confirmada.{% if not reserva.cancelavel %} Não dá mais para cancelar.{% endif %}</span>
+      {% elif reserva.cancelavel %}
+        {% icone 'relogio' 20 %}<span>Aguardando a resposta do motorista.</span>
+      {% else %}
+        {% icone 'relogio' 20 %}<span>A carona já está no horário de saída.</span>
+      {% endif %}
+    </p>
+  {% endif %}
 
   <section class="card" aria-labelledby="titulo-vagas">
     <div class="titulo-vagas">
@@ -84,61 +50,85 @@
         {% if livres %}{{ livres|length }} de {{ carona.vagas }} livre{{ livres|length|pluralize }}{% else %}Lotada{% endif %}
       </span>
     </div>
-    <ul class="assentos" aria-label="{{ livres|length }} de {{ carona.vagas }} vagas livres">
-      {% for passageiro in passageiros %}
-        <li class="ocupado" title="{{ passageiro.first_name }}">
-          {% include 'contas/_avatar.html' with usuario=passageiro %}
-          <span class="sr-only">Vaga ocupada por {{ passageiro.first_name }}</span>
-        </li>
-      {% endfor %}
-      {% for vaga in livres %}
-        <li class="livre"><img src="{% static 'contas/img/vaga.svg' %}" width="16" height="16" alt=""><span class="sr-only">Vaga livre</span></li>
-      {% endfor %}
-    </ul>
+    <div class="carro">
+      <span class="volante" title="Motorista">{% include 'contas/_avatar.html' with usuario=carona.motorista %}</span>
+      <ul class="assentos" role="list" aria-label="{{ livres|length }} de {{ carona.vagas }} vagas livres">
+        {% for passageiro in passageiros %}
+          <li class="ocupado" title="{{ passageiro.first_name }}">
+            {% include 'contas/_avatar.html' with usuario=passageiro %}
+            <span class="sr-only">Vaga ocupada por {{ passageiro.first_name }}</span>
+          </li>
+        {% endfor %}
+        {% for vaga in livres %}
+          <li class="livre">{% icone 'mais' 18 %}<span class="sr-only">Vaga livre</span></li>
+        {% endfor %}
+      </ul>
+    </div>
     {% if carona.observacoes %}<p class="observacoes">{{ carona.observacoes|linebreaksbr }}</p>{% endif %}
   </section>
 
-  <p class="aviso">
-    <img src="{% static 'contas/img/aviso.svg' %}" width="17" height="17" alt="">
-    <span>{% if carona.motorista != user and reserva.status != 'aceita' %}O contato do motorista é liberado só depois que ele confirmar sua vaga. {% endif %}A plataforma não é responsável pelo transporte nem por acertos financeiros.</span>
-  </p>
+  {% with motorista=carona.motorista %}
+    <a class="card motorista" href="{% url 'contas:perfil_publico' motorista.pk %}" aria-label="Ver perfil do motorista">
+      {% include 'contas/_avatar.html' with usuario=motorista %}
+      <div>
+        <strong>{{ motorista.get_full_name|default:motorista.username }}</strong>
+        <p class="reputacao">{% if carona.reputacao_quantidade %}★ {{ carona.reputacao_media|floatformat:1 }}{% else %}Sem avaliações{% endif %} · {{ caronas_do_motorista }} carona{{ caronas_do_motorista|pluralize }}</p>
+        {% if motorista.perfil %}<p>{{ motorista.perfil.curso|default:'Estudante' }}{% if motorista.perfil.campus %} · Campus {{ motorista.perfil.campus }}{% endif %} · mat. {{ motorista.perfil.matricula|slice:':4' }}****</p>{% endif %}
+      </div>
+      {% icone 'chevron' 20 %}
+      {% if motorista.perfil.apresentacao %}<p class="apresentacao">{{ motorista.perfil.apresentacao }}</p>{% endif %}
+    </a>
+  {% endwith %}
 
+  {% if mostrar_origem or carona.pontos_no_caminho or mapa or link_mapa or carona.observacao_caminho %}
+  <section class="card" aria-labelledby="titulo-trajeto">
+    <h2 id="titulo-trajeto">{% if mapa and not mostrar_origem and mapa.trechos %}Trajeto a partir do ponto de encontro{% else %}Trajeto{% endif %}</h2>
+    {% if mostrar_origem %}
+      <p class="local-encontro">{% include 'caronas/_marco.html' with tipo='encontro' %}<span><small>Ponto de encontro</small>{{ carona.ponto_encontro }}</span></p>
+    {% endif %}
+    {% if carona.pontos_no_caminho %}
+      <ul class="pontos-caminho" aria-label="Pontos no caminho">
+        {% for ponto in carona.pontos_no_caminho %}
+          <li><span class="numero" aria-hidden="true">{{ forloop.counter }}</span>{% if ponto.tipo == 'parada' %}Para em{% else %}Passa por{% endif %} {{ ponto.nome }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {# Distância e duração saem do endereço do motorista, então só quem está confirmado vê. #}
+    {% if mostrar_origem and carona.distancia_metros is not None %}
+      <div class="numeros-da-rota">
+        <span><strong>{{ carona.distancia_texto }}</strong></span>
+        <span><strong>{{ carona.duracao_texto }}</strong></span>
+        <span>{% icone 'relogio' 16 %}{{ carona.data_hora|time:'H:i' }} → <strong>{{ carona.chegada|time:'H:i' }}</strong></span>
+      </div>
+    {% endif %}
+
+    {% if mapa %}
+      <div id="mapa-rota" class="mapa" role="img" aria-label="Mapa da rota de {{ saida }} até {{ carona.destino }}"></div>
+    {% endif %}
+    {% if carona.observacao_caminho %}<p class="observacoes">{{ carona.observacao_caminho }}</p>{% endif %}
+    {% if link_mapa %}
+      <a class="botao contorno" href="{{ link_mapa }}" target="_blank" rel="noopener noreferrer">{% icone 'mapa-pin' %} Ver sugestão no Google Maps</a>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <p class="aviso">{% if carona.motorista != user and reserva.status != 'aceita' %}O contato do motorista é liberado só depois que ele confirmar sua vaga. {% endif %}A plataforma não é responsável pelo transporte nem por acertos financeiros.</p>
   {% if carona.motorista != user %}
     <a class="denunciar" href="{% url 'denuncias:carona' carona.pk %}?next={{ request.path|urlencode }}">{% icone 'bandeira' 16 %}Denunciar carona</a>
   {% endif %}
 </div>
 
+{% if carona.motorista == user or not reserva or carona.status == 'concluida' or reserva.cancelavel %}
 <div class="rodape">
   {% if carona.motorista == user %}
-
-    <a class="botao contorno" href="{% url 'caronas:viagens' %}">
-      {% icone 'carro' %}
-      <span>Gerenciar em Minhas viagens</span>
-    </a>
+    <a class="botao contorno" href="{% url 'caronas:viagens' %}?aba=ofereci">{% icone 'carro' %}Gerenciar em Minhas viagens</a>
   {% elif reserva and carona.status == 'concluida' %}
     <a class="botao" href="{% url 'avaliacoes:avaliar' carona.pk %}">Avaliar motorista</a>
-  {% elif reserva and not reserva.cancelavel %}
-    <p class="situacao">
-      {% if reserva.status == 'aceita' %}
-        Sua vaga está confirmada. Não dá mais para cancelar.
-      {% else %}
-        A carona já está no horário de saída.
-      {% endif %}
-    </p>
   {% elif reserva %}
-    <form method="post" action="{% url 'caronas:cancelar' reserva.pk %}">
+    <form method="post" action="{% url 'caronas:cancelar' reserva.pk %}" onsubmit="return confirm('Cancelar sua reserva nesta viagem?')">
       {% csrf_token %}
-      <p class="situacao">
-        {% if reserva.status == 'aceita' %}
-          {% icone 'confirmado' 16 %}Sua vaga está confirmada.
-        {% else %}
-          {% icone 'relogio' 16 %}Aguardando a resposta do motorista.
-        {% endif %}
-      </p>
-      <button type="submit" class="botao cancelar">
-        {% icone 'fechar' %}
-        Cancelar reserva
-      </button>
+      <button type="submit" class="botao discreto">Cancelar reserva</button>
     </form>
   {% elif disponivel %}
     <form method="post" action="{% url 'caronas:solicitar' carona.pk %}">
@@ -149,6 +139,7 @@
     <span class="botao" aria-disabled="true">{% icone 'bloqueado' %}Carona indisponível</span>
   {% endif %}
 </div>
+{% endif %}
 
 {% if mapa %}
   {{ mapa|json_script:'mapa-config' }}
