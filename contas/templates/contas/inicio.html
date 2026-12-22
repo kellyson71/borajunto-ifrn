@@ -2,7 +2,7 @@
 {% load static icones %}
 
 {% block titulo %}Início · BoraJunto{% endblock %}
-{% block cor_do_topo %}#4c47ed{% endblock %}
+{% block cor_do_topo %}#1c7430{% endblock %}
 
 {% block cabeca %}
 {% include 'fontes.html' %}
@@ -12,26 +12,16 @@
 {% block topo %}{% endblock %}
 
 {% block conteudo %}
-<section class="destaque">
+<section class="destaque faixa">
   <div class="saudacao">
     <div>
-      <p>{{ saudacao }},</p>
-      <h1>{{ user.first_name|default:user.username }}</h1>
-      {% if user.perfil %}
-        <p class="perfil">{{ user.perfil.curso }}{% if user.perfil.campus %} · campus {{ user.perfil.campus }}{% endif %}</p>
-        <p class="perfil">Matrícula {{ user.perfil.matricula }}</p>
-      {% endif %}
+      <h1>{{ saudacao }}, <strong>{{ user.first_name|default:user.username }}</strong></h1>
+      {% if user.perfil.campus %}<p class="perfil">Campus {{ user.perfil.campus }}</p>{% endif %}
     </div>
-    <div class="acoes">
-      <a class="fantasma sino" href="{% url 'notificacoes:lista' %}" aria-label="Notificações{% if notificacoes_nao_lidas %}: há notificações não lidas{% endif %}">
-        <img src="{% static 'contas/img/notificacoes.svg' %}" width="20" height="20" alt="">
-        {% if notificacoes_nao_lidas %}<span class="ponto"></span>{% endif %}
-      </a>
-      <form method="post" action="{% url 'contas:sair' %}">
-        {% csrf_token %}
-        <button type="submit" class="fantasma sair">{% icone 'sair' 16 %}Sair</button>
-      </form>
-    </div>
+    <a class="sino" href="{% url 'notificacoes:lista' %}" aria-label="Notificações{% if notificacoes_nao_lidas %}: há notificações não lidas{% endif %}">
+      {% icone 'sino' 22 %}
+      {% if notificacoes_nao_lidas %}<span class="ponto-novo"></span>{% endif %}
+    </a>
   </div>
 
   <form method="get" class="busca" role="search" aria-label="Buscar caronas">
@@ -58,7 +48,11 @@
 </section>
 
 <section class="principal" aria-labelledby="titulo-lista">
-  <a class="botao" href="{% url 'caronas:oferecer' %}">{% icone 'mais' %}Oferecer carona</a>
+  <a class="oferecer" href="{% url 'caronas:oferecer' %}">
+    <span class="quadro">{% icone 'carro' 22 %}</span>
+    <span class="texto"><strong>Oferecer carona</strong> Vai de carro? Leve alguém com você.</span>
+    {% icone 'chevron' 20 %}
+  </a>
 
   {% if caronas %}
     <div class="titulo-lista" id="resultados">
@@ -67,33 +61,30 @@
     </div>
     <ul class="lista">
       {% for carona in caronas %}
-        <li><a class="card" href="{% url 'caronas:detalhe' carona.pk %}">
-          <div class="trajeto">
-            {% include 'caronas/_marco.html' with tipo='saida' %}
-            <div class="parada">
-              <strong>{{ carona.ponto_encontro }}</strong>
-              <time datetime="{{ carona.data_hora|date:'c' }}">{{ carona.data_hora|time:'H:i' }}</time>
+        <li>
+          {% ifchanged carona.data_hora|date:'Ymd' %}<h3 class="dia">{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }}</h3>{% endifchanged %}
+          <a class="card" href="{% url 'caronas:detalhe' carona.pk %}">
+            <time class="horario" datetime="{{ carona.data_hora|date:'c' }}">{{ carona.data_hora|time:'H:i' }}</time>
+            <div class="percurso">
+              <span class="ponto">{% include 'caronas/_marco.html' with tipo='saida' %}<span class="visualmente-oculto">Saída: </span><span class="nome">{{ carona.ponto_encontro }}</span></span>
+              <span class="ponto">{% include 'caronas/_marco.html' with tipo='chegada' %}<span class="visualmente-oculto">Chegada: </span><span class="nome">{{ carona.destino }}</span></span>
             </div>
-            <span class="trilho" aria-hidden="true"></span>
-            <p class="apoio">{{ carona.data_hora|date:'l, d \d\e F'|lower|capfirst }}</p>
-            {% include 'caronas/_marco.html' with tipo='chegada' %}
-            <strong>{{ carona.destino }}</strong>
-          </div>
-          <div class="motorista">
-            {% include 'contas/_avatar.html' with usuario=carona.motorista %}
-            <span class="nome">
-              {{ carona.motorista.get_full_name  |default:carona.motorista.username }}
-              <span class="nota">{% if carona.reputacao_quantidade %}★ {{ carona.reputacao_media|floatformat:1 }}{% else %}Sem avaliações{% endif %}</span>
-            </span>
-            <span class="vagas">{% icone 'pessoa' 14 %}{{ carona.vagas_restantes }} vaga{{ carona.vagas_restantes|pluralize }}</span>
-          </div>
-        </a></li>
+            <div class="motorista">
+              {% include 'contas/_avatar.html' with usuario=carona.motorista %}
+              <span class="nome-motorista">
+                {{ carona.motorista.get_full_name|default:carona.motorista.username }}
+                <span class="nota">{% if carona.reputacao_quantidade %}★ {{ carona.reputacao_media|floatformat:1 }}{% else %}Sem avaliações{% endif %}</span>
+              </span>
+              <span class="vagas">{% lugares carona.vagas carona.vagas_restantes %}{{ carona.vagas_restantes }} vaga{{ carona.vagas_restantes|pluralize }}</span>
+            </div>
+          </a>
+        </li>
       {% endfor %}
     </ul>
     {% include 'contas/_paginacao.html' %}
   {% else %}
     <div class="vazio">
-      <span class="icone" aria-hidden="true"><img src="{% static 'contas/img/viagens.svg' %}" width="24" height="24" alt=""></span>
+      {% lugares 3 3 %}
       <h2 id="titulo-lista">Nenhuma carona encontrada</h2>
       {% if filtrada %}
         <p>Não há caronas disponíveis com esses filtros. Tente outra data ou outro trajeto.</p>

@@ -10,7 +10,7 @@ def test_aluno_ativo_entra_e_ve_a_tela_inicial(abrir_navegador, base_url):
     entrar(page, MOTORISTA)
 
     expect(page).to_have_url(f'{base_url}/')
-    expect(page.get_by_text(f'Matrícula {MOTORISTA.matricula}')).to_be_visible()
+    expect(page.get_by_role('heading', name=MOTORISTA.primeiro_nome)).to_be_visible()
     expect(page.get_by_role('link', name='Oferecer carona')).to_be_visible()
 
 
