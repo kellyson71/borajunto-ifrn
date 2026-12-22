@@ -1,11 +1,62 @@
-# BoraJunto
+<p align="center">
+  <img src="docs/visual/banner.png" alt="E se o BoraJunto tivesse a cara do IF? Uma ideia de visual baseada na identidade do IFRN." width="100%">
+</p>
 
-Aplicativo web de caronas estudantis, desenvolvido em Django como Projeto Integrador. Estudantes publicam e buscam caronas para a instituição, solicitam vagas e acompanham as reservas.
+# BoraJunto, versão IFRN
 
-[Acessar o BoraJunto](https://borajunto.vercel.app)
+O BoraJunto é um app de caronas entre estudantes. Quem vai de carro publica a carona, quem precisa ir procura uma e pede a vaga. A gente fez ele no Projeto Integrador, em Django.
 
-**Equipe:** Almerinda, Kellyson, Klebeson e Matheus
+Este repositório é um fork meu, com uma ideia de como o app ficaria se já tivesse nascido com a identidade visual do IF. Ela veio do feedback da nossa apresentação: o app é para estudantes do IFRN, mas o visual não lembrava o IFRN em nada. Outro ponto era o botão de sair, fácil demais de tocar sem querer. As funções continuam as mesmas, o que mudou foi a interface.
+
+O projeto original é o [vMatheusCouto/borajunto](https://github.com/vMatheusCouto/borajunto), e o app no ar é o [borajunto.vercel.app](https://borajunto.vercel.app), ainda com o visual antigo.
+
+## Antes e agora
+
+![Início e perfil do app, antes em azul e agora em verde e vermelho](docs/visual/antes-e-agora.png)
+
+## As telas
+
+| Início | Minhas viagens | Detalhes da carona | Perfil |
+|:---:|:---:|:---:|:---:|
+| ![Tela de início com a busca de caronas](docs/visual/inicio.png) | ![Minhas viagens, com um pedido de vaga para responder](docs/visual/viagens.png) | ![Detalhes da carona, com percurso e vagas](docs/visual/detalhe.png) | ![Perfil do estudante e opções da conta](docs/visual/perfil.png) |
+
+No computador as telas aproveitam a largura, em vez de só esticar a versão do celular:
+
+![Início no computador](docs/visual/inicio-computador.png)
+
+![Detalhes da carona no computador](docs/visual/detalhe-computador.png)
+
+As pessoas e caronas dos prints são inventadas.
+
+## De onde veio o visual
+
+As cores e a fonte saíram do [manual de identidade visual dos setores do IFRN](https://portal.ifrn.edu.br/documents/464/Manual_de_Identidade_Visual_dos_Setores_do_IFRN.pdf): verde `#2f9e41`, vermelho `#cd191e` e Open Sans. Em textos e botões o verde é um pouco mais escuro, `#1c7430`, porque o original com letra branca fica difícil de ler.
+
+A marca do IF é feita de quadrados e um círculo, e dava para usar isso como mais do que enfeite. No app, cada forma quer dizer alguma coisa:
+
+- o quadrado é um lugar: o ponto de saída ou uma vaga no carro;
+- o círculo vermelho é o motorista ou o destino;
+- a linha verde é o caminho entre um e outro.
+
+Por isso dá para bater o olho no desenho das vagas e saber quantas ainda estão livres.
+
+## O que mudou no uso
+
+- No início, a busca vem primeiro. As caronas aparecem separadas por dia, com o horário grande.
+- Em Minhas viagens, aceitar um pedido chama atenção. Recusar e cancelar ficaram mais quietos.
+- Nos detalhes, o percurso e a situação da sua reserva ficam no topo. Cancelar a reserva pede confirmação.
+- No perfil, as opções foram separadas por assunto. Sair da conta fica só ali, no fim da página, e também pede confirmação.
+
+## Bom saber
+
+Isto é um trabalho de estudantes, não um aplicativo oficial do IFRN. A logo da instituição não aparece no app porque o uso dela tem regras próprias.
+
+**Equipe do BoraJunto:** Almerinda, Kellyson, Klebeson e Matheus  
 **Orientador:** Prof. Thiago Henrique
+
+---
+
+Daqui para baixo é a documentação do projeto, que vale para as duas versões.
 
 ## Escopo do MVP
 
