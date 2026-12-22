@@ -1,12 +1,13 @@
-{% load static %}
+{% load static icones %}
 <nav class="barra" aria-label="Navegação principal">
+  <img class="marca-app" src="{% static 'images/logo/borajunto-horizontal.svg' %}" width="125" height="34" alt="BoraJunto">
   <a href="{% url 'contas:inicio' %}"{% if ativa == 'inicio' %} aria-current="page"{% endif %}>
-    <img src="{% if ativa == 'inicio' %}{% static 'contas/img/inicio.svg' %}{% else %}{% static 'contas/img/inicio-inativo.svg' %}{% endif %}" width="24" height="24" alt="">Início
+    <span class="icone-aba">{% icone 'inicio' 23 %}</span>Início
   </a>
-  <a class="link-viagens" href="{% url 'caronas:viagens' %}"{% if ativa == 'viagens' %} aria-current="page"{% endif %}>
-    <img src="{% if ativa == 'viagens' %}{% static 'contas/img/viagens-ativo.svg' %}{% else %}{% static 'contas/img/viagens.svg' %}{% endif %}" width="24" height="24" alt="">Viagens{% if pedidos or novidades %}<span class="alerta-viagens" aria-label="Viagens com novidades"></span>{% endif %}
+  <a href="{% url 'caronas:viagens' %}"{% if ativa == 'viagens' %} aria-current="page"{% endif %}>
+    <span class="icone-aba">{% icone 'carro' 23 %}{% if pedidos or novidades %}<span class="alerta-viagens" role="img" aria-label="Viagens com novidades"></span>{% endif %}</span>Viagens
   </a>
   <a href="{% url 'contas:perfil' %}"{% if ativa == 'perfil' %} aria-current="page"{% endif %}>
-    <img src="{% if ativa == 'perfil' %}{% static 'contas/img/perfil-ativo.svg' %}{% else %}{% static 'contas/img/perfil.svg' %}{% endif %}" width="24" height="24" alt="">Perfil
+    <span class="icone-aba">{% icone 'pessoa' 23 %}</span>Perfil
   </a>
 </nav>

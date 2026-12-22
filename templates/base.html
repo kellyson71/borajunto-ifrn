@@ -8,7 +8,7 @@
     <meta name="format-detection" content="telephone=no" />
     <meta name="color-scheme" content="light only" />
     {# Cor da barra de status (Android e iPhone): acompanha o topo de cada tela. Vem antes do meta do PWA porque vale o primeiro. #}
-    <meta name="theme-color" content="{% block cor_do_topo %}#f7f6fb{% endblock %}" />
+    <meta name="theme-color" content="{% block cor_do_topo %}#f2f5f2{% endblock %}" />
     <title>{% block titulo %}BoraJunto{% endblock %}</title>
     {% load pwa %}
     {% progressive_web_app_meta %}
@@ -20,12 +20,12 @@
     {% block cabeca %}{% endblock %}
     <style>
       :root {
-        --fundo: #f6f8fb;
-        --texto: #1b2330;
-        --suave: #5b6676;
-        --borda: #cfd6e0;
-        --destaque: #1f5fa8;
-        --erro: #a3262f;
+        --fundo: #f2f5f2;
+        --texto: #18211b;
+        --suave: #56635a;
+        --borda: #cfd9d1;
+        --destaque: #1c7430;
+        --erro: #a81317;
       }
       * {
         box-sizing: border-box;
@@ -114,12 +114,6 @@
     {% block topo %}
     <header>
       <strong>BoraJunto</strong>
-      {% if user.is_authenticated %}
-      <form method="post" action="{% url 'contas:sair' %}">
-        {% csrf_token %}
-        <button type="submit" class="sem-borda">Sair</button>
-      </form>
-      {% endif %}
     </header>
     {% endblock %}
     <main>{% block conteudo %}{% endblock %}</main>
