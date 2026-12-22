@@ -2,7 +2,7 @@
 {% load static icones %}
 
 {% block titulo %}Perfil · BoraJunto{% endblock %}
-{% block cor_do_topo %}#4c47ed{% endblock %}
+{% block cor_do_topo %}#1c7430{% endblock %}
 
 {% block cabeca %}
 {% include 'fontes.html' %}
@@ -12,45 +12,63 @@
 {% block topo %}{% endblock %}
 
 {% block conteudo %}
-<section class="cabecalho">
-  {% include 'contas/_cabecalho.html' with pessoa=user foto=user.perfil.foto_exibida_url %}
+<section class="cabecalho faixa">
+  <div class="cartao-estudante">
+    <div class="identidade">{% include 'contas/_cabecalho.html' with pessoa=user foto=user.perfil.foto_exibida_url %}</div>
+    <dl class="numeros">
+      <div><dt>caronas</dt><dd>{{ caronas }}</dd></div>
+      <div>
+        <dt>{% if reputacao.quantidade %}avaliação{% else %}sem avaliações{% endif %}</dt>
+        <dd>{% if reputacao.quantidade %}★ {{ reputacao.media|floatformat:1 }}{% else %}–{% endif %}</dd>
+      </div>
+      <div><dt>matrícula</dt><dd>{% if user.perfil %}{{ user.perfil.matricula|slice:':4' }}****{% else %}–{% endif %}</dd></div>
+    </dl>
+  </div>
 </section>
 
 <div class="principal">
   {% if user.perfil.apresentacao %}<p class="apresentacao">{{ user.perfil.apresentacao }}</p>{% endif %}
 
-  <dl class="numeros">
-    <div><dt>caronas</dt><dd>{{ caronas }}</dd></div>
-    <div>
-      <dt>{% if reputacao.quantidade %}avaliação{% else %}sem avaliações{% endif %}</dt>
-      <dd>{% if reputacao.quantidade %}{{ reputacao.media|floatformat:1 }}{% else %}–{% endif %}</dd>
-    </div>
-    <div>
-      <dt>matrícula ****</dt>
-      <dd>{{ user.perfil.matricula|slice:':4'|default:'–' }}</dd>
-    </div>
-  </dl>
+  <section class="grupo" aria-labelledby="grupo-conta">
+    <h2 id="grupo-conta">Sua conta</h2>
+    <ul class="opcoes">
+      {% if user.perfil %}
+      <li><a href="{% url 'contas:editar_perfil' %}"><span>{% icone 'editar-perfil' 20 %}Editar perfil</span>{% icone 'chevron' 18 %}</a></li>
+      {% else %}
+      <li><a aria-disabled="true"><span>{% icone 'editar-perfil' 20 %}Editar perfil</span><span class="em-breve">Sem perfil</span></a></li>
+      {% endif %}
+      <li><a href="{% url 'contas:dados_suap' %}"><span>{% icone 'documento' 20 %}Meus dados do SUAP</span>{% icone 'chevron' 18 %}</a></li>
+      <li><a href="{% url 'caronas:viagens' %}"><span>{% icone 'historico' 20 %}Histórico completo</span>{% icone 'chevron' 18 %}</a></li>
+    </ul>
+  </section>
 
-  <ul class="opcoes">
-    {% if user.perfil %}
-      <li><a href="{% url 'contas:editar_perfil' %}"><span>{% icone 'editar-perfil' %}Editar perfil</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-    {% else %}
-      <li><a aria-disabled="true"><span>{% icone 'editar-perfil' %}Editar perfil</span><span class="em-breve">Sem perfil</span></a></li>
-    {% endif %}
-    <li><a href="{% url 'contas:dados_suap' %}"><span>{% icone 'documento' %}Meus dados do SUAP</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-    <li><a href="{% url 'caronas:viagens' %}"><span>{% icone 'historico' %}Histórico completo</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-    <li><a href="{% url 'contas:acessibilidade' %}"><span>{% icone 'acessibilidade' %}Acessibilidade</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-    <li><a href="{% url 'contas:privacidade' %}"><span>{% icone 'escudo' %}Privacidade e contato</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-    <li><a href="{% url 'denuncias:escolher' %}"><span>{% icone 'bandeira' %}Denunciar um problema</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-    <li><a href="{% url 'denuncias:minhas' %}"><span>{% icone 'documento' %}Minhas denúncias</span><img src="{% static 'contas/img/chevron.svg' %}" width="16" height="16" alt=""></a></li>
-  </ul>
+  <section class="grupo" aria-labelledby="grupo-app">
+    <h2 id="grupo-app">Aplicativo</h2>
+    <ul class="opcoes">
+      <li><a href="{% url 'contas:acessibilidade' %}"><span>{% icone 'acessibilidade' 20 %}Acessibilidade</span>{% icone 'chevron' 18 %}</a></li>
+      <li><a href="{% url 'contas:privacidade' %}"><span>{% icone 'escudo' 20 %}Privacidade e contato</span>{% icone 'chevron' 18 %}</a></li>
+    </ul>
+  </section>
 
+  <section class="grupo" aria-labelledby="grupo-seguranca">
+    <h2 id="grupo-seguranca">Segurança</h2>
+    <ul class="opcoes">
+      <li><a href="{% url 'denuncias:escolher' %}"><span>{% icone 'bandeira' 20 %}Denunciar um problema</span>{% icone 'chevron' 18 %}</a></li>
+      <li><a href="{% url 'denuncias:minhas' %}"><span>{% icone 'documento' 20 %}Minhas denúncias</span>{% icone 'chevron' 18 %}</a></li>
+    </ul>
+  </section>
 
-  <form method="post" action="{% url 'contas:sair' %}">
-    {% csrf_token %}
-    <button type="submit" class="sair">{% icone 'sair' %}Encerrar sessão</button>
-  </form>
+  <button type="button" class="sair" onclick="document.getElementById('confirmar-saida').showModal()">{% icone 'sair' 18 %}Sair da conta</button>
 </div>
+
+<dialog class="modal" id="confirmar-saida" aria-labelledby="titulo-saida">
+  <h2 id="titulo-saida" tabindex="-1" autofocus>Sair da conta?</h2>
+  <p>Para voltar, você entra de novo com o SUAP.</p>
+  <div class="acoes">
+    <form method="dialog"><button class="botao secundario">Continuar aqui</button></form>
+    <form method="post" action="{% url 'contas:sair' %}">{% csrf_token %}<button type="submit" class="botao">Sair</button></form>
+  </div>
+</dialog>
 
 {% include 'barra.html' with ativa='perfil' %}
 {% endblock %}

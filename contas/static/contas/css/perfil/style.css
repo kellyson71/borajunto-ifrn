@@ -1,33 +1,53 @@
+.cabecalho { padding: 24px var(--margem) 0; }
+.cabecalho::before { bottom: 92px; }
+.cabecalho > .voltar { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px 0 14px; border-radius: var(--raio); background: var(--primaria-escura); color: #fff; }
+.cabecalho > .voltar:hover { background: #0d3617; }
 
-  .cabecalho { display: flex; align-items: center; gap: 16px; padding: 30px 22px 30px; border-radius: 0 0 30px 30px; background: var(--primaria); color: #fff; }
-  .cabecalho .foto { position: relative; display: grid; place-items: center; width: 74px; height: 74px; flex: none; border: 2px dashed rgba(255, 255, 255, 0.45); border-radius: 37px; background: rgba(255, 255, 255, 0.2); font: 700 24px var(--fonte-titulo); overflow: hidden; }
-  .cabecalho .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .cabecalho .dados { display: flex; flex-direction: column; align-items: flex-start; gap: 3.3px; min-width: 0; }
-  .cabecalho h1 { margin: 0; font: 700 22px var(--fonte-titulo); letter-spacing: -0.4px; }
-  .cabecalho p { margin: 0; font-size: 12.5px; line-height: 17.5px; opacity: 0.75; }
-  .vinculo { margin-top: 2px; padding: 4px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.2); font: 600 9.5px var(--fonte-titulo); letter-spacing: 0.3px; }
+/* Cartão do estudante: faixa verde à esquerda, como nas peças do Instituto. */
+.cartao-estudante { position: relative; overflow: hidden; padding: 20px 20px 0 28px; border-radius: 14px; background: #fff; color: var(--tinta); box-shadow: 0 10px 28px -14px rgba(18, 73, 31, 0.45); }
+.cartao-estudante::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 8px; background: var(--verde); }
+.identidade { display: flex; align-items: center; gap: 16px; }
+.foto { position: relative; display: grid; place-items: center; flex: none; width: 80px; height: 80px; border-radius: 16px; background: var(--verde-suave); color: var(--primaria-escura); font: 800 25px var(--fonte-titulo); overflow: hidden; }
+.foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dados { min-width: 0; }
+.dados h1 { margin: 0 0 3px; font: 800 22px/27px var(--fonte-titulo); letter-spacing: -0.5px; overflow-wrap: anywhere; }
+.dados p { margin: 0; font-size: 14px; line-height: 20px; color: var(--cinza); }
+.vinculo { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--primaria); font-weight: 600; font-size: 13px; }
+.vinculo::before { content: ''; width: 9px; height: 9px; border-radius: 3px; background: var(--verde); }
 
-  .principal { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 118px; }
+/* A linha com o círculo separa quem é a pessoa do que ela já rodou. */
+.numeros { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0 0; padding: 16px 0 18px; }
+.numeros::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 2px; background: radial-gradient(circle at 50% 50%, transparent 11px, var(--verde) 11.5px); }
+.numeros::after { content: ''; position: absolute; top: -5px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--vermelho); }
+.numeros div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 1px; text-align: center; }
+.numeros dt { font-size: 13px; line-height: 17px; color: var(--cinza); }
+.numeros dd { margin: 0; font: 800 22px/28px var(--fonte-titulo); letter-spacing: -0.4px; }
 
-  .apresentacao { margin: 0; padding: 16px 18px; border-radius: 22px; background: #fff; font-size: 14px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere; }
+.principal { display: flex; flex-direction: column; gap: 12px; padding: 16px var(--margem) 98px; }
+.apresentacao { margin: 0; padding: 2px 4px; font-size: 15px; line-height: 23px; white-space: pre-line; overflow-wrap: anywhere; }
 
-  .numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; }
-  .numeros div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: 16px 8px; border-radius: 22px; background: #fff; }
-  .numeros dt { font-size: 11px; opacity: 0.5; }
-  .numeros dd { margin: 0; font: 700 24px var(--fonte-titulo); }
+.grupo h2 { margin: 12px 4px 8px; font: 700 15px var(--fonte-titulo); }
+.opcoes { margin: 0; padding: 0 16px; border: 1px solid var(--linha); border-radius: 14px; background: #fff; list-style: none; }
+.opcoes li + li { border-top: 1px solid var(--linha); }
+.opcoes a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; color: var(--tinta); font-size: 15px; text-decoration: none; }
+.opcoes a > span:first-child { display: inline-flex; align-items: center; gap: 12px; }
+.opcoes a > span:first-child .ic { color: var(--primaria); }
+.opcoes a > .ic { color: var(--cinza); transition: transform 0.2s; }
+.opcoes a[href]:hover { color: var(--primaria); }
+.opcoes a[href]:hover > .ic { transform: translateX(3px); }
+.opcoes a[aria-disabled="true"] { cursor: default; }
+.opcoes a[aria-disabled="true"] > span:first-child { opacity: 0.55; }
+.em-breve { font-size: 13px; color: var(--cinza); }
 
-  .opcoes { margin: 0; padding: 6px 18px; border-radius: 24px; background: #fff; list-style: none; }
-  .opcoes li + li { border-top: 1px solid var(--linha); }
-  .opcoes a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 50px; color: var(--tinta); font-weight: 500; font-size: 14px; text-decoration: none; }
-  .opcoes a > span:first-child { display: inline-flex; align-items: center; gap: var(--icone-gap); }
-  .opcoes .ic { color: var(--primaria); }
-  .opcoes a[href] img { transition: transform 0.2s; }
-  .opcoes a[href]:hover img { transform: translateX(3px); }
-  .opcoes a[aria-disabled="true"] { cursor: default; }
-  .opcoes a[aria-disabled="true"] > span:first-child { opacity: 0.45; }
-  .em-breve { padding: 3px 8px; border-radius: 8px; background: var(--superficie); font-size: 10.5px; opacity: 0.6; }
+/* Sair é raro e fácil de tocar sem querer: fica no fim, sem destaque, e pede confirmação. */
+.sair { align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 14px; padding: 0 16px; border: 0; border-radius: var(--raio); background: none; color: var(--cinza); font: 600 14px var(--fonte-texto); }
+.sair:hover { background: #e4eae5; color: var(--tinta); }
 
-
-  .sair { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); width: 100%; height: 52px; border: 1px solid rgba(232, 85, 43, 0.32); border-radius: 26px; background: none; color: var(--acento); font: 700 15px var(--fonte-titulo); transition: background-color 0.2s; }
-  .sair:hover { background: rgba(232, 85, 43, 0.06); }
-
+@media (min-width: 900px) {
+  body > main:has(> .cabecalho) { max-width: 1080px; position: relative; display: grid; grid-template-columns: 380px minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .cabecalho { position: static; padding: 40px 0 0; }
+  .cabecalho::before { inset: 64px calc(50% - 50vw) auto; height: 170px; background-size: auto 300px; }
+  .cabecalho ~ .principal { margin-top: 170px; padding: 20px 0 64px; }
+  .cabecalho ~ .principal .grupo:first-child h2 { margin-top: 0; }
+  .sair { align-self: flex-start; }
+}
