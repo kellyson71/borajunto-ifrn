@@ -1,66 +1,99 @@
+/* Identidade IFRN: verde #2f9e41, vermelho #cd191e e Open Sans vêm do manual do Instituto.
+   O verde oficial fica nas áreas gráficas; texto e botões usam --primaria, que passa no contraste AA.
+   Forma: quadrado é lugar (vaga, botão, cartão); círculo vermelho é quem dirige ou o destino. */
+:root {
+  --verde: #2f9e41; --vermelho: #cd191e;
+  --primaria: #1c7430; --primaria-escura: #12491f; --primaria-clara: #9fd0a9; --verde-suave: #e3f1e5;
+  --acento: #cd191e; --superficie: #f2f5f2; --tinta: #18211b; --cinza: #56635a;
+  --linha: rgba(24, 33, 27, 0.1); --borda: rgba(24, 33, 27, 0.2);
+  --avatar: #dcebde; --alerta: #cd191e;
+  --fonte-titulo: 'Open Sans', system-ui, sans-serif; --fonte-texto: 'Open Sans', system-ui, sans-serif;
+  --raio: 12px; --margem: 20px; --icone-gap: 8px; --icone-gap-selo: 5px;
+}
+html body { background: var(--superficie); color: var(--tinta); font-family: var(--fonte-texto); overflow-x: clip; }
+body > main { max-width: 480px; padding: 0; }
+/* Com viewport-fit=cover a página vai até a borda; a faixa da home do iPhone fica livre no fim. */
+/* A faixa usa 100vw; com texto ampliado ela passaria da tela e criaria rolagem lateral. */
+html { overflow-x: clip; }
+html body { padding-bottom: env(safe-area-inset-bottom); }
 
-  :root {
-    --primaria: #4c47ed; --primaria-escura: #2d1cb6; --primaria-clara: #9da7fa; --acento: #e8552b; --violeta: #7c3aed;
-    --superficie: #f7f6fb; --tinta: #131228; --linha: rgba(19, 18, 40, 0.07); --borda: rgba(19, 18, 40, 0.14);
-    --avatar: #cbd6f5; --alerta: #ffce3d; --fonte-titulo: 'Space Grotesk', system-ui, sans-serif;
-    --fonte-texto: 'DM Sans', system-ui, sans-serif;
-    --icone-gap: 8px; --icone-gap-selo: 5px;
-  }
-  html body { background: var(--superficie); color: var(--tinta); font-family: var(--fonte-texto); }
-  body > main { max-width: 480px; padding: 0; }
-  /* Com viewport-fit=cover a página vai até a borda; a faixa da home do iPhone fica livre no fim. */
-  html body { padding-bottom: env(safe-area-inset-bottom); }
+.botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 50px; padding: 0 22px; border: 0; border-radius: var(--raio); background: var(--primaria); color: #fff; font: 700 15px var(--fonte-titulo); text-decoration: none; transition: transform 0.15s, background-color 0.2s, filter 0.2s; }
+.botao:hover { background: var(--primaria-escura); }
+.botao:active, .botao.pressionado { transform: scale(0.98); filter: brightness(0.92); }
+.botao.contorno { background: #fff; border: 1px solid var(--borda); color: var(--tinta); }
+.botao.contorno:hover { background: var(--verde-suave); }
+.botao.secundario { background: var(--verde-suave); color: var(--primaria-escura); }
+.botao.perigo { background: var(--vermelho); }
+.botao.perigo:hover { background: #a81317; }
+.botao.discreto { background: none; color: #a81317; font-weight: 600; }
+.botao.discreto:hover { background: rgba(205, 25, 30, 0.07); }
+.botao[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; }
+::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; }
+.ic { flex: none; vertical-align: middle; stroke-width: 2px; }
+.ic * { vector-effect: non-scaling-stroke; }
 
-  .botao { display: flex; align-items: center; justify-content: center; gap: var(--icone-gap); height: 50px; padding: 0 24px; border: 0; border-radius: 25px; background: var(--primaria); color: #fff; font: 700 15px var(--fonte-titulo); text-decoration: none; transition: transform 0.15s, filter 0.2s; }
-  .botao:hover { filter: brightness(1.08); }
-  input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; }
-  ::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; }
-  .botao:active, .botao.pressionado { transform: scale(0.98); filter: brightness(0.92); }
-  .botao.contorno { background: none; border: 1px solid var(--borda); color: var(--tinta); }
-  .botao.contorno span, .botao.contorno .ic { opacity: 0.6; }
-  .ic { flex: none; vertical-align: middle; stroke-width: 2px; }
-  .ic * { vector-effect: non-scaling-stroke; }
-  .botao[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+.avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--avatar); color: var(--primaria-escura); font: 700 11px var(--fonte-titulo); flex: none; overflow: hidden; position: relative; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-  .avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 15px; background: var(--avatar); color: var(--primaria-escura); font: 700 11px var(--fonte-titulo); flex: none; overflow: hidden; position: relative; }
-  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Faixa verde do topo, com a textura de módulos. Vai até as bordas da janela no computador. */
+.faixa { position: relative; isolation: isolate; color: #fff; }
+.faixa::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--primaria) url('../../img/modulos.svg') no-repeat right -18px top -14px / auto 210px; }
 
-  .barra { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 448px; margin: 0 auto; height: 72px; padding: 8px; display: flex; background: #fff; border-radius: 32px; filter: drop-shadow(0 8px 12px rgba(18, 18, 41, 0.1)); z-index: 10; }
-  .barra a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 28px; font-weight: 500; font-size: 11px; color: rgba(19, 18, 40, 0.38); text-decoration: none; transition: background-color 0.2s, filter 0.15s; }
-  .barra a:not([aria-current]):hover { background: var(--superficie); }
-  .barra a[aria-current] { background: var(--primaria); color: #fff; animation: aba-ativa 0.3s ease backwards; }
-  @keyframes aba-ativa { from { background: var(--superficie); color: rgba(19, 18, 40, 0.38); } }
+/* Percurso: a linha verde que termina no círculo vermelho, como na assinatura do IFRN. */
+.marco { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 7px; color: #fff; }
+.marco.saida { background: var(--verde); }
+.marco.encontro { background: #fff; color: var(--primaria); box-shadow: inset 0 0 0 2px var(--verde); }
+.marco.chegada { background: var(--vermelho); border-radius: 50%; }
+.percurso { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.percurso .ponto { position: relative; display: flex; align-items: flex-start; gap: 12px; }
+.percurso .ponto:not(:last-child)::after { content: ''; position: absolute; left: 11px; top: 29px; bottom: -11px; width: 4px; border-radius: 2px; background: var(--verde); }
+.percurso .nome { min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }
 
-  .mensagens { position: fixed; left: 16px; right: 16px; bottom: calc(100px + env(safe-area-inset-bottom)); max-width: 448px; margin: 0 auto; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; z-index: 20; pointer-events: none; }
-  .mensagens li { padding: 14px 18px; border-radius: 18px; background: var(--tinta); color: #fff; font-size: 13.5px; line-height: 19px; box-shadow: 0 12px 24px -12px rgba(19, 18, 40, 0.5); animation: aviso 5s ease both; }
-  .mensagens .error { background: var(--acento); }
-  @keyframes aviso { 0% { opacity: 0; transform: translateY(12px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px); visibility: hidden; } }
+/* Lugares do carro: círculo dirige, quadrado cheio está ocupado, vazado está livre. */
+.lugares { display: inline-flex; align-items: center; gap: 3px; }
+.lugares i { width: 12px; height: 12px; border-radius: 3.5px; background: var(--verde); }
+.lugares i.volante { border-radius: 50%; background: var(--vermelho); }
+.lugares i.vago { background: #fff; box-shadow: inset 0 0 0 1.5px var(--verde); }
 
-  /* backwards, e não both: um transform que continua valendo depois da animação prende os position: fixed de dentro (como o botão de publicar). */
-  body > main > * { animation: surgir 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  body > main > .barra { animation: none; }
-  @keyframes surgir { from { opacity: 0; transform: translateY(10px); } }
+.barra { position: fixed; left: 0; right: 0; bottom: 0; height: calc(66px + env(safe-area-inset-bottom)); padding: 0 12px env(safe-area-inset-bottom); display: flex; justify-content: center; background: #fff; border-top: 1px solid var(--linha); z-index: 10; }
+.barra a { position: relative; flex: 1; max-width: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 600; font-size: 12px; color: var(--cinza); text-decoration: none; transition: color 0.2s; }
+.barra a:hover { color: var(--primaria); }
+.barra a[aria-current] { color: var(--primaria); font-weight: 700; }
+.barra a[aria-current]::before { content: ''; position: absolute; top: -1px; width: 44px; height: 4px; border-radius: 0 0 4px 4px; background: var(--verde); }
+.barra .marca-app { display: none; }
+.barra .icone-aba { position: relative; display: grid; }
+.alerta-viagens { position: absolute; top: -3px; right: -5px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: var(--vermelho); }
 
-  @media (prefers-reduced-motion: reduce) {
-    body > main > *, .mensagens li, .barra a { animation: none; }
-    .botao, .barra a { transition: none; }
-  }
+.mensagens { position: fixed; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 448px; margin: 0 auto; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; z-index: 20; pointer-events: none; }
+.mensagens li { padding: 14px 18px; border-radius: var(--raio); background: var(--tinta); color: #fff; font-size: 14px; line-height: 20px; box-shadow: 0 12px 24px -12px rgba(24, 33, 27, 0.5); animation: aviso 5s ease both; }
+.mensagens .error { background: var(--acento); }
+@keyframes aviso { 0% { opacity: 0; transform: translateY(12px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px); visibility: hidden; } }
 
-.link-viagens { position: relative; }
-.alerta-viagens {position:absolute;top:5px;left:calc(50% + 5px);width:12px;height:12px;background:#e62c49;border:2px solid white;border-radius:50%}
-
-.marco { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 13px; color: #fff; }
-.marco.saida { background: var(--primaria); }
-.marco.encontro { background: #fff; color: var(--primaria); box-shadow: inset 0 0 0 2px var(--primaria); }
-.marco.chegada { background: var(--acento); }
 .visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.modal { width: min(440px, calc(100% - 32px)); padding: 18px; border: 0; border-radius: 24px; background: #fff; color: var(--tinta); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
-.modal::backdrop { background: rgba(20, 18, 40, 0.45); }
+.modal { width: min(420px, calc(100% - 32px)); padding: 22px; border: 0; border-radius: 16px; background: #fff; color: var(--tinta); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
+.modal::backdrop { background: rgba(24, 33, 27, 0.5); }
+.modal h2 { margin: 0 0 8px; font: 700 20px/1.3 var(--fonte-titulo); }
 .modal h2:focus-visible { outline: none; }
-.pedir-push { padding: 24px; text-align: center; }
-.pedir-push h2 { margin: 0 0 8px; font: 700 20px var(--fonte-titulo); }
-.pedir-push p { margin: 0 0 20px; font-size: 14px; line-height: 20px; opacity: 0.75; }
-.pedir-push .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pedir-push .botao { padding: 0 12px; cursor: pointer; }
-.pedir-push .botao.secundario { background: var(--linha); color: var(--tinta); }
-.pedir-push .sem-borda { margin-top: 8px; padding: 10px; border: 0; background: none; color: var(--tinta); font: 400 14px var(--fonte-texto); text-decoration: none; opacity: 0.6; cursor: pointer; }
+.modal > p, .modal form > p { margin: 0 0 20px; font-size: 15px; line-height: 22px; color: var(--cinza); }
+.modal .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal .acoes .botao { width: 100%; padding: 0 12px; cursor: pointer; }
+.pedir-push .sem-borda { width: 100%; margin-top: 8px; padding: 10px; border: 0; background: none; color: var(--cinza); font: 400 14px var(--fonte-texto); text-decoration: none; cursor: pointer; }
+
+@media (min-width: 900px) {
+  body > main:has(> .barra) { padding-top: 64px; }
+  .barra { top: 0; bottom: auto; height: 64px; padding: 0 max(24px, calc(50% - 540px)); justify-content: flex-start; gap: 4px; border-top: 0; border-bottom: 1px solid var(--linha); }
+  .barra .marca-app { display: block; align-self: center; height: 34px; width: auto; margin-right: auto; }
+  .barra a { flex: none; flex-direction: row; gap: 8px; padding: 0 18px; font-size: 14px; }
+  .barra a[aria-current]::before { top: auto; bottom: -1px; left: 18px; right: 18px; width: auto; border-radius: 4px 4px 0 0; }
+  .mensagens { bottom: 32px; }
+}
+
+/* backwards, e não both: um transform que continua valendo depois da animação prende os position: fixed de dentro (como o botão de publicar). */
+body > main > * { animation: surgir 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+body > main > :is(.barra, .faixa) { animation: none; }
+@keyframes surgir { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  body > main > *, .mensagens li { animation: none; }
+  .botao, .barra a { transition: none; }
+}
