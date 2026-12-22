@@ -2,8 +2,11 @@ html[data-a11y-texto="grande"] body { zoom: 1.15; }
 html[data-a11y-texto="maior"] body { zoom: 1.3; }
 
 html[data-a11y-contraste] {
-  --primaria: #2d1cb6;
-  --primaria-escura: #1a0f7a;
+  --primaria: #0d3d19;
+  --primaria-escura: #062410;
+  --verde: #0d3d19;
+  --vermelho: #8f1115;
+  --cinza: #000;
   --tinta: #000;
   --linha: rgba(0, 0, 0, 0.35);
   --borda: rgba(0, 0, 0, 0.6);
@@ -12,7 +15,7 @@ html[data-a11y-contraste] {
 html[data-a11y-contraste] body :is(p, span, small, time, label, dt, dd, li, summary, .nota, .rotulo) {
   opacity: 1 !important;
 }
-html[data-a11y-contraste] body :is(p, dt, small, time):not(:is(.destaque, .cabecalho, .nao-lida, .idade) *, .intro, .rodape) { color: #000 !important; }
+html[data-a11y-contraste] body :is(p, dt, small, time):not(:is(.saudacao, .topo-carona, .horas, .volante, .nao-lida, .idade) *, .horas time, .intro, .rodape) { color: #000 !important; }
 html[data-a11y-contraste] body :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { border: 2px solid #000 !important; }
 html[data-a11y-contraste] body input[role=switch] { box-shadow: inset 0 0 0 2px #000; }
 
