@@ -10,7 +10,7 @@
 {% block conteudo %}
 <div class="chat">
   <div class="topo">
-    <a href="{% url 'caronas:viagens' %}?aba={% if motorista %}ofereci{% else %}solicitei{% endif %}#carona-{{ c.pk }}{% if not motorista %}-{{ reserva.pk }}{% endif %}" aria-label="Minhas viagens">←</a>
+    <a href="{% url 'caronas:viagens' %}?aba={% if motorista %}ofereci{% else %}solicitei{% endif %}#carona-{{ c.pk }}{% if not motorista %}-{{ reserva.pk }}{% endif %}" aria-label="Minhas viagens">{% icone 'voltar' 20 %}</a>
     <div><h1>Chat da carona</h1><small>{{ total }} participantes</small></div>
     <div class="eu">{{ user.first_name }}<small>{% if motorista %}Motorista{% else %}Passageiro{% endif %}</small></div>
   </div>
