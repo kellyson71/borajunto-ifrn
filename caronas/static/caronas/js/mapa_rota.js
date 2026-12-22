@@ -14,15 +14,15 @@ function mostrarMapaDaRota() {
   new google.maps.Polyline({
     map: mapa,
     path: caminho,
-    strokeColor: '#4c47ed',
+    strokeColor: '#1c7430',
     strokeWeight: 5,
   });
 
   if (dadosDoMapa.origem) {
-    colocarMarcador(mapa, dadosDoMapa.origem, ICONE_CARRO, 'Saída', '#4c47ed', '#2d1cb6');
+    colocarMarcador(mapa, dadosDoMapa.origem, ICONE_CARRO, 'Saída', '#1c7430', '#12491f');
   }
-  colocarMarcador(mapa, dadosDoMapa.ponto_encontro, ICONE_PESSOA, 'Ponto de encontro', '#ffffff', '#4c47ed');
-  colocarMarcador(mapa, dadosDoMapa.destino, ICONE_BANDEIRA, 'Chegada', '#e8552b', '#b8401c');
+  colocarMarcador(mapa, dadosDoMapa.ponto_encontro, ICONE_PESSOA, 'Ponto de encontro', '#ffffff', '#1c7430');
+  colocarMarcador(mapa, dadosDoMapa.destino, ICONE_BANDEIRA, 'Chegada', '#cd191e', '#8f1115');
 
   let numero = 1;
   for (const ponto of dadosDoMapa.pontos_no_caminho) {
@@ -72,9 +72,9 @@ function colocarMarcador(mapa, posicao, desenho, titulo, fundo, borda) {
 function colocarMarcadorDoCaminho(mapa, ponto, numero) {
   const pino = new google.maps.marker.PinElement({
     glyphText: String(numero),
-    glyphColor: '#4c47ed',
+    glyphColor: '#1c7430',
     background: '#ffffff',
-    borderColor: '#4c47ed',
+    borderColor: '#1c7430',
     scale: 0.85,
   });
 

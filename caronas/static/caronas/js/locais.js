@@ -187,8 +187,8 @@ function colocarPino(posicao) {
   }
 
   const desenho = new google.maps.marker.PinElement({
-    background: '#4c47ed',
-    borderColor: '#2d1cb6',
+    background: '#1c7430',
+    borderColor: '#12491f',
     glyphColor: '#ffffff',
   });
 
