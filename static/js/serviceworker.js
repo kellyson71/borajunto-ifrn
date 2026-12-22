@@ -1,4 +1,4 @@
-var CACHE = "borajunto-v4";
+var CACHE = "borajunto-v5";
 var OFFLINE_URL = "/offline/";
 var PRECACHE = [
     OFFLINE_URL,
