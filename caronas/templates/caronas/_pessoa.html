@@ -1,5 +1,5 @@
-<a class="pessoa" href="{% url 'contas:perfil_publico' pessoa.pk %}">
+{% load icones %}<a class="pessoa" href="{% url 'contas:perfil_publico' pessoa.pk %}">
   <span class="avatar">{{ pessoa.first_name|first }}{{ pessoa.last_name|first }}{% if pessoa.perfil.foto_exibida_url %}<img src="{{ pessoa.perfil.foto_exibida_url }}" referrerpolicy="no-referrer" onerror="this.remove()" alt="">{% endif %}</span>
   <span><strong>{{ pessoa.get_full_name|default:pessoa.username }}</strong><small>{{ pessoa.perfil.curso }} · {{ pessoa.perfil.campus }}</small></span>
-  <span class="chev">›</span>
+  <span class="chev">{% icone 'chevron' 18 %}</span>
 </a>
