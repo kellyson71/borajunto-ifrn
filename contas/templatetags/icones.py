@@ -29,3 +29,11 @@ ICONES_STATUS = {
 @register.simple_tag
 def icone_status(status):
     return icone(ICONES_STATUS[status], 15)
+
+
+@register.simple_tag
+def lugares(total, livres):
+    """Desenho dos lugares do carro: motorista, vagas ocupadas e vagas livres."""
+    livres = min(max(livres, 0), total)
+    ocupados = '<i></i>' * (total - livres)
+    return mark_safe(f'<span class="lugares" aria-hidden="true"><i class="volante"></i>{ocupados}{"<i class=vago></i>" * livres}</span>')
