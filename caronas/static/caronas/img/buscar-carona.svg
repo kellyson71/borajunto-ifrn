@@ -3,34 +3,34 @@
     <path id="folha" d="M66 178 90 72l74-19 72 23 72-19 27 113-91 26-88-24Z"/>
     <clipPath id="recorte"><use href="#folha"/></clipPath>
     <g id="arvore">
-      <path d="M0 0v-47" stroke="#282957" stroke-width="4"/>
-      <path d="M0-18C-25-18-12-87 0-87S25-18 0-18" fill="#45bea0"/>
-      <path d="M0-16V-52m0 21-7-9m7 3 6-9" stroke="#282957" stroke-width="2" stroke-linecap="round"/>
+      <path d="M0 0v-47" stroke="#1d3323" stroke-width="4"/>
+      <path d="M0-18C-25-18-12-87 0-87S25-18 0-18" fill="#2f9e41"/>
+      <path d="M0-16V-52m0 21-7-9m7 3 6-9" stroke="#1d3323" stroke-width="2" stroke-linecap="round"/>
     </g>
   </defs>
-  <ellipse cx="202" cy="202" rx="143" ry="7" fill="#d9d8f9"/>
-  <path d="M21 172Q81 33 170 117T305 93Q352 93 383 172Z" fill="#e5e4ff"/>
+  <ellipse cx="202" cy="202" rx="143" ry="7" fill="#cbe5cf"/>
+  <path d="M21 172Q81 33 170 117T305 93Q352 93 383 172Z" fill="#dcefdf"/>
   <circle cx="134" cy="74" r="47" fill="#ffcf52"/>
   <path d="M58 67h72q-3-12-17-10c-2-22-35-21-37-2q-14-2-18 12" fill="#fff"/>
-  <path d="M170 33q6-2 11 5 1-8 9-9m6 19q5 0 8 5 1-6 7-7" stroke="#242952" stroke-linecap="round" stroke-width="2.5"/>
+  <path d="M170 33q6-2 11 5 1-8 9-9m6 19q5 0 8 5 1-6 7-7" stroke="#1d3323" stroke-linecap="round" stroke-width="2.5"/>
   <use href="#arvore" transform="translate(52 171) scale(.86)"/>
   <use href="#arvore" transform="translate(349 171)"/>
-  <path d="M15 173h370" stroke="#242952" stroke-width="3" stroke-linecap="round"/>
+  <path d="M15 173h370" stroke="#1d3323" stroke-width="3" stroke-linecap="round"/>
   <g transform="rotate(-4 200 120)" stroke-linejoin="round">
-    <use href="#folha" y="7" fill="#242952" stroke="#242952" stroke-width="5"/>
+    <use href="#folha" y="7" fill="#1d3323" stroke="#1d3323" stroke-width="5"/>
     <use href="#folha" fill="#fdf8ec"/>
     <g clip-path="url(#recorte)">
-      <path d="M65 114 160 91l-3 91-104 10Zm172-47 82-19-23 49-57 17Z" fill="#8ce0c5"/>
+      <path d="M65 114 160 91l-3 91-104 10Zm172-47 82-19-23 49-57 17Z" fill="#8fcf9a"/>
       <path d="M71 94 320 155M114 57l-7 81m66 12 148-43m-125 71 16-116" stroke="#fff" stroke-width="10"/>
-      <path d="M164 53 236 76l8 120-88-24Z" fill="#6b64e6" fill-opacity=".18"/>
-      <path d="m164 53-8 119m80-96 8 120" stroke="#272950" stroke-width="2" opacity=".32"/>
+      <path d="M164 53 236 76l8 120-88-24Z" fill="#2f9e41" fill-opacity=".18"/>
+      <path d="m164 53-8 119m80-96 8 120" stroke="#1d3323" stroke-width="2" opacity=".32"/>
     </g>
-    <use href="#folha" stroke="#242952" stroke-width="3.5"/>
-    <path d="M109 142c17-49 93-43 81-10s63 41 76-17" stroke="#4c47ed" stroke-width="6" stroke-linecap="round" stroke-dasharray="7 12"/>
-    <circle cx="109" cy="142" r="11" fill="#fff" stroke="#242952" stroke-width="3"/>
-    <circle cx="109" cy="142" r="6" fill="#4c47ed"/>
-    <ellipse cx="266" cy="117" rx="21" ry="5" fill="#242952" opacity=".2"/>
-    <path d="M266 116c-13-17-38-39-38-61a38 38 0 1 1 76 0c0 22-25 44-38 61Z" fill="#ff702d" stroke="#242952" stroke-width="4"/>
-    <circle cx="266" cy="55" r="15" fill="#fff" stroke="#242952" stroke-width="3.5"/>
+    <use href="#folha" stroke="#1d3323" stroke-width="3.5"/>
+    <path d="M109 142c17-49 93-43 81-10s63 41 76-17" stroke="#cd191e" stroke-width="6" stroke-linecap="round" stroke-dasharray="7 12"/>
+    <circle cx="109" cy="142" r="11" fill="#fff" stroke="#1d3323" stroke-width="3"/>
+    <circle cx="109" cy="142" r="6" fill="#cd191e"/>
+    <ellipse cx="266" cy="117" rx="21" ry="5" fill="#1d3323" opacity=".2"/>
+    <path d="M266 116c-13-17-38-39-38-61a38 38 0 1 1 76 0c0 22-25 44-38 61Z" fill="#cd191e" stroke="#1d3323" stroke-width="4"/>
+    <circle cx="266" cy="55" r="15" fill="#fff" stroke="#1d3323" stroke-width="3.5"/>
   </g>
 </svg>
